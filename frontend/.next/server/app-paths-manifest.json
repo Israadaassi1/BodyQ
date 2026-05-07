@@ -1,9 +1,7 @@
 {
   "/page": "app/page.js",
   "/dashboard/content/nutrition/page": "app/dashboard/content/nutrition/page.js",
-  "/dashboard/ai/page": "app/dashboard/ai/page.js",
-  "/dashboard/page": "app/dashboard/page.js",
+  "/dashboard/notifications/page": "app/dashboard/notifications/page.js",
   "/dashboard/segments/page": "app/dashboard/segments/page.js",
-  "/dashboard/versions/page": "app/dashboard/versions/page.js",
-  "/dashboard/notifications/page": "app/dashboard/notifications/page.js"
+  "/dashboard/versions/page": "app/dashboard/versions/page.js"
 }

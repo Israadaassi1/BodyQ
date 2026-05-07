@@ -43,10 +43,19 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
-  // Protect all /app/* routes — authenticated users only (any role)
+  // Protect all /app/* routes — authenticated non-admin users only
   if (pathname.startsWith('/app')) {
     if (!user) {
       return NextResponse.redirect(new URL('/login', request.url));
+    }
+    const { data: appProfile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .single();
+    const appRole = appProfile?.role as string | undefined;
+    if (appRole && ['admin', 'super_admin'].includes(appRole)) {
+      return NextResponse.redirect(new URL('/dashboard', request.url));
     }
   }
 

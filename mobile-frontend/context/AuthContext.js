@@ -8,7 +8,7 @@ const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [isNewUser, setIsNewUser] = useState();
+  const [isNewUser, setIsNewUser] = useState(false);
   const [loading, setLoading] = useState(true);
   const [shouldShowTour, setShouldShowTour] = useState(false);
   const [profileAvatarUri, setProfileAvatarUri] = useState(null);
