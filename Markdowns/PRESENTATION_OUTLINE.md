@@ -348,16 +348,16 @@
 
 **Content:**
 
-| Layer | Mechanism | Design Rationale |
-|-------|-----------|-----------------|
-| Authentication | Supabase Auth, JWT tokens, 1-hour expiry, refresh token rotation | Short-lived tokens limit exposure window; rotation prevents replay attacks |
-| Authorization | Role-based (user/admin/super_admin), Next.js middleware guards | Separation of concerns: roles are data-driven, enforcement is declarative |
-| Data Isolation | Row-Level Security on all 16+ user tables (`auth.uid() = user_id`) | Database-engine enforcement cannot be bypassed by application bugs |
-| API Key Protection | Groq/Gemini keys stored as Edge Function secrets, never in client bundles | Client-side key exposure would allow direct, unmetered API access |
-| Privilege Escalation | `SECURITY DEFINER` functions for XP/achievements/memory writes | Controlled: users invoke the function but cannot execute arbitrary writes |
-| Input Validation | Memory facts capped at 240 chars, category enum constraints | Bounds prompt injection surface area; prevents unbounded prompt growth |
-| Error Containment | Trigger functions catch exceptions; failures do not cascade | Gamification failures must not corrupt health data integrity |
-| Rate Limiting | Auth: 2 emails/hr, 30 token refreshes/5min | Prevents brute-force and token-farming attacks |
+|        Layer         |                             Mechanism                                     |                          Design Rationale                                   |
+|----------------------|---------------------------------------------------------------------------|-----------------------------------------------------------------------------|
+|     Authentication   | Supabase Auth, JWT tokens, 1-hour expiry, refresh token rotation          | Short-lived tokens limit exposure window; rotation prevents replay attacks  |
+|     Authorization    | Role-based (user/admin/super_admin), Next.js middleware guards            | Separation of concerns: roles are data-driven, enforcement is declarative   |
+|     Data Isolation   | Row-Level Security on all 16+ user tables (`auth.uid() = user_id`)        | Database-engine enforcement cannot be bypassed by application bugs          |
+|   API Key Protection | Groq/Gemini keys stored as Edge Function secrets, never in client bundles | Client-side key exposure would allow direct, unmetered API access           |
+| Privilege Escalation | `SECURITY DEFINER` functions for XP/achievements/memory writes            | Controlled: users invoke the function but cannot execute arbitrary writes   |
+|    Input Validation  | Memory facts capped at 240 chars, category enum constraints               | Bounds prompt injection surface area; prevents unbounded prompt growth      |
+|   Error Containment  | Trigger functions catch exceptions; failures do not cascade               | Gamification failures must not corrupt health data integrity                |
+|    Rate Limiting     | Auth: 2 emails/hr, 30 token refreshes/5min                                | Prevents brute-force and token-farming attacks                              |
 
 ### Speech Sample
 

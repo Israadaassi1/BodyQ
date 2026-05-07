@@ -1,6 +1,6 @@
 /**
  * YaraAssistant.js
- * Floating AI coach — uses callYaraCoach from groqAPI (Groq/Llama).
+ * Floating AI coach — routes all AI calls through Supabase Edge Functions.
  * Schedule: detects weekly plan requests, shows preview card, navigates to ScheduleScreen.
  */
 import {
@@ -16,7 +16,6 @@ import * as Speech from 'expo-speech';
 import { registerTourRef } from './onBoarding/tourRefs';
 import { useProfile } from '../hooks/useProfile';
 import { useToday } from '../context/TodayContext';
-import { callYaraCoach } from '../lib/groqAPI';
 import { error as logError } from '../lib/logger';
 import { scheduleStore } from '../store/scheduleStore';
 import {
@@ -585,18 +584,14 @@ export default function YaraAssistant({ onOpenSchedule }) {
     const historyToSend = [...history, { role: 'user', content: queryForApi }];
 
     try {
-      // ✅ Pass isSchedule as 4th arg — groqAPI handles model/tokens/json_object
       let reply = '';
-      if (isSchedule) {
-        reply = await callYaraCoach(historyToSend, profile, targets, true);
-      } else {
-        const payload = await invokeAiAssistant({
-          userId,
-          query: msg,
-          clientContext: aiClientContext,
-        });
-        reply = sanitizeAiAssistantText(payload?.response || '');
-      }
+      const payload = await invokeAiAssistant({
+        userId,
+        query: isSchedule ? queryForApi : msg,
+        clientContext: aiClientContext,
+        scheduleMode: isSchedule,
+      });
+      reply = sanitizeAiAssistantText(payload?.response || '');
 
       // Save to history using original message
       apiHistoryRef.current[activeConvId] = [

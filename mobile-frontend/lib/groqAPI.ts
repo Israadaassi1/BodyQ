@@ -1,12 +1,3 @@
-const GROQ_API_KEY = process.env.EXPO_PUBLIC_GROQ_API_KEY!;
-
-const INTERNAL_LINE_RE = /^[^\n]*(COMMAND\s*:|MEMORIES\s*:|log_water|log_sleep|log_weight|log_food|log_workout|forget_fact|navigate)[^\n]*$/gim;
-
-function cleanAiText(text: string): string {
-  if (!text) return text;
-  return text.replace(INTERNAL_LINE_RE, '').replace(/\n{3,}/g, '\n\n').trim();
-}
-
 export async function generateAIPlan(answers) {
   const { invokeEdgePublic } = await import('./supabase');
   try {
@@ -16,8 +7,7 @@ export async function generateAIPlan(answers) {
   }
 }
 
-// ─── Yara chatbot (onboarding profile shape) ──────────────────────────────────
-function buildYaraSystem(profile) {
+export function buildYaraSystem(profile) {
   const base = `You are Yara, a warm and direct personal fitness and sports coach inside a mobile app.
 
 Your voice:
@@ -65,103 +55,4 @@ USER PROFILE — memorise this, never ask for it again:
 • TDEE: ${profile.tdee} | BMR: ${profile.bmr}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Use this to give precise, personalised advice every time.`;
-}
-
-export async function callYara(history, profile) {
-  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type':  'application/json',
-      'Authorization': `Bearer ${GROQ_API_KEY}`,
-    },
-    body: JSON.stringify({
-      model:      'llama-3.1-8b-instant',
-      max_tokens: 512,
-      messages: [
-        { role: 'system', content: buildYaraSystem(profile) },
-        ...history,
-      ],
-    }),
-  });
-
-  const body = await res.json();
-  if (!res.ok) throw new Error(JSON.stringify(body?.error ?? body));
-  return cleanAiText(body.choices?.[0]?.message?.content
-    ?? "I'm having trouble connecting. Try again in a moment.");
-}
-
-// ─── Yara coach (Supabase profile shape) ─────────────────────────────────────
-function buildYaraCoachSystem(profile: any, targets: any, scheduleMode = false) {
-  const base = `You are Yara, a warm and direct personal fitness coach inside the BodyQ app.
-
-Your voice:
-- Conversational, human, coach-like. No AI stiffness.
-- Short paragraphs. Plain language. Like a coach texting back.
-- Never say "Great question!", "Certainly!", or "As an AI..."
-- Confident. Honest. Caring but no-fluff.
-
-Your expertise: fitness programming, progressive overload, nutrition, macros,
-sports performance, recovery, sleep, motivation, mindset.
-
-Rules:
-- Keep replies to 2-4 short paragraphs unless a plan is requested.
-- NEVER ask the user for info already in their profile below.
-- Always reference their profile when giving advice.
-- Never give dangerous medical advice. Refer to a physio for serious pain.${
-  scheduleMode ? '\n- You MUST respond with a valid JSON object only. No text outside the JSON.' : ''
-}`;
-
-  if (!profile) return base;
-
-  const goalMap: Record<string, string> = {
-    lose_fat: 'lose body fat', gain_muscle: 'build muscle',
-    gain_weight: 'gain weight', maintain: 'maintain fitness',
-    build_habits: 'build healthy habits',
-  };
-  const age = profile.date_of_birth
-    ? new Date().getFullYear() - new Date(profile.date_of_birth).getFullYear()
-    : 'unknown';
-
-  return base + `
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-USER PROFILE — memorise this, never ask for it again:
-• Name: ${profile.full_name || 'User'}
-• Goal: ${goalMap[profile.goal] || profile.goal || 'unknown'}
-• Gender: ${profile.gender || 'unknown'} | Age: ${age} | Height: ${profile.height_cm || '?'}cm | Weight: ${profile.weight_kg || '?'}kg
-• Activity level: ${profile.activity_level || 'moderate'}
-• Daily calorie target: ${targets?.daily_calories || '?'} kcal
-• Protein / Carbs / Fat targets: ${targets?.protein_target || '?'}g / ${targets?.carbs_target || '?'}g / ${targets?.fat_target || '?'}g
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Use this to give precise, personalised advice every time.`;
-}
-
-export async function callYaraCoach(
-  history: { role: string; content: string }[],
-  profile: any,
-  targets: any,
-  scheduleMode = false,
-): Promise<string> {
-  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type':  'application/json',
-      'Authorization': `Bearer ${GROQ_API_KEY}`,
-    },
-    body: JSON.stringify({
-      model:           scheduleMode ? 'llama-3.3-70b-versatile' : 'llama-3.1-8b-instant',
-      max_tokens:      scheduleMode ? 4096 : 512,
-      temperature:     scheduleMode ? 0.3 : 0.7,
-      response_format: scheduleMode ? { type: 'json_object' } : undefined,
-      messages: [
-        { role: 'system', content: buildYaraCoachSystem(profile, targets, scheduleMode) },
-        ...history,
-      ],
-    }),
-  });
-
-  const body = await res.json();
-  if (!res.ok) throw new Error(JSON.stringify(body?.error ?? body));
-  return cleanAiText(body.choices?.[0]?.message?.content
-    ?? "I'm having trouble connecting. Try again in a moment.");
 }

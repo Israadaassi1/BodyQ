@@ -11,7 +11,7 @@ import {
   deriveConstraintsFromMemory,
   extractActionsFromResponse,
   extractMemoriesFromResponse,
-  MemoryRow,44
+  MemoryRow,
   ParsedAction,
   YaraEvent,
 } from './memory.ts'
@@ -664,17 +664,22 @@ Deno.serve(async (req) => {
         })
       }
 
+      const isSchedule = body.scheduleMode === true
+      const groqBody: Record<string, unknown> = {
+        model: isSchedule ? 'llama-3.3-70b-versatile' : 'llama-3.1-8b-instant',
+        max_tokens: isSchedule ? 4096 : 512,
+        temperature: isSchedule ? 0.3 : 0.7,
+        messages: body.messages,
+      }
+      if (isSchedule) groqBody.response_format = { type: 'json_object' }
+
       const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${GROQ_KEY}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          model: 'llama-3.1-8b-instant',
-          max_tokens: 512,
-          messages: body.messages,
-        }),
+        body: JSON.stringify(groqBody),
       })
 
       const groqData = await groqRes.json().catch(() => ({}))
@@ -691,7 +696,7 @@ Deno.serve(async (req) => {
       })
     }
 
-    const { userId, query, voiceMode = false, clientContext = {} as ClientContextShape } = body
+    const { userId, query, voiceMode = false, scheduleMode = false, clientContext = {} as ClientContextShape } = body
     if (!query) return jsonResponse({ error: 'query is required' }, 400)
 
     const supabase = getSupabaseAdmin()
@@ -764,18 +769,21 @@ Deno.serve(async (req) => {
       profile, today, activity, nutrition, workouts, bodyMetrics, aiHistory,
       memories ?? [], pendingEvents ?? [], query, voiceMode,
     )
+    const groqBody: Record<string, unknown> = {
+      model: 'llama-3.3-70b-versatile',
+      max_tokens: scheduleMode ? 4096 : 400,
+      temperature: scheduleMode ? 0.3 : 0.7,
+      messages: [{ role: 'user', content: prompt }],
+    }
+    if (scheduleMode) groqBody.response_format = { type: 'json_object' }
+
     const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${GROQ_KEY}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
-        max_tokens: 400,
-        temperature: 0.7,
-        messages: [{ role: 'user', content: prompt }],
-      }),
+      body: JSON.stringify(groqBody),
     })
 
     const groqData = await groqRes.json().catch(() => ({}))
