@@ -9,9 +9,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { CommonActions } from '@react-navigation/native';
 import { supabase } from '../../lib/supabase';
 import { warn } from '../../lib/logger';
+import { useTheme } from '../../context/ThemeContext';
 
 // ── Design tokens ─────────────────────────────────────────────
-const C = {
+const STATIC_C = {
   bg:     '#0F0B1E',
   card:   '#13102A',
   card2:  '#0D0B22',
@@ -40,9 +41,9 @@ function fmtTime(sec) {
 }
 
 function scoreColor(pct) {
-  if (pct >= 80) return C.lime;
-  if (pct >= 55) return C.amber;
-  return C.red;
+  if (pct >= 80) return STATIC_C.lime;
+  if (pct >= 55) return STATIC_C.amber;
+  return STATIC_C.red;
 }
 
 function yaraMessage(score) {
@@ -87,7 +88,7 @@ function FormRing({ score, color }) {
         {/* Track */}
         <Circle
           cx={SIZE / 2} cy={SIZE / 2} r={r}
-          stroke={C.border} strokeWidth={SW} fill="none"
+          stroke={STATIC_C.border} strokeWidth={SW} fill="none"
         />
         {/* Arc */}
         <Circle
@@ -116,6 +117,7 @@ const ring = StyleSheet.create({
 
 // ── Main screen ───────────────────────────────────────────────
 export default function WorkoutSummary({ route, navigation }) {
+  const { isDark, colors: C } = useTheme();
   const params    = route?.params || {};
   const sessionId = params.sessionId ?? null;
 
@@ -212,7 +214,7 @@ export default function WorkoutSummary({ route, navigation }) {
   }
 
   return (
-    <View style={s.root}>
+    <View style={[s.root, { backgroundColor: C.bg }]}>
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
 
         {/* ── TROPHY HEADER ── */}
@@ -309,7 +311,7 @@ export default function WorkoutSummary({ route, navigation }) {
             <Text style={s.gameBtnTxt}>Play Flappy Bird</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[s.homeBtn, GLOW(C.purple, 14)]} onPress={goHome}>
-            <Ionicons name="home" size={16} color="#fff" style={{ marginRight: 8 }} />
+            <Ionicons name="home" size={16} color={C.text} style={{ marginRight: 8 }} />
             <Text style={s.homeBtnTxt}>Back to Home</Text>
           </TouchableOpacity>
           <TouchableOpacity style={s.againBtn} onPress={goAgain}>
@@ -325,71 +327,71 @@ export default function WorkoutSummary({ route, navigation }) {
 }
 
 const s = StyleSheet.create({
-  root:          { flex: 1, backgroundColor: C.bg },
+  root:          { flex: 1, backgroundColor: STATIC_C.bg },
   scroll:        { paddingHorizontal: 24, paddingTop: 60, paddingBottom: 24, alignItems: 'center' },
-  loadingScreen: { flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' },
-  loadingTxt:    { color: C.sub, marginTop: 14, fontSize: FS.btnPrimary, fontWeight: '600' },
+  loadingScreen: { flex: 1, backgroundColor: STATIC_C.bg, alignItems: 'center', justifyContent: 'center' },
+  loadingTxt:    { color: STATIC_C.sub, marginTop: 14, fontSize: FS.btnPrimary, fontWeight: '600' },
 
   // ── Header ──────────────────────────────────────────────────
   header:       { alignItems: 'center', width: '100%', marginBottom: 4 },
   trophyCircle: {
     width: 88, height: 88, borderRadius: 44,
-    backgroundColor: C.lime,
+    backgroundColor: STATIC_C.lime,
     alignItems: 'center', justifyContent: 'center',
     marginBottom: 20,
   },
   trophyEmoji:  { fontSize: 42 },
-  doneLabel:    { color: C.lime, fontSize: FS.sub, fontWeight: '900', letterSpacing: 3, marginBottom: 8 },
-  workoutName:  { color: C.text, fontSize: FS.screenTitle, fontWeight: '900', letterSpacing: -0.5, textAlign: 'center' },
-  timestamp:    { color: C.sub, fontSize: FS.btnSecondary, marginTop: 6 },
+  doneLabel:    { color: STATIC_C.lime, fontSize: FS.sub, fontWeight: '900', letterSpacing: 3, marginBottom: 8 },
+  workoutName:  { color: STATIC_C.text, fontSize: FS.screenTitle, fontWeight: '900', letterSpacing: -0.5, textAlign: 'center' },
+  timestamp:    { color: STATIC_C.sub, fontSize: FS.btnSecondary, marginTop: 6 },
 
   // ── Perforated divider ──────────────────────────────────────
   perfRow: { flexDirection: 'row', alignItems: 'center', width: '100%', marginVertical: 22 },
-  perfDot: { width: 16, height: 16, borderRadius: 8, backgroundColor: C.bg, borderWidth: 1, borderColor: C.border },
-  perfLine:{ flex: 1, borderTopWidth: 1, borderColor: C.border, borderStyle: 'dashed', marginHorizontal: -1 },
+  perfDot: { width: 16, height: 16, borderRadius: 8, backgroundColor: STATIC_C.bg, borderWidth: 1, borderColor: STATIC_C.border },
+  perfLine:{ flex: 1, borderTopWidth: 1, borderColor: STATIC_C.border, borderStyle: 'dashed', marginHorizontal: -1 },
 
   // ── Stats card ───────────────────────────────────────────────
   card: {
-    backgroundColor: C.card, borderRadius: 26, width: '100%',
-    borderWidth: 1, borderColor: C.border, marginBottom: 14,
+    backgroundColor: STATIC_C.card, borderRadius: 26, width: '100%',
+    borderWidth: 1, borderColor: STATIC_C.border, marginBottom: 14,
     overflow: 'hidden',
   },
 
   // Hero row: reps + form ring
   heroRow:       { flexDirection: 'row', alignItems: 'center', padding: 24, paddingBottom: 20 },
   heroRepsBlock: { flex: 1 },
-  heroRepsLabel: { color: C.sub, fontSize: FS.label, fontWeight: '900', letterSpacing: 2, marginBottom: 4 },
-  heroRepsNum:   { color: C.lime, fontSize: FS.hero, fontWeight: '900', lineHeight: 90, letterSpacing: -4 },
-  heroRepsSub:   { color: C.sub, fontSize: FS.sub, marginTop: 2 },
+  heroRepsLabel: { color: STATIC_C.sub, fontSize: FS.label, fontWeight: '900', letterSpacing: 2, marginBottom: 4 },
+  heroRepsNum:   { color: STATIC_C.lime, fontSize: FS.hero, fontWeight: '900', lineHeight: 90, letterSpacing: -4 },
+  heroRepsSub:   { color: STATIC_C.sub, fontSize: FS.sub, marginTop: 2 },
   ringBlock:     { alignItems: 'center', justifyContent: 'center', paddingLeft: 12 },
 
   // Stat rows
-  divider:       { height: 1, backgroundColor: C.border, marginHorizontal: 20 },
+  divider:       { height: 1, backgroundColor: STATIC_C.border, marginHorizontal: 20 },
   statRow:       { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 16 },
   statLeft:      { flexDirection: 'row', alignItems: 'center', gap: 12 },
   statLabel:     { color: '#B0A8CC', fontSize: FS.btnPrimary, fontWeight: '600' },
-  statSublabel:  { color: C.sub, fontSize: FS.label, marginTop: 2 },
+  statSublabel:  { color: STATIC_C.sub, fontSize: FS.label, marginTop: 2 },
   statVal:       { fontSize: FS.cardTitle, fontWeight: '900', letterSpacing: -0.5 },
 
   xpRow: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
     marginHorizontal: 20, marginTop: 4, marginBottom: 18,
-    paddingTop: 14, borderTopWidth: 1, borderTopColor: C.border,
+    paddingTop: 14, borderTopWidth: 1, borderTopColor: STATIC_C.border,
   },
-  xpTxt: { color: C.lime, fontSize: FS.body, fontWeight: '700' },
+  xpTxt: { color: STATIC_C.lime, fontSize: FS.body, fontWeight: '700' },
 
   // ── Yara card ────────────────────────────────────────────────
   yaraCard:    {
-    backgroundColor: C.card, borderRadius: 22, padding: 20,
-    width: '100%', borderWidth: 1, borderColor: C.border, marginBottom: 20,
+    backgroundColor: STATIC_C.card, borderRadius: 22, padding: 20,
+    width: '100%', borderWidth: 1, borderColor: STATIC_C.border, marginBottom: 20,
   },
   yaraHeader:  { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 14 },
   yaraAvatar:  {
     width: 46, height: 46, borderRadius: 23,
-    backgroundColor: C.purple, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: STATIC_C.purple, alignItems: 'center', justifyContent: 'center',
   },
   yaraEmoji:   { fontSize: 22 },
-  yaraName:    { color: C.text, fontSize: FS.btnPrimary, fontWeight: '800', marginBottom: 5 },
+  yaraName:    { color: STATIC_C.text, fontSize: FS.btnPrimary, fontWeight: '800', marginBottom: 5 },
   yaraTagPill: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   yaraTagTxt:  { fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
   yaraMsg:     { color: '#C9C2DF', fontSize: FS.btnPrimary, lineHeight: 23, fontStyle: 'italic' },
@@ -397,25 +399,25 @@ const s = StyleSheet.create({
   // ── Actions ──────────────────────────────────────────────────
   actionsWrap: { width: '100%', gap: 10 },
   gameBtn: {
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderRadius: 16,
     paddingVertical: 15,
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: `${C.lime}55`,
+    borderColor: `${STATIC_C.lime}55`,
   },
-  gameBtnTxt: { color: C.lime, fontSize: FS.btnPrimary, fontWeight: '800' },
+  gameBtnTxt: { color: STATIC_C.lime, fontSize: FS.btnPrimary, fontWeight: '800' },
   homeBtn:     {
-    backgroundColor: C.purple, borderRadius: 16, paddingVertical: 17,
+    backgroundColor: STATIC_C.purple, borderRadius: 16, paddingVertical: 17,
     alignItems: 'center', flexDirection: 'row', justifyContent: 'center',
   },
   homeBtnTxt:  { color: '#fff', fontSize: FS.bodyLarge, fontWeight: '900' },
   againBtn:    {
-    backgroundColor: C.card, borderRadius: 16, paddingVertical: 15,
+    backgroundColor: STATIC_C.card, borderRadius: 16, paddingVertical: 15,
     alignItems: 'center', flexDirection: 'row', justifyContent: 'center',
-    borderWidth: 1, borderColor: C.border,
+    borderWidth: 1, borderColor: STATIC_C.border,
   },
-  againBtnTxt: { color: C.sub, fontSize: FS.btnPrimary, fontWeight: '700' },
+  againBtnTxt: { color: STATIC_C.sub, fontSize: FS.btnPrimary, fontWeight: '700' },
 });

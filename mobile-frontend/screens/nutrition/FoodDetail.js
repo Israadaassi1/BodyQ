@@ -5,16 +5,17 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-nati
 import { useNutrition } from "../../hooks/useNutrition";
 import { FS } from '../../constants/typography';
 import { getEmoji, getPortions } from "../../data/foodMeta";
+import { useTheme } from '../../context/ThemeContext';
 
-const C = {
-  bg: "#0F0B1E",
-  card: "#161230",
-  border: "#1E1A35",
-  purple: "#7C5CFC",
-  lime: "#C8F135",
-  accent: "#9D85F5",
-  text: "#FFFFFF",
-  sub: "#6B5F8A",
+const STATIC_C = {
+  bg: '#0F0B1E',
+  card: '#161230',
+  border: '#1E1A35',
+  purple: '#7C5CFC',
+  lime: '#C8F135',
+  accent: '#9D85F5',
+  text: '#FFFFFF',
+  sub: '#6B5F8A',
 };
 
 function scale(food, qty) {
@@ -28,6 +29,7 @@ function scale(food, qty) {
 }
 
 export default function FoodDetail() {
+  const { isDark, colors: C } = useTheme();
   const navigation = useNavigation();
   const route = useRoute();
   const { saveMealEntries } = useNutrition();
@@ -39,7 +41,7 @@ export default function FoodDetail() {
   if (!food) {
     return (
       <View style={[s.root, s.centered]}>
-        <Text style={s.title}>No food selected</Text>
+        <Text style={[s.title, { color: C.text }]}>No food selected</Text>
       </View>
     );
   }
@@ -63,12 +65,12 @@ export default function FoodDetail() {
   };
 
   return (
-    <View style={s.root}>
+    <View style={[s.root, { backgroundColor: C.bg }]}>
       <View style={s.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={s.iconBtn}>
           <Ionicons name="chevron-back" size={20} color={C.text} />
         </TouchableOpacity>
-        <Text style={s.title}>{getEmoji(food)} {food.name}</Text>
+        <Text style={[s.title, { color: C.text }]}>{getEmoji(food)} {food.name}</Text>
         <View style={{ width: 40 }} />
       </View>
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
@@ -126,32 +128,32 @@ export default function FoodDetail() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
+  root: { flex: 1, backgroundColor: STATIC_C.bg },
   centered: { alignItems: "center", justifyContent: "center" },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 54, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: C.border },
-  iconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, alignItems: "center", justifyContent: "center" },
-  title: { color: C.text, fontSize: FS.cardTitle, fontWeight: "800" },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 54, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: STATIC_C.border },
+  iconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: STATIC_C.card, alignItems: "center", justifyContent: "center" },
+  title: { color: STATIC_C.text, fontSize: FS.cardTitle, fontWeight: "800" },
   scroll: { padding: 16 },
-  calCard: { backgroundColor: C.card, borderRadius: 20, padding: 24, alignItems: "center", marginBottom: 14, borderWidth: 1, borderColor: C.border },
+  calCard: { backgroundColor: STATIC_C.card, borderRadius: 20, padding: 24, alignItems: "center", marginBottom: 14, borderWidth: 1, borderColor: STATIC_C.border },
   foodEmojiLg: { fontSize: 48, marginBottom: 8 },
-  calNum: { color: C.text, fontSize: FS.hero, fontWeight: "900" },
-  calUnit: { color: C.sub, fontSize: FS.btnPrimary, marginTop: 4 },
+  calNum: { color: STATIC_C.text, fontSize: FS.hero, fontWeight: "900" },
+  calUnit: { color: STATIC_C.sub, fontSize: FS.btnPrimary, marginTop: 4 },
   row: { flexDirection: "row", gap: 10, marginBottom: 20 },
-  statCard: { flex: 1, backgroundColor: C.card, borderRadius: 16, padding: 16, alignItems: "center", borderWidth: 1, borderColor: C.border },
+  statCard: { flex: 1, backgroundColor: STATIC_C.card, borderRadius: 16, padding: 16, alignItems: "center", borderWidth: 1, borderColor: STATIC_C.border },
   statValue: { fontSize: FS.sectionTitle, fontWeight: "900" },
-  statLabel: { color: C.sub, fontSize: FS.btnSecondary, marginTop: 4 },
+  statLabel: { color: STATIC_C.sub, fontSize: FS.btnSecondary, marginTop: 4 },
   qtyRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 20, marginBottom: 20 },
-  qtyBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: C.card, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: C.border },
-  qtyText: { color: C.text, fontSize: FS.screenTitle, fontWeight: "900" },
+  qtyBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: STATIC_C.card, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: STATIC_C.border },
+  qtyText: { color: STATIC_C.text, fontSize: FS.screenTitle, fontWeight: "900" },
   portionRow: { marginBottom: 20, gap: 8 },
   portionChip: {
     paddingHorizontal: 14, paddingVertical: 8,
-    borderRadius: 12, backgroundColor: C.card,
-    borderWidth: 1, borderColor: C.border,
+    borderRadius: 12, backgroundColor: STATIC_C.card,
+    borderWidth: 1, borderColor: STATIC_C.border,
   },
-  portionChipActive: { backgroundColor: `${C.purple}25`, borderColor: `${C.purple}50` },
-  portionTxt: { color: C.sub, fontSize: FS.body, fontWeight: "600" },
-  portionTxtActive: { color: C.text },
-  addBtn: { backgroundColor: C.purple, borderRadius: 16, paddingVertical: 16, alignItems: "center" },
+  portionChipActive: { backgroundColor: `${STATIC_C.purple}25`, borderColor: `${STATIC_C.purple}50` },
+  portionTxt: { color: STATIC_C.sub, fontSize: FS.body, fontWeight: "600" },
+  portionTxtActive: { color: STATIC_C.text },
+  addBtn: { backgroundColor: STATIC_C.purple, borderRadius: 16, paddingVertical: 16, alignItems: "center" },
   addBtnTxt: { color: "#fff", fontSize: FS.bodyLarge, fontWeight: "800" },
 });

@@ -1,6 +1,8 @@
 import { View, Text, TextInput, StyleSheet } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 
 export default function FieldInput({ label, value, onChange, placeholder, unit, T, optional, isDate }) {
+  const { isDark, colors: TC } = useTheme();
   return (
     <View style={{ marginBottom: 16 }}>
       <Text style={[s.label, { color: T.sub }]}>

@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { CameraView } from 'expo-camera';
 import { useEffect, useRef } from 'react';
 import { Animated, Dimensions, StyleSheet, Text, View } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 
 const { width: W } = Dimensions.get('window');
 const SCAN_BOX = W * 0.72;
@@ -51,8 +52,9 @@ function ScanFrame({ active }) {
 }
 
 export default function BarcodeScanner({ onScanned, active = true, loading = false }) {
+  const { isDark, colors: TC } = useTheme();
     return (
-        <View style={s.root}>
+        <View style={[s.root, { backgroundColor: TC.bg }]}>
             <CameraView
                 style={StyleSheet.absoluteFill}
                 facing="back"

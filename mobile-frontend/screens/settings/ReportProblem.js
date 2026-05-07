@@ -5,8 +5,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 
-const C = {
+const STATIC_C = {
   bg: '#0F0B1E',
   card: '#161230',
   border: '#1E1A35',
@@ -26,6 +27,7 @@ const ISSUE_TYPES = [
 ];
 
 export default function Report() {
+  const { isDark, colors: C } = useTheme();
   const navigation = useNavigation();
   const { user } = useAuth();
   const [issueType, setIssueType] = useState('bug');
@@ -100,14 +102,14 @@ export default function Report() {
   };
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: C.bg }]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.headerRow}>
           <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
             <Ionicons name="chevron-back" size={20} color={C.text} />
           </Pressable>
           <View style={styles.headerTextWrap}>
-            <Text style={styles.title}>Report A Problem</Text>
+            <Text style={[styles.title, { color: C.text }]}>Report A Problem</Text>
             <Text style={styles.subtitle}>Tell us what happened so we can improve BodyQ.</Text>
           </View>
         </View>
@@ -191,7 +193,7 @@ export default function Report() {
             onPress={onSubmit}
             disabled={!canSubmit}
           >
-            <Ionicons name="send" size={16} color="#fff" />
+            <Ionicons name="send" size={16} color={C.text} />
             <Text style={styles.submitBtnText}>
               {isSubmitting ? 'Submitting...' : 'Submit Report'}
             </Text>
@@ -207,7 +209,7 @@ export default function Report() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
+  root: { flex: 1, backgroundColor: STATIC_C.bg },
   scroll: { paddingHorizontal: 16, paddingTop: 52, paddingBottom: 28, gap: 14 },
   headerRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
   backBtn: {
@@ -215,45 +217,45 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: C.border,
-    backgroundColor: C.card,
+    borderColor: STATIC_C.border,
+    backgroundColor: STATIC_C.card,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
   },
   headerTextWrap: { flex: 1 },
-  title: { color: C.text, fontSize: FS.screenTitle, fontWeight: '800', letterSpacing: -0.4 },
-  subtitle: { color: C.sub, fontSize: FS.sub, marginTop: 4 },
+  title: { color: STATIC_C.text, fontSize: FS.screenTitle, fontWeight: '800', letterSpacing: -0.4 },
+  subtitle: { color: STATIC_C.sub, fontSize: FS.sub, marginTop: 4 },
   sectionCard: {
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     paddingHorizontal: 14,
     paddingTop: 14,
     paddingBottom: 14,
   },
-  sectionTitle: { color: C.text, fontSize: FS.btnSecondary, fontWeight: '800', marginBottom: 8 },
+  sectionTitle: { color: STATIC_C.text, fontSize: FS.btnSecondary, fontWeight: '800', marginBottom: 8 },
   dropdownAnchor: { position: 'relative', zIndex: 20 },
   dropdownTrigger: {
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 11,
-    backgroundColor: C.bg,
+    backgroundColor: STATIC_C.bg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  dropdownTriggerText: { color: C.text, fontSize: FS.sub, fontWeight: '700' },
+  dropdownTriggerText: { color: STATIC_C.text, fontSize: FS.sub, fontWeight: '700' },
   dropdownMenu: {
     position: 'absolute',
     top: 50,
     left: 0,
     right: 0,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     borderRadius: 12,
     backgroundColor: '#1A1635',
     overflow: 'hidden',
@@ -271,25 +273,25 @@ const styles = StyleSheet.create({
     borderColor: '#3A2F69',
   },
   dropdownOptionHover: { backgroundColor: '#3F3378' },
-  dropdownBorder: { borderBottomWidth: 1, borderBottomColor: C.border },
-  dropdownOptionText: { color: C.text, fontSize: FS.sub },
-  dropdownOptionTextActive: { color: C.lime, fontWeight: '700' },
+  dropdownBorder: { borderBottomWidth: 1, borderBottomColor: STATIC_C.border },
+  dropdownOptionText: { color: STATIC_C.text, fontSize: FS.sub },
+  dropdownOptionTextActive: { color: STATIC_C.lime, fontWeight: '700' },
   input: {
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     borderRadius: 12,
-    backgroundColor: C.bg,
-    color: C.text,
+    backgroundColor: STATIC_C.bg,
+    color: STATIC_C.text,
     fontSize: FS.sub,
     paddingHorizontal: 12,
     paddingVertical: 11,
   },
   textArea: { minHeight: 130, lineHeight: 19 },
   withTopSpace: { marginTop: 14 },
-  note: { color: C.sub, fontSize: FS.badge, lineHeight: 17, marginTop: 12 },
+  note: { color: STATIC_C.sub, fontSize: FS.badge, lineHeight: 17, marginTop: 12 },
   submitBtn: {
     marginTop: 14,
-    backgroundColor: C.purple,
+    backgroundColor: STATIC_C.purple,
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',
@@ -299,5 +301,5 @@ const styles = StyleSheet.create({
   },
   submitBtnDisabled: { opacity: 0.5 },
   submitBtnText: { color: '#fff', fontSize: FS.btnSecondary, fontWeight: '800' },
-  validation: { color: C.danger, fontSize: FS.badge, marginTop: 10 },
+  validation: { color: STATIC_C.danger, fontSize: FS.badge, marginTop: 10 },
 });

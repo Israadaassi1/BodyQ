@@ -12,20 +12,21 @@ import {
 import MacroBar from "../shared/MacroBar";
 import RingProgress from "../shared/RingProgress";
 import StatCard from "../shared/StatCard";
+import { useTheme } from '../../context/ThemeContext';
 
-const C = {
-  bg: "#0F0B1E",
-  card: "#161230",
+const STATIC_C = {
+  bg: '#0F0B1E',
+  card: '#161230',
   cardAlt: "#1B1637",
   border: "#241E45",
-  purple: "#7C5CFC",
-  lime: "#C8F135",
-  accent: "#9D85F5",
-  text: "#FFFFFF",
+  purple: '#7C5CFC',
+  lime: '#C8F135',
+  accent: '#9D85F5',
+  text: '#FFFFFF',
   sub: "#8C80B1",
-  dim: "#6B5F8A",
-  green: "#34C759",
-  red: "#FF6B6B",
+  dim: '#6B5F8A',
+  green: '#34C759',
+  red: '#FF6B6B',
 };
 
 const MEAL_OPTIONS = [
@@ -69,6 +70,7 @@ export default function FoodResultSheet({
   onBack,
   saving = false,
 }) {
+  const { isDark, colors: C } = useTheme();
   const safeResult = result || {};
   const servingSize = Math.max(1, Number(safeResult.servingSize) || 100);
   const quantityValue = Math.max(1, Number(quantity) || servingSize);
@@ -113,10 +115,10 @@ export default function FoodResultSheet({
     .filter((value, index, array) => array.indexOf(value) === index);
 
   return (
-    <View style={s.root}>
+    <View style={[s.root, { backgroundColor: C.bg }]}>
       <View style={s.header}>
         <TouchableOpacity style={s.headerBtn} onPress={onBack} activeOpacity={0.8}>
-          <Ionicons name="chevron-back" size={20} color="#fff" />
+          <Ionicons name="chevron-back" size={20} color={C.text} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={s.headerTitle}>Scanned result</Text>
@@ -177,7 +179,7 @@ export default function FoodResultSheet({
           </View>
         </LinearGradient>
 
-        <View style={s.card}>
+        <View style={[s.card, { backgroundColor: C.card, borderColor: C.border }]}>
           <Text style={s.sectionLabel}>Portion</Text>
           <Text style={s.sectionTitle}>Adjust how much you actually ate</Text>
           <Text style={s.sectionSub}>Serving detected: {servingSize}{servingUnit}</Text>
@@ -215,7 +217,7 @@ export default function FoodResultSheet({
           </View>
         </View>
 
-        <View style={s.card}>
+        <View style={[s.card, { backgroundColor: C.card, borderColor: C.border }]}>
           <Text style={s.sectionLabel}>Meal slot</Text>
           <Text style={s.sectionTitle}>Where should this item go today?</Text>
           <View style={s.mealGrid}>
@@ -236,7 +238,7 @@ export default function FoodResultSheet({
           </View>
         </View>
 
-        <View style={s.card}>
+        <View style={[s.card, { backgroundColor: C.card, borderColor: C.border }]}>
           <Text style={s.sectionLabel}>Nutrition</Text>
           <Text style={s.sectionTitle}>This portion in your day</Text>
           <View style={s.macroWrap}>
@@ -258,7 +260,7 @@ export default function FoodResultSheet({
           )}
         </View>
 
-        <View style={s.card}>
+        <View style={[s.card, { backgroundColor: C.card, borderColor: C.border }]}>
           <Text style={s.sectionLabel}>Coach note</Text>
           <Text style={s.sectionTitle}>How it fits your goal</Text>
           <Text style={s.fitText}>{fitText}</Text>
@@ -281,7 +283,7 @@ export default function FoodResultSheet({
           activeOpacity={0.85}
         >
           <LinearGradient colors={[C.purple, C.accent]} style={s.logGradient}>
-            <Ionicons name={saving ? "sync-outline" : "add-circle-outline"} size={19} color="#fff" />
+            <Ionicons name={saving ? "sync-outline" : "add-circle-outline"} size={19} color={C.text} />
             <Text style={s.logTxt}>{saving ? "Saving..." : `Add to ${mealLabel}`}</Text>
           </LinearGradient>
         </TouchableOpacity>
@@ -291,7 +293,7 @@ export default function FoodResultSheet({
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
+  root: { flex: 1, backgroundColor: STATIC_C.bg },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -300,20 +302,20 @@ const s = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: C.border,
+    borderBottomColor: STATIC_C.border,
   },
   headerBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: C.cardAlt,
+    backgroundColor: STATIC_C.cardAlt,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     alignItems: "center",
     justifyContent: "center",
   },
-  headerTitle: { color: C.text, fontSize: 18, fontWeight: "800" },
-  headerSub: { color: C.sub, fontSize: 12, marginTop: 2 },
+  headerTitle: { color: STATIC_C.text, fontSize: 18, fontWeight: "800" },
+  headerSub: { color: STATIC_C.sub, fontSize: 12, marginTop: 2 },
   scroll: { padding: 18, paddingBottom: 28 },
   heroCard: {
     borderRadius: 24,
@@ -323,37 +325,37 @@ const s = StyleSheet.create({
     marginBottom: 14,
   },
   heroTop: { flexDirection: "row", gap: 14, alignItems: "flex-start" },
-  foodName: { color: C.text, fontSize: 24, fontWeight: "800", lineHeight: 30 },
-  brand: { color: C.accent, fontSize: 13, marginTop: 4 },
+  foodName: { color: STATIC_C.text, fontSize: 24, fontWeight: "800", lineHeight: 30 },
+  brand: { color: STATIC_C.accent, fontSize: 13, marginTop: 4 },
   metaRow: { flexDirection: "row", gap: 8, marginTop: 12, flexWrap: "wrap" },
   metaPill: { backgroundColor: "#231D46", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: "#382D68" },
-  metaTxt: { color: C.sub, fontSize: 11, fontWeight: "700" },
+  metaTxt: { color: STATIC_C.sub, fontSize: 11, fontWeight: "700" },
   scoreBadge: {
     width: 64,
     height: 64,
     borderRadius: 18,
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
   },
   scoreNum: { fontSize: 22, fontWeight: "900" },
-  scoreLabel: { color: C.sub, fontSize: 10, fontWeight: "700" },
+  scoreLabel: { color: STATIC_C.sub, fontSize: 10, fontWeight: "700" },
   heroBottom: { flexDirection: "row", gap: 14, alignItems: "center", marginTop: 18 },
-  ringNum: { color: C.text, fontSize: 20, fontWeight: "900" },
-  ringLbl: { color: C.sub, fontSize: 11, marginTop: 1 },
+  ringNum: { color: STATIC_C.text, fontSize: 20, fontWeight: "900" },
+  ringLbl: { color: STATIC_C.sub, fontSize: 11, marginTop: 1 },
   heroStats: { flex: 1, gap: 10 },
   card: {
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     padding: 18,
     marginBottom: 14,
   },
-  sectionLabel: { color: C.sub, fontSize: 11, fontWeight: "800", letterSpacing: 1.1, marginBottom: 6, textTransform: "uppercase" },
-  sectionTitle: { color: C.text, fontSize: 18, fontWeight: "700" },
-  sectionSub: { color: C.dim, fontSize: 13, marginTop: 4 },
+  sectionLabel: { color: STATIC_C.sub, fontSize: 11, fontWeight: "800", letterSpacing: 1.1, marginBottom: 6, textTransform: "uppercase" },
+  sectionTitle: { color: STATIC_C.text, fontSize: 18, fontWeight: "700" },
+  sectionSub: { color: STATIC_C.dim, fontSize: 13, marginTop: 4 },
   portionControl: {
     flexDirection: "row",
     alignItems: "center",
@@ -365,9 +367,9 @@ const s = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 16,
-    backgroundColor: C.cardAlt,
+    backgroundColor: STATIC_C.cardAlt,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -378,24 +380,24 @@ const s = StyleSheet.create({
     minWidth: 120,
   },
   portionInput: {
-    color: C.text,
+    color: STATIC_C.text,
     fontSize: 34,
     fontWeight: "900",
     minWidth: 80,
     textAlign: "center",
   },
-  portionUnit: { color: C.sub, fontSize: 16, marginLeft: 4 },
+  portionUnit: { color: STATIC_C.sub, fontSize: 16, marginLeft: 4 },
   quickRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   quickChip: {
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    backgroundColor: C.cardAlt,
+    backgroundColor: STATIC_C.cardAlt,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
   },
-  quickChipActive: { backgroundColor: C.purple, borderColor: C.purple },
-  quickChipTxt: { color: C.sub, fontSize: 12, fontWeight: "700" },
+  quickChipActive: { backgroundColor: STATIC_C.purple, borderColor: STATIC_C.purple },
+  quickChipTxt: { color: STATIC_C.sub, fontSize: 12, fontWeight: "700" },
   quickChipTxtActive: { color: "#fff" },
   mealGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 16 },
   mealChip: {
@@ -406,22 +408,22 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 14,
     borderRadius: 16,
-    backgroundColor: C.cardAlt,
+    backgroundColor: STATIC_C.cardAlt,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
   },
-  mealChipActive: { backgroundColor: C.lime, borderColor: C.lime },
-  mealChipTxt: { color: C.text, fontSize: 14, fontWeight: "700" },
+  mealChipActive: { backgroundColor: STATIC_C.lime, borderColor: STATIC_C.lime },
+  mealChipTxt: { color: STATIC_C.text, fontSize: 14, fontWeight: "700" },
   mealChipTxtActive: { color: "#101010" },
   macroWrap: { marginTop: 16 },
   statRow: { flexDirection: "row", gap: 8, marginTop: 14 },
   fiberRow: { flexDirection: "row", gap: 8, alignItems: "center", marginTop: 12 },
-  fiberTxt: { color: C.lime, fontSize: 13, fontWeight: "700" },
-  fitText: { color: C.accent, fontSize: 14, lineHeight: 21, marginTop: 10 },
+  fiberTxt: { color: STATIC_C.lime, fontSize: 13, fontWeight: "700" },
+  fitText: { color: STATIC_C.accent, fontSize: 14, lineHeight: 21, marginTop: 10 },
   tipList: { gap: 10, marginTop: 14 },
   tipRow: { flexDirection: "row", gap: 10 },
-  tipDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.purple, marginTop: 6 },
-  tipTxt: { flex: 1, color: C.sub, fontSize: 13, lineHeight: 20 },
+  tipDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: STATIC_C.purple, marginTop: 6 },
+  tipTxt: { flex: 1, color: STATIC_C.sub, fontSize: 13, lineHeight: 20 },
   logBtn: { borderRadius: 18, overflow: "hidden", marginTop: 6 },
   logGradient: {
     flexDirection: "row",

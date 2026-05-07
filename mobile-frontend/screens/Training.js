@@ -26,6 +26,7 @@ import {
 import BodySilhouette from '../components/training/BodySilhouette';
 import MachineCard from '../components/training/MachineCard';
 import { decayFatigue } from '../constants/muscleFatigue';
+import { useTheme } from '../context/ThemeContext';
 
 const { width } = Dimensions.get('window');
 
@@ -191,6 +192,7 @@ function MachineModal({ machine, visible, onClose, onAnalyze }) {
 
 // ── Main Screen ───────────────────────────────────────────────
 export default function Training({ navigation }) {
+  const { isDark, colors: TC } = useTheme();
   const { user: authUser } = useAuth();
   const authUserId = authUser?.id ?? null;
   const hour = new Date().getHours();
@@ -737,7 +739,7 @@ export default function Training({ navigation }) {
   }, [todayExercises, editListValues, loadData]);
 
   return (
-    <View style={s.root}>
+    <View style={[s.root, { backgroundColor: TC.bg }]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
 
         {/* ────────────── HEADER ────────────── */}
@@ -934,7 +936,7 @@ export default function Training({ navigation }) {
                   })
                 )}
                 <View style={s.legend}>
-                  {[{ color: C.lime, label: 'Fresh' }, { color: '#FF9500', label: 'Sore' }, { color: C.purple, label: 'Fatigued' }].map(l => (
+                  {[{ color: C.lime, label: 'Fresh' }, { color: TC.orange, label: 'Sore' }, { color: C.purple, label: 'Fatigued' }].map(l => (
                     <View key={l.label} style={s.legendItem}>
                       <View style={[s.legendDot, { backgroundColor: l.color }]} />
                       <Text style={s.legendTxt}>{l.label}</Text>

@@ -24,6 +24,7 @@ import {
   invokeAiAssistant,
   sanitizeAiAssistantText,
 } from '../services/aiAssistantService';
+import { useTheme } from '../context/ThemeContext';
 
 const SIDEBAR_W   = 272;
 const STORAGE_KEY = '@yara_conversations';
@@ -288,6 +289,7 @@ const getGreeting = (profile, name) => profile
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function YaraAssistant({ onOpenSchedule }) {
+  const { isDark, colors: TC } = useTheme();
   const { profile, name, userId, targets } = useProfile();
   const {
     goals,
@@ -778,7 +780,7 @@ export default function YaraAssistant({ onOpenSchedule }) {
             value={input}
             onChangeText={setInput}
             placeholder="Ask Alexi anything…"
-            placeholderTextColor="#8B82AD"
+            placeholderTextColor={TC.subMid}
             returnKeyType="send"
             onSubmitEditing={() => send()}
             multiline

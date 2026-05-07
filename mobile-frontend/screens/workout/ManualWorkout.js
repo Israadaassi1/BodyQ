@@ -17,12 +17,13 @@ import { warn } from '../../lib/logger';
 import { mediumTap, successTap, lightTap } from '../../lib/haptics';
 import { FS } from '../../constants/typography';
 import { fatigueForExercise, exerciseNeedsWeight } from '../../constants/muscleFatigue';
+import { useTheme } from '../../context/ThemeContext';
 
 const { width } = Dimensions.get('window');
 
-const C = {
+const STATIC_C = {
   bg: '#0F0B1E', card: '#161230', border: '#1E1A35',
-  purple: '#7C5CFC', lime: '#C8F135', text: '#FFF',
+  purple: '#7C5CFC', lime: '#C8F135', text: '#FFFFFF',
   sub: '#6B5F8A', accent: '#9D85F5', red: '#FF6B6B',
 };
 
@@ -82,7 +83,7 @@ function RestTimer({ seconds, onSkip, onDone }) {
     <View style={rs.overlay}>
       <BlurView intensity={60} tint="dark" style={StyleSheet.absoluteFill} />
       <View style={rs.content}>
-        <Ionicons name="timer-outline" size={32} color={C.lime} />
+        <Ionicons name="timer-outline" size={32} color={STATIC_C.lime} />
         <Text style={rs.label}>REST</Text>
         <Text style={rs.time}>{mins}:{String(secs).padStart(2, '0')}</Text>
         <TouchableOpacity style={rs.skipBtn} onPress={onSkip}>
@@ -145,23 +146,23 @@ function ExercisePicker({ visible, exercises, onSelect, onClose }) {
             <Text style={ep.countLabel}>{totalCount} exercises</Text>
           </View>
           <TouchableOpacity onPress={onClose} style={ep.closeBtn}>
-            <Ionicons name="close" size={22} color={C.sub} />
+            <Ionicons name="close" size={22} color={STATIC_C.sub} />
           </TouchableOpacity>
         </View>
 
         <View style={ep.searchWrap}>
-          <Ionicons name="search-outline" size={18} color={C.sub} />
+          <Ionicons name="search-outline" size={18} color={STATIC_C.sub} />
           <TextInput
             style={ep.searchInput}
             placeholder="Search by name, muscle, or equipment..."
-            placeholderTextColor={C.sub}
+            placeholderTextColor={STATIC_C.sub}
             value={search}
             onChangeText={setSearch}
             autoCorrect={false}
           />
           {search.length > 0 && (
             <TouchableOpacity onPress={() => setSearch('')}>
-              <Ionicons name="close-circle" size={18} color={C.sub} />
+              <Ionicons name="close-circle" size={18} color={STATIC_C.sub} />
             </TouchableOpacity>
           )}
         </View>
@@ -200,7 +201,7 @@ function ExercisePicker({ visible, exercises, onSelect, onClose }) {
                 onPress={() => { lightTap(); onSelect(ex); }}
               >
                 <View style={ep.exIcon}>
-                  <Ionicons name={icon} size={18} color={C.lime} />
+                  <Ionicons name={icon} size={18} color={STATIC_C.lime} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={ep.exName}>{ex.name}</Text>
@@ -209,7 +210,7 @@ function ExercisePicker({ visible, exercises, onSelect, onClose }) {
                     {ex.level ? ` · ${ex.level}` : ''}
                   </Text>
                 </View>
-                <Ionicons name="add-circle-outline" size={22} color={C.lime} />
+                <Ionicons name="add-circle-outline" size={22} color={STATIC_C.lime} />
               </TouchableOpacity>
             );
           }}
@@ -256,7 +257,7 @@ function SetRow({ set, index, onUpdate, onRemove, showWeight }) {
         </View>
       )}
       <TouchableOpacity onPress={onRemove} hitSlop={8}>
-        <Ionicons name="trash-outline" size={16} color={C.red} />
+        <Ionicons name="trash-outline" size={16} color={STATIC_C.red} />
       </TouchableOpacity>
     </Animated.View>
   );
@@ -298,7 +299,7 @@ function ExerciseBlock({ exercise, onRemove, onRestStart, initialSets }) {
     <Animated.View entering={FadeInDown.duration(300).springify()} style={eb.card}>
       <View style={eb.header}>
         <View style={eb.iconWrap}>
-          <Ionicons name={icon} size={20} color={C.lime} />
+          <Ionicons name={icon} size={20} color={STATIC_C.lime} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={eb.name}>{exercise.name}</Text>
@@ -333,7 +334,7 @@ function ExerciseBlock({ exercise, onRemove, onRestStart, initialSets }) {
 
       <View style={eb.actions}>
         <TouchableOpacity style={eb.addSetBtn} onPress={addSet}>
-          <Ionicons name="add" size={16} color={C.lime} />
+          <Ionicons name="add" size={16} color={STATIC_C.lime} />
           <Text style={eb.addSetTxt}>Add Set</Text>
         </TouchableOpacity>
         {sets.length > 0 && sets[sets.length - 1].reps !== '' && (
@@ -352,6 +353,7 @@ function ExerciseBlock({ exercise, onRemove, onRestStart, initialSets }) {
 
 // ── Main Screen ─────────────────────────────────────────────────
 export default function ManualWorkout({ navigation, route }) {
+  const { isDark, colors: C } = useTheme();
   const { user: authUser } = useAuth();
   const userId = authUser?.id;
   const { startSession, logExercise, finishSession } = useWorkouts(userId);
@@ -557,14 +559,14 @@ export default function ManualWorkout({ navigation, route }) {
   }, [userId, saving, selectedExercises, elapsed, startSession, logExercise, finishSession, navigation, resolveDbExerciseId]);
 
   return (
-    <View style={s.root}>
+    <View style={[s.root, { backgroundColor: C.bg }]}>
       {/* Header */}
       <View style={s.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={s.backBtn}>
           <Ionicons name="chevron-back" size={22} color={C.text} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={s.title}>Manual Log</Text>
+          <Text style={[s.title, { color: C.text }]}>Manual Log</Text>
           <Text style={s.subtitle}>{selectedExercises.length} exercise{selectedExercises.length !== 1 ? 's' : ''}</Text>
         </View>
         <View style={s.timerChip}>
@@ -673,36 +675,36 @@ export default function ManualWorkout({ navigation, route }) {
 
 // ── Styles ─────────────────────────────────────��────────────────
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
+  root: { flex: 1, backgroundColor: STATIC_C.bg },
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
     paddingTop: 58, paddingHorizontal: 20, paddingBottom: 16,
-    borderBottomWidth: 1, borderBottomColor: C.border,
+    borderBottomWidth: 1, borderBottomColor: STATIC_C.border,
   },
-  backBtn: { width: 36, height: 36, borderRadius: 12, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
-  title: { color: C.text, fontSize: FS.cardTitle, fontWeight: '900' },
-  subtitle: { color: C.sub, fontSize: FS.sub, marginTop: 2 },
+  backBtn: { width: 36, height: 36, borderRadius: 12, backgroundColor: STATIC_C.card, alignItems: 'center', justifyContent: 'center' },
+  title: { color: STATIC_C.text, fontSize: FS.cardTitle, fontWeight: '900' },
+  subtitle: { color: STATIC_C.sub, fontSize: FS.sub, marginTop: 2 },
   timerChip: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     backgroundColor: 'rgba(200,241,53,0.1)', borderWidth: 1, borderColor: 'rgba(200,241,53,0.25)',
     borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6,
   },
-  timerTxt: { color: C.lime, fontSize: FS.btnSecondary, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  timerTxt: { color: STATIC_C.lime, fontSize: FS.btnSecondary, fontWeight: '800', fontVariant: ['tabular-nums'] },
   scroll: { paddingHorizontal: 20, paddingTop: 16 },
 
   // Rest selector
   restRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 },
-  restLabel: { color: C.sub, fontSize: FS.sub, fontWeight: '600' },
+  restLabel: { color: STATIC_C.sub, fontSize: FS.sub, fontWeight: '600' },
   restOptions: { flexDirection: 'row', gap: 8 },
-  restChip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 10, backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
-  restChipActive: { backgroundColor: C.lime, borderColor: C.lime },
-  restChipTxt: { color: C.sub, fontSize: FS.sub, fontWeight: '700' },
+  restChip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 10, backgroundColor: STATIC_C.card, borderWidth: 1, borderColor: STATIC_C.border },
+  restChipActive: { backgroundColor: STATIC_C.lime, borderColor: STATIC_C.lime },
+  restChipTxt: { color: STATIC_C.sub, fontSize: FS.sub, fontWeight: '700' },
   restChipTxtActive: { color: '#000' },
 
   // Add exercise
   addExerciseBtn: { borderRadius: 18, overflow: 'hidden', marginBottom: 16, borderWidth: 1, borderColor: 'rgba(124,92,252,0.2)', borderStyle: 'dashed' },
   addExerciseGradient: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 18 },
-  addExerciseTxt: { color: C.accent, fontSize: FS.btnPrimary, fontWeight: '700' },
+  addExerciseTxt: { color: STATIC_C.accent, fontSize: FS.btnPrimary, fontWeight: '700' },
 
   // Empty
   emptyState: { alignItems: 'center', paddingTop: 48, gap: 12 },
@@ -710,7 +712,7 @@ const s = StyleSheet.create({
   emptySub: { color: 'rgba(255,255,255,0.15)', fontSize: FS.body, textAlign: 'center', lineHeight: 22, paddingHorizontal: 32 },
 
   // Bottom bar
-  bottomBar: { position: 'absolute', bottom: 0, left: 0, right: 0, paddingHorizontal: 20, paddingBottom: 34, paddingTop: 12, backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.border },
+  bottomBar: { position: 'absolute', bottom: 0, left: 0, right: 0, paddingHorizontal: 20, paddingBottom: 34, paddingTop: 12, backgroundColor: STATIC_C.bg, borderTopWidth: 1, borderTopColor: STATIC_C.border },
   finishBtn: { borderRadius: 16, overflow: 'hidden' },
   finishGradient: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 16 },
   finishTxt: { color: '#000', fontSize: FS.btnPrimary, fontWeight: '900' },
@@ -719,29 +721,29 @@ const s = StyleSheet.create({
 // ── Exercise Block styles ───────────────────────────────────────
 const eb = StyleSheet.create({
   card: {
-    backgroundColor: C.card, borderRadius: 20, padding: 18, marginBottom: 14,
-    borderWidth: 1, borderColor: C.border,
+    backgroundColor: STATIC_C.card, borderRadius: 20, padding: 18, marginBottom: 14,
+    borderWidth: 1, borderColor: STATIC_C.border,
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
   iconWrap: {
     width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(200,241,53,0.08)',
     alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(200,241,53,0.2)',
   },
-  name: { color: C.text, fontSize: FS.bodyLarge, fontWeight: '800' },
-  meta: { color: C.sub, fontSize: FS.sub, marginTop: 2 },
+  name: { color: STATIC_C.text, fontSize: FS.bodyLarge, fontWeight: '800' },
+  meta: { color: STATIC_C.sub, fontSize: FS.sub, marginTop: 2 },
   removeBtn: { padding: 4 },
   setsHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8, paddingHorizontal: 4 },
-  setsLabel: { color: C.sub, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, width: 30 },
+  setsLabel: { color: STATIC_C.sub, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, width: 30 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 10 },
   addSetBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     backgroundColor: 'rgba(200,241,53,0.08)', borderWidth: 1, borderColor: 'rgba(200,241,53,0.2)',
     borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8,
   },
-  addSetTxt: { color: C.lime, fontSize: FS.sub, fontWeight: '700' },
+  addSetTxt: { color: STATIC_C.lime, fontSize: FS.sub, fontWeight: '700' },
   doneSetBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: C.lime, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8,
+    backgroundColor: STATIC_C.lime, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8,
   },
   doneSetTxt: { color: '#000', fontSize: FS.sub, fontWeight: '800' },
 });
@@ -753,42 +755,42 @@ const sr = StyleSheet.create({
     width: 28, height: 28, borderRadius: 8, backgroundColor: 'rgba(124,92,252,0.15)',
     alignItems: 'center', justifyContent: 'center',
   },
-  badgeTxt: { color: C.accent, fontSize: FS.sub, fontWeight: '800' },
+  badgeTxt: { color: STATIC_C.accent, fontSize: FS.sub, fontWeight: '800' },
   field: { flex: 1, gap: 2 },
-  fieldLabel: { color: C.sub, fontSize: 9, fontWeight: '700', letterSpacing: 0.5, paddingLeft: 4 },
+  fieldLabel: { color: STATIC_C.sub, fontSize: 9, fontWeight: '700', letterSpacing: 0.5, paddingLeft: 4 },
   input: {
     backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10,
-    color: C.text, fontSize: FS.body, fontWeight: '700', textAlign: 'center',
+    color: STATIC_C.text, fontSize: FS.body, fontWeight: '700', textAlign: 'center',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
 });
 
 // ── Exercise Picker styles ──────────────────────────────────────
 const ep = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
+  root: { flex: 1, backgroundColor: STATIC_C.bg },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingTop: 58, paddingHorizontal: 20, paddingBottom: 16,
   },
-  title: { color: C.text, fontSize: FS.cardTitle, fontWeight: '900' },
-  countLabel: { color: C.sub, fontSize: FS.sub, marginTop: 2 },
-  closeBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  title: { color: STATIC_C.text, fontSize: FS.cardTitle, fontWeight: '900' },
+  countLabel: { color: STATIC_C.sub, fontSize: FS.sub, marginTop: 2 },
+  closeBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: STATIC_C.card, alignItems: 'center', justifyContent: 'center' },
   searchWrap: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
     marginHorizontal: 20, marginBottom: 12,
-    backgroundColor: C.card, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12,
-    borderWidth: 1, borderColor: C.border,
+    backgroundColor: STATIC_C.card, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12,
+    borderWidth: 1, borderColor: STATIC_C.border,
   },
-  searchInput: { flex: 1, color: C.text, fontSize: FS.body },
+  searchInput: { flex: 1, color: STATIC_C.text, fontSize: FS.body },
   filterRow: { paddingHorizontal: 20, gap: 8, paddingBottom: 12 },
   filterChip: {
     paddingHorizontal: 14, paddingVertical: 7, borderRadius: 10,
-    backgroundColor: C.card, borderWidth: 1, borderColor: C.border,
+    backgroundColor: STATIC_C.card, borderWidth: 1, borderColor: STATIC_C.border,
   },
-  filterChipActive: { backgroundColor: C.lime, borderColor: C.lime },
-  filterTxt: { color: C.sub, fontSize: FS.sub, fontWeight: '700' },
+  filterChipActive: { backgroundColor: STATIC_C.lime, borderColor: STATIC_C.lime },
+  filterTxt: { color: STATIC_C.sub, fontSize: FS.sub, fontWeight: '700' },
   filterTxtActive: { color: '#000' },
-  groupLabel: { color: C.lime, fontSize: 10, fontWeight: '900', letterSpacing: 1.5, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
+  groupLabel: { color: STATIC_C.lime, fontSize: 10, fontWeight: '900', letterSpacing: 1.5, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
   exerciseRow: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
     paddingHorizontal: 20, paddingVertical: 12,
@@ -798,9 +800,9 @@ const ep = StyleSheet.create({
     width: 36, height: 36, borderRadius: 10, backgroundColor: 'rgba(200,241,53,0.08)',
     alignItems: 'center', justifyContent: 'center',
   },
-  exName: { color: C.text, fontSize: FS.body, fontWeight: '700' },
-  exMeta: { color: C.sub, fontSize: FS.sub, marginTop: 2 },
-  empty: { color: C.sub, fontSize: FS.body, textAlign: 'center', marginTop: 48 },
+  exName: { color: STATIC_C.text, fontSize: FS.body, fontWeight: '700' },
+  exMeta: { color: STATIC_C.sub, fontSize: FS.sub, marginTop: 2 },
+  empty: { color: STATIC_C.sub, fontSize: FS.body, textAlign: 'center', marginTop: 48 },
 });
 
 // ── Rest Timer styles ───────────────────────────────────────────
@@ -810,11 +812,11 @@ const rs = StyleSheet.create({
     justifyContent: 'center', alignItems: 'center',
   },
   content: { alignItems: 'center', gap: 12 },
-  label: { color: C.sub, fontSize: FS.label, fontWeight: '900', letterSpacing: 2 },
-  time: { color: C.text, fontSize: 64, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  label: { color: STATIC_C.sub, fontSize: FS.label, fontWeight: '900', letterSpacing: 2 },
+  time: { color: STATIC_C.text, fontSize: 64, fontWeight: '900', fontVariant: ['tabular-nums'] },
   skipBtn: {
     marginTop: 16, paddingHorizontal: 32, paddingVertical: 12,
-    borderRadius: 14, borderWidth: 1.5, borderColor: C.lime,
+    borderRadius: 14, borderWidth: 1.5, borderColor: STATIC_C.lime,
   },
-  skipTxt: { color: C.lime, fontSize: FS.btnPrimary, fontWeight: '700' },
+  skipTxt: { color: STATIC_C.lime, fontSize: FS.btnPrimary, fontWeight: '700' },
 });

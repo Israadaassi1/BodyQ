@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Animated, Dimensions, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { useTheme } from '../../context/ThemeContext';
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window')
 
@@ -59,6 +60,7 @@ function ConfettiDot({ delay, startX, color }) {
 const CONFETTI_COLORS = ['#CDF27E', '#6F4BF2', '#FF9500', '#A38DF2', '#7C5CFC', '#FF6464', '#34C759']
 
 export default function CelebrationInterstitial({ visible, milestone, onClaim, onSkip }) {
+  const { isDark, colors: TC } = useTheme();
   const scaleAnim = useRef(new Animated.Value(0.3)).current
   const fadeAnim = useRef(new Animated.Value(0)).current
   const emojiScale = useRef(new Animated.Value(0)).current
@@ -183,7 +185,7 @@ const st = StyleSheet.create({
     marginBottom: 20,
   },
   emoji: { fontSize: 44 },
-  title: { color: '#fff', fontSize: 28, fontWeight: '800', textAlign: 'center', marginBottom: 6 },
+  title: { color: '#FFFFFF', fontSize: 28, fontWeight: '800', textAlign: 'center', marginBottom: 6 },
   sub: { fontSize: 14, fontWeight: '700', textAlign: 'center', marginBottom: 16, letterSpacing: 0.5 },
   streakBadge: {
     backgroundColor: 'rgba(111, 75, 242, 0.2)',

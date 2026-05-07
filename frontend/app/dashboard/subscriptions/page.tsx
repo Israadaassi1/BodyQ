@@ -1,34 +1,55 @@
 import { unstable_noStore as noStore } from 'next/cache';
-import { getRevenueBreakdown } from '@/lib/supabase/queries/analytics';
+import { createClient } from '@/lib/supabase/server';
+import { getKPISummary, getRevenueBreakdown, getMRRTrend, getSparklineData } from '@/lib/supabase/queries/analytics';
 import KPICard from '@/components/dashboard/KPICard';
 import AreaChartCard from '@/components/dashboard/AreaChartCard';
 import PieChartCard from '@/components/dashboard/PieChartCard';
 import PageHeader from '@/components/dashboard/PageHeader';
 import PlanBadge from '@/components/dashboard/PlanBadge';
 
-const AT_RISK_DEMO = [
-  { id: '1', name: 'Rami L.', plan: 'pro', lastActive: '9 days ago', daysInactive: 9 },
-  { id: '2', name: 'Karim J.', plan: 'elite', lastActive: '12 days ago', daysInactive: 12 },
-  { id: '3', name: 'Omar A.', plan: 'pro', lastActive: '8 days ago', daysInactive: 8 },
-  { id: '4', name: 'Huda B.', plan: 'pro', lastActive: '15 days ago', daysInactive: 15 },
-  { id: '5', name: 'Maya H.', plan: 'elite', lastActive: '10 days ago', daysInactive: 10 },
-];
+async function getAtRiskUsers() {
+  const supabase = createClient();
+  const cutoff = new Date(Date.now() - 7 * 86400000).toISOString();
+  const { data } = await supabase
+    .from('profiles')
+    .select('id, full_name, plan, last_active')
+    .in('plan', ['pro', 'elite'])
+    .lt('last_active', cutoff)
+    .order('last_active', { ascending: true })
+    .limit(20);
+
+  return (data ?? []).map((u) => {
+    const daysInactive = Math.floor((Date.now() - new Date(u.last_active).getTime()) / 86400000);
+    return {
+      id: u.id,
+      name: u.full_name ?? 'Unknown',
+      plan: u.plan ?? 'free',
+      lastActive: `${daysInactive} days ago`,
+      daysInactive,
+    };
+  });
+}
 
 export default async function SubscriptionsPage() {
   noStore();
 
-  const revenue = await getRevenueBreakdown().catch(() => [
-    { name: 'Pro', value: 4200, color: 'var(--chart-purple)' },
-    { name: 'Elite', value: 1800, color: 'var(--chart-lime)' },
-    { name: 'Other', value: 300, color: 'var(--chart-blue)' },
+  const [kpi, revenue, mrrTrend, spark, atRiskUsers] = await Promise.all([
+    getKPISummary().catch(() => null),
+    getRevenueBreakdown().catch(() => []),
+    getMRRTrend(30).catch(() => []),
+    getSparklineData('mrr', 7).catch(() => []),
+    getAtRiskUsers().catch(() => []),
   ]);
 
-  const mrrTrend = Array.from({ length: 30 }, (_, i) => ({
-    date: new Date(Date.now() - (29 - i) * 86400000).toISOString().split('T')[0],
-    mrr: 4200 + i * 80 + Math.floor(i * 1.3 * 20),
-  }));
+  const mrr = kpi?.mrr ?? 0;
+  const mrrDisplay = mrr >= 100 ? (mrr / 100) : mrr;
+  const churnRate = kpi?.churnRate ?? 0;
 
-  const spark = Array.from({ length: 7 }, (_, i) => ({ day: i, v: Math.floor(60 + i * 5) }));
+  const supabase = createClient();
+  const { count: activeSubscribers } = await supabase
+    .from('subscriptions')
+    .select('*', { count: 'exact', head: true })
+    .eq('status', 'active');
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
@@ -36,9 +57,9 @@ export default async function SubscriptionsPage() {
 
       {/* KPI row */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
-        <KPICard label="MRR" value={6300} prefix="$" delta={6.1} deltaLabel="vs last month" sparkData={spark} highlight />
-        <KPICard label="Active Subscribers" value={342} delta={3.8} deltaLabel="vs last month" sparkData={spark} />
-        <KPICard label="Churn Rate" value={2.1} suffix="%" decimals={1} delta={-0.3} deltaLabel="churn vs last month" sparkData={spark} />
+        <KPICard label="MRR" value={mrrDisplay} prefix="$" delta={kpi?.mrrDelta ?? 0} deltaLabel="vs last month" sparkData={spark} highlight />
+        <KPICard label="Active Subscribers" value={activeSubscribers ?? 0} delta={0} deltaLabel="vs last month" sparkData={spark} />
+        <KPICard label="Churn Rate" value={churnRate} suffix="%" decimals={1} delta={kpi?.churnDelta ?? 0} deltaLabel="churn vs last month" sparkData={spark} />
       </div>
 
       {/* Charts */}
@@ -85,7 +106,12 @@ export default async function SubscriptionsPage() {
           ))}
         </div>
 
-        {AT_RISK_DEMO.map((u) => (
+        {atRiskUsers.length === 0 && (
+          <p style={{ fontFamily: 'var(--font-inter)', fontSize: 13, color: 'var(--bq-muted)', textAlign: 'center', padding: 20 }}>
+            No at-risk users found.
+          </p>
+        )}
+        {atRiskUsers.map((u) => (
           <div key={u.id} style={{
             display: 'grid', gridTemplateColumns: '1fr 100px 120px 120px 120px',
             gap: 12, padding: '12px',

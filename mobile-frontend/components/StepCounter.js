@@ -2,19 +2,21 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useToday } from '../context/TodayContext';
 import { DEFAULT_TARGETS } from '../constants/targets';
+import { useTheme } from '../context/ThemeContext';
 
-const C = {
+const STATIC_C = {
   bg: '#0F0B1E',
   card: '#181430',
   border: '#251E42',
   purple: '#7C5CFC',
   lime: '#C8F135',
-  text: '#fff',
+  text: '#FFFFFF',
   error: '#FF6B6B',
   success: '#51CF66',
 };
 
 export function StepCounter() {
+  const { isDark, colors: C } = useTheme();
   const { steps, goals, pedometerAvailable, pedometerPermission } = useToday();
   const dailyGoal = goals?.steps_target ?? DEFAULT_TARGETS.steps_target;
   const percentage = Math.min((steps / dailyGoal) * 100, 100);
@@ -38,7 +40,7 @@ export function StepCounter() {
   }
 
   return (
-    <View style={s.card}>
+    <View style={[s.card, { backgroundColor: C.card, borderColor: C.border }]}>
       <View style={s.header}>
         <View style={{ flex: 1 }}>
           <Text style={s.label}>Steps Today</Text>
@@ -71,11 +73,11 @@ export function StepCounter() {
 
 const s = StyleSheet.create({
   card: {
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderRadius: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     marginBottom: 12,
   },
   header: {
@@ -91,7 +93,7 @@ const s = StyleSheet.create({
   stepCount: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: C.text,
+    color: STATIC_C.text,
   },
   goal: {
     fontSize: 12,
@@ -100,7 +102,7 @@ const s = StyleSheet.create({
   },
   progressBar: {
     height: 8,
-    backgroundColor: C.border,
+    backgroundColor: STATIC_C.border,
     borderRadius: 4,
     overflow: 'hidden',
     marginBottom: 12,
@@ -118,16 +120,16 @@ const s = StyleSheet.create({
     color: '#8C80B1',
   },
   errorCard: {
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderRadius: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: C.error,
+    borderColor: STATIC_C.error,
     alignItems: 'center',
     gap: 8,
   },
   errorTxt: {
-    color: C.error,
+    color: STATIC_C.error,
     fontSize: 12,
     textAlign: 'center',
   },
@@ -138,7 +140,7 @@ const s = StyleSheet.create({
     marginTop: 8,
   },
   successTxt: {
-    color: C.success,
+    color: STATIC_C.success,
     fontSize: 11,
   },
 });

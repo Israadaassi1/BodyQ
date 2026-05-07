@@ -4,10 +4,12 @@ import { View, StyleSheet, ImageBackground, StatusBar } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTheme } from '../context/ThemeContext';
 
 const AuthLayout = ({ children }) => {
+  const { isDark, colors: TC } = useTheme();
     return (
-        <View style={styles.container}>
+        <View style={[styles.container, { backgroundColor: TC.bg }]}>
             <StatusBar barStyle="light-content" />
             <LinearGradient
                 colors={['#241C40', '#6F4BF2', '#241C40']}
@@ -15,7 +17,7 @@ const AuthLayout = ({ children }) => {
                 end={{ x: 1, y: 1 }}
                 style={styles.background}
             >
-                <SafeAreaView style={styles.safeArea}>
+                <SafeAreaView style={[styles.safeArea, { backgroundColor: TC.bg }]}>
                     <View style={styles.contentContainer}>
                         {children}
                     </View>

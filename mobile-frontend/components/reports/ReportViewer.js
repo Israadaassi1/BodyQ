@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { ActivityIndicator, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { saveReportAsPdf } from '../../services/reportService';
+import { useTheme } from '../../context/ThemeContext';
 
 export default function ReportViewer({ visible, html, onClose }) {
+  const { isDark, colors: TC } = useTheme();
   const [saving, setSaving] = useState(false);
 
   async function handleSave() {
@@ -49,7 +51,7 @@ export default function ReportViewer({ visible, html, onClose }) {
 }
 
 const st = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#fff' },
+  root: { flex: 1, backgroundColor: '#FFFFFF' },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -57,7 +59,7 @@ const st = StyleSheet.create({
     paddingTop: 54,
     paddingBottom: 12,
     paddingHorizontal: 16,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
     borderBottomColor: '#EDE9F7',
   },

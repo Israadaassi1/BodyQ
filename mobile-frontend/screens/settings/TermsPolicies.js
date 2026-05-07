@@ -2,8 +2,9 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
+import { useTheme } from '../../context/ThemeContext';
 
-const C = {
+const STATIC_C = {
 	bg: '#0F0B1E',
 	card: '#161230',
 	border: '#1E1A35',
@@ -44,7 +45,7 @@ function PolicyCard({ item }) {
 	return (
 		<View style={s.cardItem}>
 			<View style={s.cardIcon}>
-				<Ionicons name={item.icon} size={20} color={C.lime} />
+				<Ionicons name={item.icon} size={20} color={STATIC_C.lime} />
 			</View>
 			<View style={s.cardTextWrap}>
 				<Text style={s.cardTitle}>{item.title}</Text>
@@ -55,17 +56,18 @@ function PolicyCard({ item }) {
 }
 
 export default function TermsPolicies() {
+  const { isDark, colors: C } = useTheme();
 	const navigation = useNavigation();
 
 	return (
-		<View style={s.root}>
+		<View style={[s.root, { backgroundColor: C.bg }]}>
 			<ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
 				<View style={s.headerRow}>
 					<Pressable onPress={() => navigation.goBack()} style={s.backBtn}>
 						<Ionicons name="chevron-back" size={20} color={C.text} />
 					</Pressable>
 					<View style={s.headerTextWrap}>
-						<Text style={s.title}>Terms & Policies</Text>
+						<Text style={[s.title, { color: C.text }]}>Terms & Policies</Text>
 						<Text style={s.subtitle}>Read how BodyQ uses your data and settings.</Text>
 					</View>
 				</View>
@@ -109,7 +111,7 @@ export default function TermsPolicies() {
 }
 
 const s = StyleSheet.create({
-	root: { flex: 1, backgroundColor: C.bg },
+	root: { flex: 1, backgroundColor: STATIC_C.bg },
 	scroll: { paddingHorizontal: 16, paddingTop: 52, paddingBottom: 24, gap: 14 },
 	headerRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
 	backBtn: {
@@ -117,19 +119,19 @@ const s = StyleSheet.create({
 		height: 38,
 		borderRadius: 12,
 		borderWidth: 1,
-		borderColor: C.border,
-		backgroundColor: C.card,
+		borderColor: STATIC_C.border,
+		backgroundColor: STATIC_C.card,
 		alignItems: 'center',
 		justifyContent: 'center',
 		marginRight: 10,
 	},
 	headerTextWrap: { flex: 1 },
-	title: { color: C.text, fontSize: 26, fontWeight: '800', letterSpacing: -0.4 },
-	subtitle: { color: C.sub, fontSize: 13, marginTop: 4 },
+	title: { color: STATIC_C.text, fontSize: 26, fontWeight: '800', letterSpacing: -0.4 },
+	subtitle: { color: STATIC_C.sub, fontSize: 13, marginTop: 4 },
 	banner: {
 		borderRadius: 18,
 		borderWidth: 1,
-		borderColor: C.border,
+		borderColor: STATIC_C.border,
 		backgroundColor: '#1B1735',
 		padding: 16,
 		flexDirection: 'row',
@@ -137,19 +139,19 @@ const s = StyleSheet.create({
 		alignItems: 'flex-start',
 	},
 	bannerTextWrap: { flex: 1 },
-	bannerTitle: { color: C.text, fontSize: 15, fontWeight: '800' },
-	bannerBody: { color: C.sub, fontSize: 12, lineHeight: 18, marginTop: 4 },
+	bannerTitle: { color: STATIC_C.text, fontSize: 15, fontWeight: '800' },
+	bannerBody: { color: STATIC_C.sub, fontSize: 12, lineHeight: 18, marginTop: 4 },
 	sectionCard: {
-		backgroundColor: C.card,
+		backgroundColor: STATIC_C.card,
 		borderRadius: 20,
 		borderWidth: 1,
-		borderColor: C.border,
+		borderColor: STATIC_C.border,
 		paddingHorizontal: 14,
 		paddingTop: 14,
 		paddingBottom: 14,
 	},
-	sectionTitle: { color: C.text, fontSize: 16, fontWeight: '800' },
-	sectionSubtitle: { color: C.sub, fontSize: 12, marginTop: 5 },
+	sectionTitle: { color: STATIC_C.text, fontSize: 16, fontWeight: '800' },
+	sectionSubtitle: { color: STATIC_C.sub, fontSize: 12, marginTop: 5 },
 	sectionBody: { marginTop: 12, gap: 10 },
 	cardItem: {
 		flexDirection: 'row',
@@ -158,26 +160,26 @@ const s = StyleSheet.create({
 		padding: 12,
 		borderRadius: 14,
 		borderWidth: 1,
-		borderColor: C.border,
-		backgroundColor: C.bg,
+		borderColor: STATIC_C.border,
+		backgroundColor: STATIC_C.bg,
 	},
 	cardIcon: {
 		width: 38,
 		height: 38,
 		borderRadius: 12,
 		borderWidth: 1,
-		borderColor: C.border,
-		backgroundColor: C.card,
+		borderColor: STATIC_C.border,
+		backgroundColor: STATIC_C.card,
 		alignItems: 'center',
 		justifyContent: 'center',
 	},
 	cardTextWrap: { flex: 1 },
-	cardTitle: { color: C.text, fontSize: 14, fontWeight: '800' },
-	cardBody: { color: C.sub, fontSize: 12, lineHeight: 18, marginTop: 4 },
+	cardTitle: { color: STATIC_C.text, fontSize: 14, fontWeight: '800' },
+	cardBody: { color: STATIC_C.sub, fontSize: 12, lineHeight: 18, marginTop: 4 },
 	actionRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
 	actionBtn: { flex: 1, borderRadius: 14, paddingVertical: 13, alignItems: 'center' },
-	actionBtnGhost: { backgroundColor: C.bg, borderWidth: 1, borderColor: C.border },
-	actionBtnPrimary: { backgroundColor: C.purple },
-	actionBtnGhostText: { color: C.text, fontSize: 14, fontWeight: '700' },
+	actionBtnGhost: { backgroundColor: STATIC_C.bg, borderWidth: 1, borderColor: STATIC_C.border },
+	actionBtnPrimary: { backgroundColor: STATIC_C.purple },
+	actionBtnGhostText: { color: STATIC_C.text, fontSize: 14, fontWeight: '700' },
 	actionBtnPrimaryText: { color: '#fff', fontSize: 14, fontWeight: '800' },
 });

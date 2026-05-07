@@ -16,8 +16,10 @@ import Input from "../components/register/Input";
 import Button from "../components/register/Button";
 import { useSignUp } from "../hooks/useSignUp";
 import { handleError } from "../lib/errorHandler";
+import { useTheme } from '../context/ThemeContext';
 
 const SignUp = () => {
+  const { isDark, colors: TC } = useTheme();
   const navigation = useNavigation();
   const { handleSignUp, loading, error } = useSignUp();
 
@@ -59,7 +61,7 @@ const SignUp = () => {
         contentContainerStyle={styles.scrollContent}
       >
         <View style={styles.header}>
-          <Text style={styles.title}>Create Account</Text>
+          <Text style={[styles.title, { color: TC.text }]}>Create Account</Text>
           <Text style={styles.subtitle}>Join the revolution in fitness</Text>
         </View>
 

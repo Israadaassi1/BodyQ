@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, View } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 
 /**
  * RingProgress
@@ -19,6 +20,7 @@ export default function RingProgress({
   children,
   animated = true,
 }) {
+  const { isDark, colors: TC } = useTheme();
   const anim = useRef(new Animated.Value(animated ? 0 : progress)).current;
 
   useEffect(() => {

@@ -20,6 +20,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { FS } from '../constants/typography';
 import { Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { useTheme } from '../context/ThemeContext';
 import { useInsights } from '../hooks/useInsights';
 import { useMilestones } from '../context/MilestoneContext';
 import { generateAndCacheInsights } from '../services/yaraInsightsService';
@@ -72,6 +73,7 @@ function FatigueRow({ muscle }) {
 
 // ─── Main screen ──────────────────────────────────────────────────────────────
 export default function Insights() {
+  const { isDark, colors: TC } = useTheme();
   const [period, setPeriod] = useState('Week');
 
   const {
@@ -179,7 +181,7 @@ export default function Insights() {
   thisMonday.setDate(today.getDate() - daysToMon);
 
   function heatColor(intensity) {
-    if (intensity >= 4) return '#9D85F5';
+    if (intensity >= 4) return TC.accent;
     if (intensity === 3) return '#6F4BF2';
     if (intensity === 2) return '#4A2F8A';
     if (intensity === 1) return '#2D1F5E';
@@ -214,7 +216,7 @@ export default function Insights() {
         contentContainerStyle={st.scroll}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#C8F135" colors={['#C8F135']} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={TC.lime} colors={[TC.lime]} />
         }
       >
 
@@ -292,7 +294,7 @@ export default function Insights() {
               </View>
               <MacroBar label="Protein" grams={nutritionSummary.avgProtein} color="#A38DF2" total={macroTotal} />
               <MacroBar label="Carbs"   grams={nutritionSummary.avgCarbs}   color="#CDF27E" total={macroTotal} />
-              <MacroBar label="Fat"     grams={nutritionSummary.avgFat}     color="#FF9500" total={macroTotal} />
+              <MacroBar label="Fat"     grams={nutritionSummary.avgFat}     color={TC.orange} total={macroTotal} />
             </>
           ) : (
             <Text style={st.emptyTxt}>No food logged yet this {period.toLowerCase()}.</Text>
@@ -328,7 +330,7 @@ export default function Insights() {
                 <FatigueRow key={m.muscle_name} muscle={m} />
               ))}
               <View style={st.fatigueLegend}>
-                {[{ c: '#CDF27E', l: 'Fresh' }, { c: '#FF9500', l: 'Sore' }, { c: '#A38DF2', l: 'Fatigued' }].map(({ c, l }) => (
+                {[{ c: '#CDF27E', l: 'Fresh' }, { c: TC.orange, l: 'Sore' }, { c: '#A38DF2', l: 'Fatigued' }].map(({ c, l }) => (
                   <View key={l} style={st.fatigueLegendItem}>
                     <View style={[st.fatigueDot, { backgroundColor: c }]} />
                     <Text style={st.fatigueLegendTxt}>{l}</Text>
@@ -455,16 +457,16 @@ const st = StyleSheet.create({
   scroll: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 20 },
 
   header:      { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 },
-  title:       { color: '#fff', fontSize: FS.screenTitle, fontWeight: '800' },
+  title:       { color: '#FFFFFF', fontSize: FS.screenTitle, fontWeight: '800' },
 
   periodRow:         { flexDirection: 'row', backgroundColor: '#1A1432', borderRadius: 12, padding: 4, marginBottom: 20, borderWidth: 1, borderColor: '#3D2F7A' },
   periodBtn:         { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 10 },
   periodBtnActive:   { backgroundColor: '#6F4BF2' },
   periodLabel:       { color: '#7A6AAA', fontSize: FS.body, fontWeight: '600' },
-  periodLabelActive: { color: '#fff' },
+  periodLabelActive: { color: '#FFFFFF' },
 
   card:             { backgroundColor: '#1A1432', borderRadius: 20, padding: 18, marginBottom: 20, borderWidth: 1, borderColor: '#3D2F7A' },
-  cardTitle:        { color: '#fff', fontSize: FS.btnPrimary, fontWeight: '700', marginBottom: 4 },
+  cardTitle:        { color: '#FFFFFF', fontSize: FS.btnPrimary, fontWeight: '700', marginBottom: 4 },
   cardSub:          { color: '#7A6AAA', fontSize: FS.sub, marginBottom: 14 },
 
   lineChart:        { flexDirection: 'row', alignItems: 'flex-end', height: 110, gap: 4, marginBottom: 12 },
@@ -477,7 +479,7 @@ const st = StyleSheet.create({
 
   metricsGrid:   { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 24 },
   metricCard:    { backgroundColor: '#1A1432', borderRadius: 16, padding: 16, width: '47%', borderWidth: 1, borderColor: '#3D2F7A', alignItems: 'flex-start' },
-  metricValue:   { color: '#fff', fontSize: FS.screenTitle, fontWeight: '800' },
+  metricValue:   { color: '#FFFFFF', fontSize: FS.screenTitle, fontWeight: '800' },
   metricLabel:   { color: '#7A6AAA', fontSize: FS.btnSecondary, marginTop: 2, marginBottom: 8 },
   deltaBadge:    { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
   deltaUp:       { backgroundColor: 'rgba(205,242,126,0.15)' },
@@ -486,12 +488,12 @@ const st = StyleSheet.create({
   deltaTextUp:   { color: '#CDF27E' },
   deltaTextDown: { color: '#FF6464' },
 
-  sectionTitle: { color: '#fff', fontSize: FS.sectionTitle, fontWeight: '700', marginBottom: 12 },
+  sectionTitle: { color: '#FFFFFF', fontSize: FS.sectionTitle, fontWeight: '700', marginBottom: 12 },
   emptyTxt:     { color: '#7A6AAA', fontSize: FS.body, textAlign: 'center', lineHeight: 20 },
 
   // Nutrition
   nutritionHeader:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 },
-  nutritionCal:       { color: '#fff', fontSize: FS.hero, fontWeight: '800', letterSpacing: -1 },
+  nutritionCal:       { color: '#FFFFFF', fontSize: FS.hero, fontWeight: '800', letterSpacing: -1 },
   nutritionCalLabel:  { color: '#7A6AAA', fontSize: FS.sub, marginTop: 2 },
   nutritionBadge:     { backgroundColor: 'rgba(111,75,242,0.2)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: '#3D2F7A' },
   nutritionBadgeTxt:  { color: '#A38DF2', fontSize: FS.sub, fontWeight: '700' },
@@ -504,7 +506,7 @@ const st = StyleSheet.create({
   // Workout breakdown
   workoutRow:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
   workoutStat:     { alignItems: 'center', flex: 1 },
-  workoutStatVal:  { color: '#fff', fontSize: FS.screenTitle, fontWeight: '800' },
+  workoutStatVal:  { color: '#FFFFFF', fontSize: FS.screenTitle, fontWeight: '800' },
   workoutStatLabel:{ color: '#7A6AAA', fontSize: FS.sub, marginTop: 4 },
   workoutDivider:  { width: 1, height: 40, backgroundColor: '#3D2F7A' },
 
@@ -525,7 +527,7 @@ const st = StyleSheet.create({
   insightIcon:   { fontSize: 28 },
   insightMeta:   { flex: 1 },
   insightTag:    { fontSize: FS.label, fontWeight: '700', letterSpacing: 1, marginBottom: 2 },
-  insightTitle:  { color: '#fff', fontSize: FS.btnPrimary, fontWeight: '700' },
+  insightTitle:  { color: '#FFFFFF', fontSize: FS.btnPrimary, fontWeight: '700' },
   insightText:   { color: '#C8BFEE', fontSize: FS.body, lineHeight: 19 },
 
   // Heatmap

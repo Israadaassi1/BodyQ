@@ -8,6 +8,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { scheduleStore } from '../../store/scheduleStore';
 import { useToday } from '../../context/TodayContext';
+import { useTheme } from '../../context/ThemeContext';
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -42,6 +43,7 @@ const fmtWater = (value) => {
 };
 
 export default function TodayScheduleWidget({ navigation }) {
+  const { isDark, colors: TC } = useTheme();
   const [schedule, setSchedule] = useState(scheduleStore.get());
   const { steps, waterMl, sleepHours, goals } = useToday();
 
@@ -57,7 +59,7 @@ export default function TodayScheduleWidget({ navigation }) {
   const today = schedule.days[todayIndex];
   if (!today) return null;
 
-  const color        = today.is_rest ? '#4A4268' : getWorkoutColor(today.workout_type);
+  const color        = today.is_rest ? TC.subDark : getWorkoutColor(today.workout_type);
   const totalCals    = today.meals?.reduce((s, m) => s + (m.calories ?? 0), 0) ?? 0;
   const exerciseCount = today.exercises?.length ?? 0;
   const sleepTarget = today.sleep_target ?? 8;
@@ -68,7 +70,7 @@ export default function TodayScheduleWidget({ navigation }) {
   const waterPct = waterTarget > 0 ? clamp(waterMl / waterTarget, 0, 1) : 0;
 
   return (
-    <Animated.View entering={FadeInDown.delay(720).springify().damping(15)} style={styles.card}>
+    <Animated.View entering={FadeInDown.delay(720).springify().damping(15)} style={[styles.card, { backgroundColor: TC.card, borderColor: TC.border }]}>
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>

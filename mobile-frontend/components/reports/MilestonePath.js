@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native'
+import { useTheme } from '../../context/ThemeContext';
 
 const TIER_COLORS = {
   weekly: '#CDF27E',
@@ -56,7 +57,7 @@ function TierNode({ tier, isLast }) {
       </View>
 
       <View style={st.labelCol}>
-        <Text style={[st.tierLabel, tier.unlocked && { color: '#fff' }]}>
+        <Text style={[st.tierLabel, tier.unlocked && { color: '#FFFFFF' }]}>
           {tier.label} Report
         </Text>
         {tier.unlocked ? (
@@ -76,6 +77,7 @@ function TierNode({ tier, isLast }) {
 }
 
 export default function MilestonePath({ progress, currentStreak }) {
+  const { isDark, colors: TC } = useTheme();
   return (
     <View style={st.container}>
       <View style={st.header}>
@@ -113,7 +115,7 @@ const st = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 18,
   },
-  headerTitle: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  headerTitle: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   streakPill: {
     backgroundColor: 'rgba(111, 75, 242, 0.2)',
     borderRadius: 12,

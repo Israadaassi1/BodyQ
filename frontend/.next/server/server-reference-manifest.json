@@ -1,5 +1,22 @@
 {
-  "node": {},
+  "node": {
+    "5e4fed393000edd879797c02dfa77b7723a327e9": {
+      "workers": {
+        "app/dashboard/content/workouts/page": "(action-browser)/./node_modules/next/dist/build/webpack/loaders/next-flight-action-entry-loader.js?actions=%5B%5B%22C%3A%5C%5CStudy%5C%5CJunior%5C%5CSpring3%5C%5CJunior%20ISS%20Project%5C%5Cmaether's%20repo%5C%5CBodyQ%5C%5Cfrontend%5C%5Capp%5C%5Cdashboard%5C%5Ccontent%5C%5Cworkouts%5C%5Cactions.ts%22%2C%5B%22removeWorkoutPlan%22%2C%22saveWorkoutPlan%22%5D%5D%5D&__client_imported__=true!"
+      },
+      "layer": {
+        "app/dashboard/content/workouts/page": "action-browser"
+      }
+    },
+    "9c3d613d1e79a88b99be86acce2ff7c655d3aae2": {
+      "workers": {
+        "app/dashboard/content/workouts/page": "(action-browser)/./node_modules/next/dist/build/webpack/loaders/next-flight-action-entry-loader.js?actions=%5B%5B%22C%3A%5C%5CStudy%5C%5CJunior%5C%5CSpring3%5C%5CJunior%20ISS%20Project%5C%5Cmaether's%20repo%5C%5CBodyQ%5C%5Cfrontend%5C%5Capp%5C%5Cdashboard%5C%5Ccontent%5C%5Cworkouts%5C%5Cactions.ts%22%2C%5B%22removeWorkoutPlan%22%2C%22saveWorkoutPlan%22%5D%5D%5D&__client_imported__=true!"
+      },
+      "layer": {
+        "app/dashboard/content/workouts/page": "action-browser"
+      }
+    }
+  },
   "edge": {},
-  "encryptionKey": "zgGDxWWNzJrpJ7OVY6xizL5W3pANcah57RBrzfQGo3A="
+  "encryptionKey": "Fab37GmWkZ4xrFJMeunEZUy+iEmuJWShJKJjWS92ys4="
 }

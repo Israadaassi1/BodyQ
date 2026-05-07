@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
+import { useTheme } from '../../context/ThemeContext';
 
 /**
  * MacroBar
@@ -19,6 +20,7 @@ export default function MacroBar({
   showGoal = true,
   trigger,
 }) {
+  const { isDark, colors: TC } = useTheme();
   const anim = useRef(new Animated.Value(0)).current;
   const pct = Math.min(eaten / (goal || 1), 1);
 
@@ -52,7 +54,7 @@ export default function MacroBar({
         <Animated.View
           style={[
             styles.fill,
-            { width, backgroundColor: over ? "#FF6B6B" : color },
+            { width, backgroundColor: over ? TC.errorLight : color },
           ]}
         />
       </View>

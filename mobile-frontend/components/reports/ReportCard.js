@@ -1,4 +1,5 @@
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 
 const TYPE_LABELS = {
   weekly: 'Weekly',
@@ -9,6 +10,7 @@ const TYPE_LABELS = {
 };
 
 export default function ReportCard({ reportType, state, periodLabel, onDownload }) {
+  const { isDark, colors: TC } = useTheme();
   return (
     <View style={st.row}>
       <View style={st.info}>
@@ -52,7 +54,7 @@ const st = StyleSheet.create({
     borderBottomColor: 'rgba(61, 47, 122, 0.5)',
   },
   info: { flex: 1 },
-  typeLabel: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  typeLabel: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   periodLabel: { color: '#7A6AAA', fontSize: 10, marginTop: 2 },
   rightCol: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   badge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },

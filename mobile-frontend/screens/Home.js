@@ -14,6 +14,7 @@ import { useUnreadMessageSummary } from '../hooks/useNotification';
 import { useDashboard } from '../hooks/useDashboard';
 import WaterTracker from '../components/home/WaterTracker';
 import { COLORS } from '../constants/colors';
+import { useTheme } from '../context/ThemeContext';
 import { FS } from '../constants/typography';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -21,16 +22,17 @@ const NOTIFICATION_PREFS_KEY = 'bodyq_notification_prefs';
 
 // ─── Level 5 Bento Components ───────────────────────────────────────────────
 
-const BentoCard = ({ children, style, delay = 0 }) => (
+const BentoCard = ({ children, style, delay = 0, cardStyle, themeCard, themeBorder }) => (
   <Animated.View
     entering={FadeInDown.delay(delay).springify().damping(15)}
-    style={[styles.cardBase, style]}
+    style={[styles.cardBase, cardStyle, themeCard && { backgroundColor: themeCard, borderColor: themeBorder }, style]}
   >
     {children}
   </Animated.View>
 );
 
 export default function Home({ navigation }) {
+  const { isDark, colors: TC } = useTheme();
   const {
     isLoading,
     error,
@@ -156,10 +158,10 @@ export default function Home({ navigation }) {
 
   if (error) {
     return (
-      <View style={styles.loadingRoot}>
-        <Text style={{ color: COLORS.error, marginBottom: 12 }}>Error: {error}</Text>
-        <Pressable style={styles.retryBtn} onPress={refresh}>
-          <Text style={styles.retryBtnTxt}>Retry</Text>
+      <View style={[styles.loadingRoot, { backgroundColor: TC.bg }]}>
+        <Text style={{ color: TC.error, marginBottom: 12 }}>Error: {error}</Text>
+        <Pressable style={[styles.retryBtn, { backgroundColor: TC.purple }]} onPress={refresh}>
+          <Text style={[styles.retryBtnTxt, { color: TC.text }]}>Retry</Text>
         </Pressable>
       </View>
     );
@@ -167,32 +169,32 @@ export default function Home({ navigation }) {
 
   if (isLoading || !stats) {
     return (
-      <View style={styles.loadingRoot}>
-        <ActivityIndicator color={COLORS.lime} size="large" />
-        <Text style={{ color: COLORS.sub, marginTop: 10 }}>Loading BodyQ...</Text>
+      <View style={[styles.loadingRoot, { backgroundColor: TC.bg }]}>
+        <ActivityIndicator color={TC.lime} size="large" />
+        <Text style={{ color: TC.sub, marginTop: 10 }}>Loading BodyQ...</Text>
       </View>
     );
   }
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: TC.bg }]}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#C8F135" colors={['#C8F135']} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={TC.lime} colors={[TC.lime]} />
         }
       >
         {/* 1. TOP HEADER SECTION */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.greeting}>Hey {user.name} 👋</Text>
-            <Text style={styles.subGreeting}>
+            <Text style={[styles.greeting, { color: TC.text }]}>Hey {user.name} 👋</Text>
+            <Text style={[styles.subGreeting, { color: TC.sub }]}>
               Let's hit your {user.goal?.replace('_', ' ')} goal.
             </Text>
           </View>
           <Pressable style={styles.communityBtn} onPress={() => navigation.navigate('Community')}>
-            <Ionicons name="people" size={20} color="#0F0B1E" />
+            <Ionicons name="people" size={20} color={TC.bg} />
             {unreadCount > 0 && (
               <View style={styles.communityBadge}>
                 <Text style={styles.communityBadgeTxt}>
@@ -204,9 +206,9 @@ export default function Home({ navigation }) {
         </View>
 
         {/* 2. DAILY MOTIVATIONAL QUOTE (Glow Card) */}
-        <BentoCard delay={100}>
+        <BentoCard themeCard={TC.card} themeBorder={TC.border} delay={100}>
           <LinearGradient
-            colors={['#7C5CFC', '#4A2FC8']}
+            colors={[TC.purple, TC.purpleDark]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.aiCard}
@@ -222,13 +224,13 @@ export default function Home({ navigation }) {
         {/* 3. NUTRITION BENTO GRID */}
         <View style={styles.bentoGrid}>
           {/* Main Calorie Block */}
-          <BentoCard style={styles.mainCalorieCard} delay={200}>
-            <Text style={styles.cardLabel}>CALORIES LEFT</Text>
-            <Text style={styles.bigCal}>{displayCal}</Text>
+          <BentoCard themeCard={TC.card} themeBorder={TC.border} style={styles.mainCalorieCard} delay={200}>
+            <Text style={[styles.cardLabel, { color: TC.sub }]}>CALORIES LEFT</Text>
+            <Text style={[styles.bigCal, { color: TC.text }]}>{displayCal}</Text>
             <View style={styles.calRow}>
-              <Text style={styles.calSub}>Eaten: {stats.calories.eaten}</Text>
+              <Text style={[styles.calSub, { color: TC.sub }]}>Eaten: {stats.calories.eaten}</Text>
               <View style={styles.dividerV} />
-              <Text style={styles.calSub}>Goal: {stats.calories.target}</Text>
+              <Text style={[styles.calSub, { color: TC.sub }]}>Goal: {stats.calories.target}</Text>
             </View>
             {stats.calories.burned > 0 && (
               <Text style={styles.calBurned}>🔥 Burned: {stats.calories.burned} kcal</Text>
@@ -255,12 +257,12 @@ export default function Home({ navigation }) {
 
           {/* Macro Block (Right side) */}
           <View style={styles.macroColumn}>
-            <BentoCard style={styles.macroSmallCard} delay={300}>
+            <BentoCard themeCard={TC.card} themeBorder={TC.border} style={styles.macroSmallCard} delay={300}>
               <Text style={[styles.macroLabel, { color: COLORS.lime }]}>PROTEIN</Text>
-              <Text style={styles.macroVal}>
+              <Text style={[styles.macroVal, { color: TC.text }]}>
                 {Number(stats.macros.protein.current).toFixed(1)} / {stats.macros.protein.target}g
               </Text>
-              <View style={styles.barContainer}>
+              <View style={[styles.barContainer, { backgroundColor: TC.border }]}>
                 <View
                   style={[
                     styles.barFill,
@@ -273,16 +275,16 @@ export default function Home({ navigation }) {
               </View>
             </BentoCard>
 
-            <BentoCard style={styles.macroSmallCard} delay={400}>
-              <Text style={[styles.macroLabel, { color: '#378ADD' }]}>CARBS</Text>
-              <Text style={styles.macroVal}>{Number(stats.macros.carbs.current).toFixed(1)}g</Text>
-              <View style={styles.barContainer}>
+            <BentoCard themeCard={TC.card} themeBorder={TC.border} style={styles.macroSmallCard} delay={400}>
+              <Text style={[styles.macroLabel, { color: TC.info }]}>CARBS</Text>
+              <Text style={[styles.macroVal, { color: TC.text }]}>{Number(stats.macros.carbs.current).toFixed(1)}g</Text>
+              <View style={[styles.barContainer, { backgroundColor: TC.border }]}>
                 <View
                   style={[
                     styles.barFill,
                     {
                       width: `${(stats.macros.carbs.current / stats.macros.carbs.target) * 100}%`,
-                      backgroundColor: '#378ADD',
+                      backgroundColor: TC.info,
                     },
                   ]}
                 />
@@ -293,10 +295,10 @@ export default function Home({ navigation }) {
 
         {/* 4. ACTIVITY ROW (Steps & Sleep) */}
         <View style={styles.twoColumn}>
-          <BentoCard style={styles.halfCard} delay={500}>
-            <Text style={styles.cardLabel}>👟 STEPS</Text>
-            <Text style={styles.statNum}>{totalSteps.toLocaleString()}</Text>
-            <View style={styles.miniBarBg}>
+          <BentoCard themeCard={TC.card} themeBorder={TC.border} style={styles.halfCard} delay={500}>
+            <Text style={[styles.cardLabel, { color: TC.sub }]}>👟 STEPS</Text>
+            <Text style={[styles.statNum, { color: TC.text }]}>{totalSteps.toLocaleString()}</Text>
+            <View style={[styles.miniBarBg, { backgroundColor: TC.border }]}>
               <View
                 style={[
                   styles.miniBarFill,
@@ -307,16 +309,16 @@ export default function Home({ navigation }) {
                 ]}
               />
             </View>
-            <Text style={styles.smallSub}>
+            <Text style={[styles.smallSub, { color: TC.sub }]}>
               goal {(stats.stepsTarget || 10000).toLocaleString()}
             </Text>
           </BentoCard>
 
-          <BentoCard style={styles.halfCard} delay={600}>
-            <Text style={styles.cardLabel}>🌙 SLEEP</Text>
+          <BentoCard themeCard={TC.card} themeBorder={TC.border} style={styles.halfCard} delay={600}>
+            <Text style={[styles.cardLabel, { color: TC.sub }]}>🌙 SLEEP</Text>
             <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-              <Text style={styles.statNum}>{stats.sleep || 0}</Text>
-              <Text style={styles.statUnit}> hrs</Text>
+              <Text style={[styles.statNum, { color: TC.text }]}>{stats.sleep || 0}</Text>
+              <Text style={[styles.statUnit, { color: TC.sub }]}> hrs</Text>
             </View>
             <Pressable
               style={styles.miniAdd}
@@ -332,19 +334,19 @@ export default function Home({ navigation }) {
 
         {/* 5. MUSCLE FATIGUE ROW */}
         {muscleFatigue.length > 0 && (
-          <BentoCard delay={650}>
-            <Text style={styles.cardLabel}>MUSCLE FATIGUE</Text>
+          <BentoCard themeCard={TC.card} themeBorder={TC.border} delay={650}>
+            <Text style={[styles.cardLabel, { color: TC.sub }]}>MUSCLE FATIGUE</Text>
             {muscleFatigue.slice(0, 3).map((m) => (
               <View key={m.muscle_name} style={{ marginBottom: 8 }}>
                 <View
                   style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}
                 >
-                  <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '700' }}>
+                  <Text style={{ color: TC.text, fontSize: 12, fontWeight: '700' }}>
                     {m.muscle_name}
                   </Text>
                   <Text
                     style={{
-                      color: m.fatigue_pct >= 70 ? '#FF9500' : '#C8F135',
+                      color: m.fatigue_pct >= 70 ? TC.orange : TC.lime,
                       fontSize: 12,
                       fontWeight: '800',
                     }}
@@ -352,13 +354,13 @@ export default function Home({ navigation }) {
                     {m.fatigue_pct}%
                   </Text>
                 </View>
-                <View style={styles.barContainer}>
+                <View style={[styles.barContainer, { backgroundColor: TC.border }]}>
                   <View
                     style={[
                       styles.barFill,
                       {
                         width: `${m.fatigue_pct}%`,
-                        backgroundColor: m.fatigue_pct >= 70 ? '#FF9500' : '#C8F135',
+                        backgroundColor: m.fatigue_pct >= 70 ? TC.orange : TC.lime,
                       },
                     ]}
                   />
@@ -370,10 +372,10 @@ export default function Home({ navigation }) {
         <TodayScheduleWidget navigation={navigation} />
 
         {/* 6. LAST SESSION / GO TRAIN */}
-        <BentoCard delay={700} style={styles.workoutCard}>
+        <BentoCard themeCard={TC.card} themeBorder={TC.border} delay={700} style={styles.workoutCard}>
           <View style={styles.workoutContent}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.cardLabel}>
+              <Text style={[styles.cardLabel, { color: TC.sub }]}>
                 {lastSession ? 'LAST SESSION' : 'READY TO TRAIN?'}
               </Text>
               {lastSession ? (

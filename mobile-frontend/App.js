@@ -22,6 +22,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { TodayProvider } from './context/TodayContext';
 import { MilestoneProvider, useMilestones } from './context/MilestoneContext';
 import { NetworkProvider } from './context/NetworkContext';
+import { ThemeProvider, useTheme } from './context/ThemeContext';
 
 // Custom splash screen
 import CustomSplashScreen from './components/CustomSplashScreen';
@@ -187,34 +188,51 @@ export default function App() {
       <ErrorBoundary>
         <NetworkProvider>
           <SafeAreaProvider>
-            <AuthProvider>
-              <TodayProvider>
-                <MilestoneProvider>
-                  <View style={styles.container} onLayout={onLayoutRootView}>
-                    <StatusBar style="light" />
-                    <NavigationContainer
-                      ref={navigationRef}
-                      onStateChange={(state) => setActiveRoute(getActiveRouteName(state))}
-                    >
-                      <Navigation />
-                    </NavigationContainer>
-                    <DirectMessageNotifications activeRoute={activeRoute} />
-                    {showYaraAssistant && (
-                      <YaraAssistant
-                        onOpenSchedule={() => navigationRef.current?.navigate('Schedule')}
-                      />
-                    )}
-                    <AppTour activeTab={activeTab} onTabPress={setActiveTab} showOnMount={true} />
-                    <CelebrationOverlay />
-                    <MilestoneCelebrationOverlay />
-                  </View>
-                </MilestoneProvider>
-              </TodayProvider>
-            </AuthProvider>
+            <ThemeProvider>
+              <AuthProvider>
+                <TodayProvider>
+                  <MilestoneProvider>
+                    <ThemedApp
+                      onLayoutRootView={onLayoutRootView}
+                      navigationRef={navigationRef}
+                      setActiveRoute={setActiveRoute}
+                      showYaraAssistant={showYaraAssistant}
+                      activeTab={activeTab}
+                      setActiveTab={setActiveTab}
+                      activeRoute={activeRoute}
+                    />
+                  </MilestoneProvider>
+                </TodayProvider>
+              </AuthProvider>
+            </ThemeProvider>
           </SafeAreaProvider>
         </NetworkProvider>
       </ErrorBoundary>
     </GestureHandlerRootView>
+  );
+}
+
+function ThemedApp({ onLayoutRootView, navigationRef, setActiveRoute, showYaraAssistant, activeTab, setActiveTab, activeRoute }) {
+  const { isDark, colors } = useTheme();
+  return (
+    <View style={[styles.container, { backgroundColor: colors.bg }]} onLayout={onLayoutRootView}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <NavigationContainer
+        ref={navigationRef}
+        onStateChange={(state) => setActiveRoute(getActiveRouteName(state))}
+      >
+        <Navigation />
+      </NavigationContainer>
+      <DirectMessageNotifications activeRoute={activeRoute} />
+      {showYaraAssistant && (
+        <YaraAssistant
+          onOpenSchedule={() => navigationRef.current?.navigate('Schedule')}
+        />
+      )}
+      <AppTour activeTab={activeTab} onTabPress={setActiveTab} showOnMount={true} />
+      <CelebrationOverlay />
+      <MilestoneCelebrationOverlay />
+    </View>
   );
 }
 

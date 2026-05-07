@@ -28,6 +28,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { error as logError } from '../lib/logger';
 import { confirmAction } from '../lib/confirmAction';
 import { calcMacroTargets, normalizeGoal } from '../lib/calculations';
@@ -37,8 +38,9 @@ import {
   getLocalAvatarForUser,
   saveLocalAvatarForUser,
 } from '../lib/avatar';
+import { useTheme } from '../context/ThemeContext';
 
-const C = {
+const STATIC_C = {
   bg: '#0F0B1E',
   card: '#161230',
   border: '#1E1A35',
@@ -132,11 +134,12 @@ function calcBMRDirect(gender, weightKg, heightCm, age) {
   );
 }
 
-function Row({ label, value, color }) {
+function Row({ label, value, color, themeColors }) {
+  const tc = themeColors;
   return (
-    <View style={s.statRow}>
-      <Text style={s.statLabel}>{label}</Text>
-      <Text style={[s.statValue, color && { color }]}>{value ?? '—'}</Text>
+    <View style={[s.statRow, { borderBottomColor: tc?.border }]}>
+      <Text style={[s.statLabel, { color: tc?.sub }]}>{label}</Text>
+      <Text style={[s.statValue, { color: color || tc?.text }]}>{value ?? '—'}</Text>
     </View>
   );
 }
@@ -144,6 +147,7 @@ function Row({ label, value, color }) {
 export default function Profile({ replayTour }) {
   const navigation = useNavigation();
   const { signOut, user: authUser, profileAvatarUri, setProfileAvatarUri } = useAuth();
+  const { isDark, toggleTheme, colors: C } = useTheme();
 
   const [profile, setProfile] = useState(null);
   const [calorieTarget, setCalorieTarget] = useState(null);
@@ -292,7 +296,7 @@ export default function Profile({ replayTour }) {
 
   if (loadingProfile) {
     return (
-      <View style={[s.root, { justifyContent: 'center', alignItems: 'center' }]}>
+      <View style={[s.root, { justifyContent: 'center', alignItems: 'center', backgroundColor: C.bg }]}>
         <ActivityIndicator color={C.purple} size="large" />
       </View>
     );
@@ -650,12 +654,12 @@ export default function Profile({ replayTour }) {
   };
 
   return (
-    <View style={s.root}>
+    <LinearGradient colors={C.gradient} style={s.root}>
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         <View style={s.header}>
-          <Text style={s.title}>Profile</Text>
+          <Text style={[s.title, { color: C.text }]}>Profile</Text>
           <TouchableOpacity
-            style={s.headerSettingsBtn}
+            style={[s.headerSettingsBtn, { backgroundColor: C.card, borderColor: C.border }]}
             onPress={() => navigation.navigate('Settings')}
             activeOpacity={0.85}
           >
@@ -664,10 +668,10 @@ export default function Profile({ replayTour }) {
         </View>
 
         {/* ── Profile card ── */}
-        <View style={s.profileCard}>
+        <View style={[s.profileCard, { backgroundColor: C.card, borderColor: C.border }]}>
           {/* Avatar */}
           <TouchableOpacity style={s.avatarWrap} onPress={pickProfilePhoto} activeOpacity={0.85}>
-            <View style={s.avatarCircle}>
+            <View style={[s.avatarCircle, { backgroundColor: C.purple, borderColor: C.accent }]}>
               {avatarUri ? (
                 <Image source={{ uri: avatarUri }} style={s.avatarImage} />
               ) : (
@@ -679,160 +683,186 @@ export default function Profile({ replayTour }) {
                 </View>
               )}
             </View>
-            <View style={s.avatarEditBadge}>
-              <Text style={s.avatarEditBadgeTxt}>{uploadingPhoto ? '...' : 'Edit'}</Text>
+            <View style={[s.avatarEditBadge, { backgroundColor: C.lime, borderColor: C.card }]}>
+              <Text style={[s.avatarEditBadgeTxt, { color: isDark ? '#161230' : '#fff' }]}>{uploadingPhoto ? '...' : 'Edit'}</Text>
             </View>
           </TouchableOpacity>
 
           {/* Info */}
           <View style={s.profileInfo}>
             <View style={s.profileNameRow}>
-              <Text style={s.profileName}>{name}</Text>
+              <Text style={[s.profileName, { color: C.text }]}>{name}</Text>
               <TouchableOpacity
-                style={s.editProfileBtn}
+                style={[s.editProfileBtn, { backgroundColor: C.purple + '20', borderColor: C.purple + '50' }]}
                 onPress={() => navigation.navigate('EditProfile')}
                 activeOpacity={0.85}
               >
-                <Text style={s.editProfileBtnTxt}>Edit profile</Text>
+                <Text style={[s.editProfileBtnTxt, { color: C.accent }]}>Edit profile</Text>
               </TouchableOpacity>
             </View>
-            {profile?.bio ? <Text style={s.profileBio}>{profile.bio}</Text> : null}
+            {profile?.bio ? <Text style={[s.profileBio, { color: C.sub }]}>{profile.bio}</Text> : null}
             {profile?.city || profile?.country ? (
-              <Text style={s.profileLocation}>
+              <Text style={[s.profileLocation, { color: C.sub }]}>
                 📍 {[profile.city, profile.country].filter(Boolean).join(', ')}
               </Text>
             ) : null}
-            <View style={s.goalChip}>
-              <Text style={s.goalChipTxt}>{GOAL_LABELS[goal] || goal}</Text>
+            <View style={[s.goalChip, { backgroundColor: C.purple + '25', borderColor: C.purple + '50' }]}>
+              <Text style={[s.goalChipTxt, { color: C.accent }]}>{GOAL_LABELS[goal] || goal}</Text>
             </View>
           </View>
         </View>
 
         {/* ── XP card ── */}
-        <View style={s.card}>
+        <View style={[s.card, { backgroundColor: C.card, borderColor: C.border }]}>
           <View style={s.xpRow}>
             <View>
-              <Text style={s.cardLabel}>LEVEL {xpInfo.level}</Text>
-              <Text style={s.xpCount}>
+              <Text style={[s.cardLabel, { color: C.sub }]}>LEVEL {xpInfo.level}</Text>
+              <Text style={[s.xpCount, { color: C.text }]}>
                 {xpInfo.xp_current} / {xpInfo.xp_needed} XP
               </Text>
             </View>
             <Text style={s.xpEmoji}>⭐</Text>
           </View>
-          <View style={s.xpBarBg}>
+          <View style={[s.xpBarBg, { backgroundColor: C.border }]}>
             <View
-              style={[s.xpBarFill, { width: `${(xpInfo.xp_current / xpInfo.xp_needed) * 100}%` }]}
+              style={[s.xpBarFill, { width: `${(xpInfo.xp_current / xpInfo.xp_needed) * 100}%`, backgroundColor: C.lime }]}
             />
           </View>
-          <Text style={s.xpNext}>
+          <Text style={[s.xpNext, { color: C.sub }]}>
             {xpInfo.xp_needed - xpInfo.xp_current} XP to Level {xpInfo.level + 1}
           </Text>
-          <Text style={s.encouragement}>{getEncouragement(xpInfo.level)}</Text>
+          <Text style={[s.encouragement, { color: C.accent }]}>{getEncouragement(xpInfo.level)}</Text>
         </View>
 
         {/* ── Workout History button ── */}
         <TouchableOpacity
-          style={s.historyBtn}
+          style={[s.historyBtn, { backgroundColor: C.card, borderColor: C.border }]}
           onPress={() => navigation.navigate('WorkoutHistory')}
           activeOpacity={0.85}
         >
           <View style={s.historyBtnLeft}>
-            <View style={s.historyBtnIcon}>
+            <View style={[s.historyBtnIcon, { backgroundColor: C.lime + '15' }]}>
               <Text style={{ fontSize: 20 }}>🏋️</Text>
             </View>
             <View>
-              <Text style={s.historyBtnTitle}>Workout History</Text>
-              <Text style={s.historyBtnSub}>View all your past sessions</Text>
+              <Text style={[s.historyBtnTitle, { color: C.text }]}>Workout History</Text>
+              <Text style={[s.historyBtnSub, { color: C.sub }]}>View all your past sessions</Text>
             </View>
           </View>
           <Ionicons name="chevron-forward" size={18} color={C.sub} />
         </TouchableOpacity>
 
         {/* ── Body Stats card ── */}
-        <View style={s.card}>
-          <Text style={s.cardLabel}>BODY STATS</Text>
-          <Row label="Age" value={age ? `${age} years` : null} />
+        <View style={[s.card, { backgroundColor: C.card, borderColor: C.border }]}>
+          <Text style={[s.cardLabel, { color: C.sub }]}>BODY STATS</Text>
+          <Row label="Age" value={age ? `${age} years` : null} themeColors={C} />
           <Row
             label="Gender"
             value={gender === 'male' ? 'Male' : gender === 'female' ? 'Female' : gender}
+            themeColors={C}
           />
-          <Row label="Height" value={heightCm ? `${heightCm} cm` : null} />
-          <Row label="Weight" value={weightKg ? `${weightKg} kg` : null} />
+          <Row label="Height" value={heightCm ? `${heightCm} cm` : null} themeColors={C} />
+          <Row label="Weight" value={weightKg ? `${weightKg} kg` : null} themeColors={C} />
           <Row
             label="Target Weight"
             value={goalWeightKg ? `${goalWeightKg} kg` : null}
             color={C.lime}
+            themeColors={C}
           />
-          <Row label="BMI" value={bmiVal ? `${bmiVal} (${bmiStatus})` : null} color={bmiColor} />
-          <Row label="Activity" value={ACTIVITY_LABELS[activityLevel] || activityLevel} />
-          <TouchableOpacity style={s.editBtn} onPress={openEditModal}>
+          <Row label="BMI" value={bmiVal ? `${bmiVal} (${bmiStatus})` : null} color={bmiColor} themeColors={C} />
+          <Row label="Activity" value={ACTIVITY_LABELS[activityLevel] || activityLevel} themeColors={C} />
+          <TouchableOpacity style={[s.editBtn, { backgroundColor: C.purple }]} onPress={openEditModal}>
             <Text style={s.editBtnTxt}>Edit Body Stats</Text>
           </TouchableOpacity>
         </View>
 
         {/* ── Targets card ── */}
-        <View style={s.card}>
-          <Text style={s.cardLabel}>YOUR TARGETS</Text>
-          <Row label="BMR (base metabolism)" value={bmr ? `${bmr} kcal` : null} />
-          <Row label="TDEE (maintenance)" value={tdee ? `${tdee} kcal` : null} />
+        <View style={[s.card, { backgroundColor: C.card, borderColor: C.border }]}>
+          <Text style={[s.cardLabel, { color: C.sub }]}>YOUR TARGETS</Text>
+          <Row label="BMR (base metabolism)" value={bmr ? `${bmr} kcal` : null} themeColors={C} />
+          <Row label="TDEE (maintenance)" value={tdee ? `${tdee} kcal` : null} themeColors={C} />
           <Row
             label="Daily calorie target"
             value={calTarget ? `${calTarget} kcal` : null}
             color={C.lime}
+            themeColors={C}
           />
-          <Row label="Protein goal" value={protein ? `${protein}g` : null} color={C.accent} />
-          <Row label="Water target" value="2.5L / day" color="#0A84FF" />
-          <View style={s.targetNote}>
-            <Text style={s.targetNoteTxt}>{goalDescription}</Text>
+          <Row label="Protein goal" value={protein ? `${protein}g` : null} color={C.accent} themeColors={C} />
+          <Row label="Water target" value="2.5L / day" color="#0A84FF" themeColors={C} />
+          <View style={[s.targetNote, { backgroundColor: C.purple + '12', borderColor: C.purple + '30' }]}>
+            <Text style={[s.targetNoteTxt, { color: C.accent }]}>{goalDescription}</Text>
           </View>
         </View>
 
         {/* ── Achievements card ── */}
-        <View style={s.card}>
+        <View style={[s.card, { backgroundColor: C.card, borderColor: C.border }]}>
           <View style={s.cardTitleRow}>
-            <Text style={s.cardLabel}>ACHIEVEMENTS</Text>
-            <Text style={s.cardSub}>
+            <Text style={[s.cardLabel, { color: C.sub }]}>ACHIEVEMENTS</Text>
+            <Text style={[s.cardSub, { color: C.sub }]}>
               {achievements.filter((a) => a.earned).length}/{achievements.length} earned
             </Text>
           </View>
           <View style={s.badgesGrid}>
             {(showAllAchievements ? achievements : achievements.slice(0, 6)).map((a) => (
-              <View key={a.id} style={[s.badge, !a.earned && s.badgeLocked]}>
-                <View style={[s.badgeIconWrap, a.earned && s.badgeIconWrapEarned]}>
+              <View key={a.id} style={[s.badge, { backgroundColor: C.border, borderColor: a.earned ? C.purple + '40' : C.border }, !a.earned && { opacity: 0.45 }]}>
+                <View style={[s.badgeIconWrap, { backgroundColor: C.card, borderColor: C.border }, a.earned && { backgroundColor: C.purple + '18', borderColor: C.purple + '50' }]}>
                   <Ionicons
                     name={a.earned ? (a.icon || 'trophy-outline') : 'lock-closed-outline'}
                     size={22}
                     color={a.earned ? C.purple : C.sub}
                   />
                 </View>
-                <Text style={[s.badgeLabel, !a.earned && s.badgeLabelLocked]}>{a.name}</Text>
-                <Text style={[s.badgeXP, !a.earned && s.badgeXPLocked]}>+{a.xp_reward} XP</Text>
+                <Text style={[s.badgeLabel, { color: C.sub }, !a.earned && { opacity: 0.5 }]}>{a.name}</Text>
+                <Text style={[s.badgeXP, { color: C.lime }, !a.earned && { opacity: 0.4 }]}>+{a.xp_reward} XP</Text>
               </View>
             ))}
           </View>
           {achievements.length > 6 && (
             <TouchableOpacity
-              style={s.seeMoreBtn}
+              style={[s.seeMoreBtn, { backgroundColor: C.purple + '20', borderColor: C.purple + '40' }]}
               onPress={() => setShowAllAchievements(!showAllAchievements)}
               activeOpacity={0.8}
             >
-              <Text style={s.seeMoreTxt}>
+              <Text style={[s.seeMoreTxt, { color: C.accent }]}>
                 {showAllAchievements ? 'Show Less' : `See ${achievements.length - 6} More`}
               </Text>
             </TouchableOpacity>
           )}
         </View>
 
+        {/* ── Appearance card ── */}
+        <View style={[s.card, { backgroundColor: C.card, borderColor: C.border }]}>
+          <Text style={[s.cardLabel, { color: C.sub }]}>APPEARANCE</Text>
+          <View style={s.settingRow}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Ionicons
+                name={isDark ? 'moon' : 'sunny'}
+                size={18}
+                color={isDark ? C.accent : '#F5A623'}
+              />
+              <Text style={[s.settingLabel, { color: C.text }]}>
+                {isDark ? 'Dark Mode' : 'Light Mode'}
+              </Text>
+            </View>
+            <Switch
+              value={!isDark}
+              onValueChange={toggleTheme}
+              trackColor={{ false: C.border, true: C.purple + '80' }}
+              thumbColor={!isDark ? C.purple : C.sub}
+            />
+          </View>
+        </View>
+
         {/* ── Notifications card ── */}
-        <View style={s.card}>
-          <Text style={s.cardLabel}>NOTIFICATIONS</Text>
+        <View style={[s.card, { backgroundColor: C.card, borderColor: C.border }]}>
+          <Text style={[s.cardLabel, { color: C.sub }]}>NOTIFICATIONS</Text>
           {[
             { label: 'Workout Reminders', value: notifWorkout, set: handleWorkoutToggle },
             { label: 'Water Reminders', value: notifWater, set: handleWaterToggle },
             { label: 'Meal Log Reminders', value: notifMeal, set: handleMealToggle },
           ].map((n, i) => (
-            <View key={i} style={[s.settingRow, i < 2 && s.settingRowBorder]}>
-              <Text style={s.settingLabel}>{n.label}</Text>
+            <View key={i} style={[s.settingRow, i < 2 && { borderBottomWidth: 1, borderBottomColor: C.border }]}>
+              <Text style={[s.settingLabel, { color: C.text }]}>{n.label}</Text>
               <Switch
                 value={n.value}
                 onValueChange={n.set}
@@ -843,11 +873,11 @@ export default function Profile({ replayTour }) {
           ))}
         </View>
 
-        <TouchableOpacity style={s.tourBtn} onPress={replayTour}>
+        <TouchableOpacity style={[s.tourBtn, { backgroundColor: C.purple }]} onPress={replayTour}>
           <Text style={s.tourBtnTxt}>🗺️ Replay App Tour</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={s.signOutBtn} onPress={async () => {
+        <TouchableOpacity style={[s.signOutBtn, { backgroundColor: C.card, borderColor: C.border }]} onPress={async () => {
           const ok = await confirmAction({
             title: 'Sign Out',
             message: 'Are you sure you want to sign out?',
@@ -875,14 +905,14 @@ export default function Profile({ replayTour }) {
               style={s.modalKeyboardWrap}
             >
               <TouchableWithoutFeedback>
-                <View style={s.modalCard}>
-                  <View style={s.modalHandle} />
+                <View style={[s.modalCard, { backgroundColor: C.card, borderColor: C.border }]}>
+                  <View style={[s.modalHandle, { backgroundColor: C.sub }]} />
                   <ScrollView
                     contentContainerStyle={s.modalScrollContent}
                     showsVerticalScrollIndicator={false}
                     keyboardShouldPersistTaps="handled"
                   >
-                    <Text style={s.modalTitle}>Edit Body Stats</Text>
+                    <Text style={[s.modalTitle, { color: C.text }]}>Edit Body Stats</Text>
 
                     <Text style={s.modalLabel}>Goal</Text>
                     <View style={s.chipWrap}>
@@ -1022,12 +1052,12 @@ export default function Profile({ replayTour }) {
           </View>
         </View>
       </Modal>
-    </View>
+    </LinearGradient>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
+  root: { flex: 1 },
   scroll: { paddingHorizontal: 16, paddingTop: 52, paddingBottom: 20 },
   header: {
     marginBottom: 20,
@@ -1035,26 +1065,26 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  title: { color: C.text, fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
+  title: { color: STATIC_C.text, fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
   headerSettingsBtn: {
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   // Profile card
   profileCard: {
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderRadius: 20,
     padding: 18,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 16,
@@ -1064,11 +1094,11 @@ const s = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: C.purple,
+    backgroundColor: STATIC_C.purple,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 3,
-    borderColor: C.accent,
+    borderColor: STATIC_C.accent,
     overflow: 'hidden',
   },
   avatarImage: { width: '100%', height: '100%' },
@@ -1082,12 +1112,12 @@ const s = StyleSheet.create({
   avatarEditBadge: {
     position: 'absolute',
     bottom: -6,
-    backgroundColor: C.lime,
+    backgroundColor: STATIC_C.lime,
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderWidth: 2,
-    borderColor: C.card,
+    borderColor: STATIC_C.card,
   },
   avatarEditBadgeTxt: { color: '#161230', fontSize: 10, fontWeight: '800' },
 
@@ -1098,42 +1128,42 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 4,
   },
-  profileName: { color: C.text, fontSize: 20, fontWeight: '800', flex: 1 },
-  profileBio: { color: C.sub, fontSize: 12, marginTop: 2, lineHeight: 17 },
-  profileLocation: { color: C.sub, fontSize: 11, marginTop: 3 },
+  profileName: { color: STATIC_C.text, fontSize: 20, fontWeight: '800', flex: 1 },
+  profileBio: { color: STATIC_C.sub, fontSize: 12, marginTop: 2, lineHeight: 17 },
+  profileLocation: { color: STATIC_C.sub, fontSize: 11, marginTop: 3 },
   goalChip: {
     alignSelf: 'flex-start',
-    backgroundColor: C.purple + '25',
+    backgroundColor: STATIC_C.purple + '25',
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 4,
     marginTop: 8,
     borderWidth: 1,
-    borderColor: C.purple + '50',
+    borderColor: STATIC_C.purple + '50',
   },
-  goalChipTxt: { color: C.accent, fontSize: 11, fontWeight: '700' },
+  goalChipTxt: { color: STATIC_C.accent, fontSize: 11, fontWeight: '700' },
 
   editProfileBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: C.purple + '20',
+    backgroundColor: STATIC_C.purple + '20',
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderWidth: 1,
-    borderColor: C.purple + '50',
+    borderColor: STATIC_C.purple + '50',
   },
-  editProfileBtnTxt: { color: C.accent, fontSize: 11, fontWeight: '700' },
+  editProfileBtnTxt: { color: STATIC_C.accent, fontSize: 11, fontWeight: '700' },
 
   // History button
   historyBtn: {
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderRadius: 20,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -1143,24 +1173,24 @@ const s = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: C.lime + '15',
+    backgroundColor: STATIC_C.lime + '15',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  historyBtnTitle: { color: C.text, fontSize: 14, fontWeight: '700' },
-  historyBtnSub: { color: C.sub, fontSize: 11, marginTop: 2 },
+  historyBtnTitle: { color: STATIC_C.text, fontSize: 14, fontWeight: '700' },
+  historyBtnSub: { color: STATIC_C.sub, fontSize: 11, marginTop: 2 },
 
   // Generic card
   card: {
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderRadius: 20,
     padding: 18,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
   },
   cardLabel: {
-    color: C.sub,
+    color: STATIC_C.sub,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.2,
@@ -1172,7 +1202,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 14,
   },
-  cardSub: { color: C.sub, fontSize: 12 },
+  cardSub: { color: STATIC_C.sub, fontSize: 12 },
 
   xpRow: {
     flexDirection: 'row',
@@ -1180,19 +1210,19 @@ const s = StyleSheet.create({
     alignItems: 'flex-start',
     marginBottom: 12,
   },
-  xpCount: { color: C.text, fontSize: 16, fontWeight: '700', marginTop: 4 },
+  xpCount: { color: STATIC_C.text, fontSize: 16, fontWeight: '700', marginTop: 4 },
   xpEmoji: { fontSize: 28 },
   xpBarBg: {
     height: 8,
-    backgroundColor: C.border,
+    backgroundColor: STATIC_C.border,
     borderRadius: 4,
     overflow: 'hidden',
     marginBottom: 8,
   },
-  xpBarFill: { height: 8, backgroundColor: C.lime, borderRadius: 4 },
-  xpNext: { color: C.sub, fontSize: 11 },
+  xpBarFill: { height: 8, backgroundColor: STATIC_C.lime, borderRadius: 4 },
+  xpNext: { color: STATIC_C.sub, fontSize: 11 },
   encouragement: {
-    color: C.accent,
+    color: STATIC_C.accent,
     fontSize: 12,
     fontWeight: '600',
     marginTop: 8,
@@ -1205,12 +1235,12 @@ const s = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 11,
     borderBottomWidth: 1,
-    borderBottomColor: C.border,
+    borderBottomColor: STATIC_C.border,
   },
-  statLabel: { color: C.sub, fontSize: 13 },
-  statValue: { color: C.text, fontSize: 13, fontWeight: '600' },
+  statLabel: { color: STATIC_C.sub, fontSize: 13 },
+  statValue: { color: STATIC_C.text, fontSize: 13, fontWeight: '600' },
   editBtn: {
-    backgroundColor: C.purple,
+    backgroundColor: STATIC_C.purple,
     borderRadius: 12,
     paddingVertical: 13,
     alignItems: 'center',
@@ -1219,57 +1249,57 @@ const s = StyleSheet.create({
   editBtnTxt: { color: '#fff', fontSize: 14, fontWeight: '700' },
 
   targetNote: {
-    backgroundColor: C.purple + '12',
+    backgroundColor: STATIC_C.purple + '12',
     borderRadius: 12,
     padding: 12,
     marginTop: 12,
     borderWidth: 1,
-    borderColor: C.purple + '30',
+    borderColor: STATIC_C.purple + '30',
   },
-  targetNoteTxt: { color: C.accent, fontSize: 12, lineHeight: 18 },
+  targetNoteTxt: { color: STATIC_C.accent, fontSize: 12, lineHeight: 18 },
 
   badgesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   badge: {
     alignItems: 'center',
     gap: 6,
-    backgroundColor: C.border,
+    backgroundColor: STATIC_C.border,
     borderRadius: 16,
     paddingVertical: 14,
     paddingHorizontal: 8,
     width: '30%',
     borderWidth: 1,
-    borderColor: C.purple + '40',
+    borderColor: STATIC_C.purple + '40',
   },
-  badgeLocked: { borderColor: C.border, opacity: 0.45 },
+  badgeLocked: { borderColor: STATIC_C.border, opacity: 0.45 },
   badgeIconWrap: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   badgeIconWrapEarned: {
-    backgroundColor: C.purple + '18',
-    borderColor: C.purple + '50',
+    backgroundColor: STATIC_C.purple + '18',
+    borderColor: STATIC_C.purple + '50',
   },
-  badgeLabel: { color: C.sub, fontSize: 9, fontWeight: '700', textAlign: 'center', lineHeight: 13 },
+  badgeLabel: { color: STATIC_C.sub, fontSize: 9, fontWeight: '700', textAlign: 'center', lineHeight: 13 },
   badgeLabelLocked: { opacity: 0.5 },
-  badgeXP: { color: C.lime, fontSize: 9, fontWeight: '800' },
+  badgeXP: { color: STATIC_C.lime, fontSize: 9, fontWeight: '800' },
   badgeXPLocked: { opacity: 0.4 },
   seeMoreBtn: {
     alignSelf: 'center',
-    backgroundColor: C.purple + '20',
+    backgroundColor: STATIC_C.purple + '20',
     borderRadius: 12,
     paddingVertical: 8,
     paddingHorizontal: 16,
     marginTop: 12,
     borderWidth: 1,
-    borderColor: C.purple + '40',
+    borderColor: STATIC_C.purple + '40',
   },
-  seeMoreTxt: { color: C.accent, fontSize: 12, fontWeight: '700' },
+  seeMoreTxt: { color: STATIC_C.accent, fontSize: 12, fontWeight: '700' },
 
   popupOverlay: {
     flex: 1,
@@ -1283,37 +1313,37 @@ const s = StyleSheet.create({
     width: 300,
     height: 300,
     borderRadius: 150,
-    backgroundColor: C.lime,
+    backgroundColor: STATIC_C.lime,
     opacity: 0.3,
     top: -50,
   },
   popupContent: {
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderRadius: 20,
     padding: 24,
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: C.lime,
+    borderColor: STATIC_C.lime,
     minWidth: 280,
   },
   popupIcon: { fontSize: 48, marginBottom: 16 },
-  popupTitle: { color: C.lime, fontSize: 18, fontWeight: '800', marginBottom: 8 },
+  popupTitle: { color: STATIC_C.lime, fontSize: 18, fontWeight: '800', marginBottom: 8 },
   popupName: {
-    color: C.text,
+    color: STATIC_C.text,
     fontSize: 20,
     fontWeight: '700',
     textAlign: 'center',
     marginBottom: 8,
   },
-  popupDesc: { color: C.sub, fontSize: 14, textAlign: 'center', marginBottom: 16, lineHeight: 20 },
-  popupXP: { color: C.lime, fontSize: 16, fontWeight: '800', marginBottom: 20 },
+  popupDesc: { color: STATIC_C.sub, fontSize: 14, textAlign: 'center', marginBottom: 16, lineHeight: 20 },
+  popupXP: { color: STATIC_C.lime, fontSize: 16, fontWeight: '800', marginBottom: 20 },
   popupBtn: {
-    backgroundColor: C.lime,
+    backgroundColor: STATIC_C.lime,
     borderRadius: 12,
     paddingVertical: 12,
     paddingHorizontal: 24,
   },
-  popupBtnText: { color: C.card, fontSize: 16, fontWeight: '700' },
+  popupBtnText: { color: STATIC_C.card, fontSize: 16, fontWeight: '700' },
 
   settingRow: {
     flexDirection: 'row',
@@ -1321,13 +1351,13 @@ const s = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 14,
   },
-  settingRowBorder: { borderBottomWidth: 1, borderBottomColor: C.border },
-  settingLabel: { color: C.text, fontSize: 14 },
+  settingRowBorder: { borderBottomWidth: 1, borderBottomColor: STATIC_C.border },
+  settingLabel: { color: STATIC_C.text, fontSize: 14 },
 
   supportBtn: {
-    backgroundColor: C.bg,
+    backgroundColor: STATIC_C.bg,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     borderRadius: 16,
     paddingVertical: 14,
     paddingHorizontal: 14,
@@ -1336,22 +1366,22 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
   },
   supportBtnSpacing: { marginTop: 10 },
-  supportBtnTitle: { color: C.text, fontSize: 14, fontWeight: '700' },
-  supportBtnSub: { color: C.sub, fontSize: 11, marginTop: 3 },
+  supportBtnTitle: { color: STATIC_C.text, fontSize: 14, fontWeight: '700' },
+  supportBtnSub: { color: STATIC_C.sub, fontSize: 11, marginTop: 3 },
 
   changePwBtn: {
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderRadius: 16,
     paddingVertical: 16,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     marginBottom: 10,
   },
-  changePwTxt: { color: C.accent, fontSize: 14, fontWeight: '700' },
+  changePwTxt: { color: STATIC_C.accent, fontSize: 14, fontWeight: '700' },
 
   tourBtn: {
-    backgroundColor: C.purple,
+    backgroundColor: STATIC_C.purple,
     borderRadius: 14,
     padding: 16,
     marginBottom: 10,
@@ -1359,12 +1389,12 @@ const s = StyleSheet.create({
   },
   tourBtnTxt: { color: '#fff', fontWeight: '800', fontSize: 15 },
   signOutBtn: {
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderRadius: 16,
     paddingVertical: 16,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     marginTop: 6,
   },
   signOutTxt: { color: '#FF3B30', fontSize: 14, fontWeight: '700' },
@@ -1372,7 +1402,7 @@ const s = StyleSheet.create({
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
   modalKeyboardWrap: { justifyContent: 'flex-end' },
   modalCard: {
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingTop: 10,
@@ -1380,26 +1410,26 @@ const s = StyleSheet.create({
     paddingBottom: 32,
     maxHeight: '88%',
     borderTopWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
   },
   modalHandle: {
     alignSelf: 'center',
     width: 44,
     height: 5,
     borderRadius: 999,
-    backgroundColor: C.sub,
+    backgroundColor: STATIC_C.sub,
     opacity: 0.45,
     marginBottom: 14,
   },
   modalScrollContent: { paddingBottom: 12 },
-  modalTitle: { color: C.text, fontSize: 20, fontWeight: '800', marginBottom: 6 },
-  modalSubtitle: { color: C.sub, fontSize: 13, marginBottom: 16 },
-  modalLabel: { color: C.sub, fontSize: 13, fontWeight: '700', marginBottom: 8, marginTop: 8 },
+  modalTitle: { color: STATIC_C.text, fontSize: 20, fontWeight: '800', marginBottom: 6 },
+  modalSubtitle: { color: STATIC_C.sub, fontSize: 13, marginBottom: 16 },
+  modalLabel: { color: STATIC_C.sub, fontSize: 13, fontWeight: '700', marginBottom: 8, marginTop: 8 },
   modalInput: {
-    backgroundColor: C.bg,
-    color: C.text,
+    backgroundColor: STATIC_C.bg,
+    color: STATIC_C.text,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -1407,22 +1437,22 @@ const s = StyleSheet.create({
   },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 },
   chip: {
-    backgroundColor: C.bg,
+    backgroundColor: STATIC_C.bg,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 9,
   },
-  chipActive: { backgroundColor: C.purple + '20', borderColor: C.purple },
-  chipText: { color: C.sub, fontSize: 13, fontWeight: '600' },
-  chipTextActive: { color: C.text },
+  chipActive: { backgroundColor: STATIC_C.purple + '20', borderColor: STATIC_C.purple },
+  chipText: { color: STATIC_C.sub, fontSize: 13, fontWeight: '600' },
+  chipTextActive: { color: STATIC_C.text },
   modalActions: { flexDirection: 'row', gap: 10, marginTop: 20 },
   modalBtn: { flex: 1, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
-  modalBtnPrimary: { backgroundColor: C.purple },
-  modalBtnSecondary: { backgroundColor: C.bg, borderWidth: 1, borderColor: C.border },
+  modalBtnPrimary: { backgroundColor: STATIC_C.purple },
+  modalBtnSecondary: { backgroundColor: STATIC_C.bg, borderWidth: 1, borderColor: STATIC_C.border },
   modalBtnPrimaryText: { color: '#fff', fontSize: 15, fontWeight: '800' },
-  modalBtnSecondaryText: { color: C.text, fontSize: 15, fontWeight: '700' },
+  modalBtnSecondaryText: { color: STATIC_C.text, fontSize: 15, fontWeight: '700' },
   modalBtnDisabled: { opacity: 0.7 },
   pwMatchHint: { fontSize: 12, fontWeight: '600', marginTop: 8 },
 });

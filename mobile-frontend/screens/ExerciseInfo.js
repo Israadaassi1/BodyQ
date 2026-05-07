@@ -14,8 +14,9 @@ import { warn } from '../lib/logger';
 import { successTap, lightTap } from '../lib/haptics';
 import { FS } from '../constants/typography';
 import { MUSCLE_FATIGUE, exerciseNeedsWeight } from '../constants/muscleFatigue';
+import { useTheme } from '../context/ThemeContext';
 
-const C = {
+const STATIC_C = {
   bg: '#0F0B1E', card: '#161230', border: '#1E1A35',
   purple: '#7C5CFC', text: '#FFFFFF', sub: '#6B5F8A',
   accent: '#9D85F5', muted: '#4A4160', lime: '#C8F135',
@@ -23,6 +24,7 @@ const C = {
 };
 
 export default function ExerciseInfo({ route, navigation }) {
+  const { isDark, colors: C } = useTheme();
   const { exercise } = route.params;
   const { user: authUser } = useAuth();
   const userId = authUser?.id;
@@ -199,7 +201,7 @@ export default function ExerciseInfo({ route, navigation }) {
   }, [userId, saving, sets, exercise, showWeight, startSession, logExercise, finishSession, resolveDbExerciseId, loadHistory]);
 
   return (
-    <View style={s.container}>
+    <View style={[s.container, { backgroundColor: C.bg }]}>
       {/* Header */}
       <View style={s.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={s.backBtn}>
@@ -434,64 +436,64 @@ export default function ExerciseInfo({ route, navigation }) {
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.bg },
+  container: { flex: 1, backgroundColor: STATIC_C.bg },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingTop: 56, paddingBottom: 16,
-    backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.border,
+    backgroundColor: STATIC_C.card, borderBottomWidth: 1, borderBottomColor: STATIC_C.border,
   },
   backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { color: C.text, fontSize: FS.cardTitle, fontWeight: '700' },
+  headerTitle: { color: STATIC_C.text, fontSize: FS.cardTitle, fontWeight: '700' },
   scroll: { padding: 16 },
   name: {
-    color: C.text, fontSize: FS.screenTitle, fontWeight: '900',
+    color: STATIC_C.text, fontSize: FS.screenTitle, fontWeight: '900',
     letterSpacing: -0.6, marginBottom: 16,
   },
   metaRow: { flexDirection: 'row', gap: 12, marginBottom: 24 },
   metaItem: {
-    flex: 1, backgroundColor: C.card, borderRadius: 12, padding: 12,
-    borderWidth: 1, borderColor: C.border,
+    flex: 1, backgroundColor: STATIC_C.card, borderRadius: 12, padding: 12,
+    borderWidth: 1, borderColor: STATIC_C.border,
   },
-  metaLabel: { color: C.sub, fontSize: FS.sub, fontWeight: '600', marginBottom: 4 },
+  metaLabel: { color: STATIC_C.sub, fontSize: FS.sub, fontWeight: '600', marginBottom: 4 },
   metaValue: {
-    color: C.text, fontSize: FS.btnPrimary, fontWeight: '700', textTransform: 'capitalize',
+    color: STATIC_C.text, fontSize: FS.btnPrimary, fontWeight: '700', textTransform: 'capitalize',
   },
   section: { marginBottom: 24 },
-  sectionTitle: { color: C.text, fontSize: FS.cardTitle, fontWeight: '800', marginBottom: 12 },
+  sectionTitle: { color: STATIC_C.text, fontSize: FS.cardTitle, fontWeight: '800', marginBottom: 12 },
   imageScroll: { marginHorizontal: -16 },
-  image: { width: 280, height: 220, borderRadius: 16, marginLeft: 16, backgroundColor: C.border },
+  image: { width: 280, height: 220, borderRadius: 16, marginLeft: 16, backgroundColor: STATIC_C.border },
   muscleCard: {
-    backgroundColor: C.card, borderRadius: 14, padding: 16,
-    borderWidth: 1, borderColor: C.border,
+    backgroundColor: STATIC_C.card, borderRadius: 14, padding: 16,
+    borderWidth: 1, borderColor: STATIC_C.border,
   },
   muscleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  muscleLabel: { color: C.sub, fontSize: FS.body, fontWeight: '600', width: 80 },
+  muscleLabel: { color: STATIC_C.sub, fontSize: FS.body, fontWeight: '600', width: 80 },
   musclePrimary: {
-    color: C.accent, fontSize: FS.btnPrimary, fontWeight: '700', flex: 1, textTransform: 'capitalize',
+    color: STATIC_C.accent, fontSize: FS.btnPrimary, fontWeight: '700', flex: 1, textTransform: 'capitalize',
   },
   muscleSecondary: {
-    color: C.text, fontSize: FS.btnPrimary, flex: 1, textTransform: 'capitalize',
+    color: STATIC_C.text, fontSize: FS.btnPrimary, flex: 1, textTransform: 'capitalize',
   },
   instructions: { color: '#C9C2DF', fontSize: FS.bodyLarge, lineHeight: 24 },
   infoCard: {
-    backgroundColor: C.card, borderRadius: 14, padding: 16,
-    borderWidth: 1, borderColor: C.border,
+    backgroundColor: STATIC_C.card, borderRadius: 14, padding: 16,
+    borderWidth: 1, borderColor: STATIC_C.border,
   },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  infoLabel: { color: C.sub, fontSize: FS.body, fontWeight: '600', width: 80 },
-  infoValue: { color: C.text, fontSize: FS.btnPrimary, textTransform: 'capitalize', flex: 1 },
+  infoLabel: { color: STATIC_C.sub, fontSize: FS.body, fontWeight: '600', width: 80 },
+  infoValue: { color: STATIC_C.text, fontSize: FS.btnPrimary, textTransform: 'capitalize', flex: 1 },
 
   // ── History ──
   historyCard: {
-    backgroundColor: C.card, borderRadius: 14, padding: 14,
-    borderWidth: 1, borderColor: C.border,
+    backgroundColor: STATIC_C.card, borderRadius: 14, padding: 14,
+    borderWidth: 1, borderColor: STATIC_C.border,
   },
   historyHeader: {
     flexDirection: 'row', paddingBottom: 8, marginBottom: 6,
     borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)',
   },
   historyCol: {
-    flex: 1, color: C.sub, fontSize: 10, fontWeight: '800',
+    flex: 1, color: STATIC_C.sub, fontSize: 10, fontWeight: '800',
     letterSpacing: 1, textAlign: 'center',
   },
   historyRow: {
@@ -502,7 +504,7 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(200,241,53,0.06)', borderRadius: 8, marginHorizontal: -6, paddingHorizontal: 6,
   },
   historyVal: {
-    flex: 1, color: C.text, fontSize: FS.body, fontWeight: '700', textAlign: 'center',
+    flex: 1, color: STATIC_C.text, fontSize: FS.body, fontWeight: '700', textAlign: 'center',
   },
   historyValWrap: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2,
@@ -510,30 +512,30 @@ const s = StyleSheet.create({
 
   // ── Inline Log Form ──
   logCard: {
-    backgroundColor: C.card, borderRadius: 20, padding: 18, marginBottom: 24,
+    backgroundColor: STATIC_C.card, borderRadius: 20, padding: 18, marginBottom: 24,
     borderWidth: 1, borderColor: 'rgba(200,241,53,0.25)',
   },
   logHeader: {
     flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14,
   },
-  logTitle: { color: C.text, fontSize: FS.bodyLarge, fontWeight: '800', flex: 1 },
+  logTitle: { color: STATIC_C.text, fontSize: FS.bodyLarge, fontWeight: '800', flex: 1 },
   logColHeaders: {
     flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8, paddingHorizontal: 4,
   },
   logColLabel: {
-    color: C.sub, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, width: 30,
+    color: STATIC_C.sub, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, width: 30,
   },
   setRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   setBadge: {
     width: 28, height: 28, borderRadius: 8, backgroundColor: 'rgba(124,92,252,0.15)',
     alignItems: 'center', justifyContent: 'center',
   },
-  setBadgeTxt: { color: C.accent, fontSize: FS.sub, fontWeight: '800' },
+  setBadgeTxt: { color: STATIC_C.accent, fontSize: FS.sub, fontWeight: '800' },
   setField: { flex: 1 },
   setInput: {
     backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 10,
     paddingHorizontal: 12, paddingVertical: 10,
-    color: C.text, fontSize: FS.body, fontWeight: '700', textAlign: 'center',
+    color: STATIC_C.text, fontSize: FS.body, fontWeight: '700', textAlign: 'center',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
   logActions: { flexDirection: 'row', gap: 10, marginTop: 10 },
@@ -542,27 +544,27 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(200,241,53,0.08)', borderWidth: 1, borderColor: 'rgba(200,241,53,0.2)',
     borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8,
   },
-  addSetTxt: { color: C.lime, fontSize: FS.sub, fontWeight: '700' },
+  addSetTxt: { color: STATIC_C.lime, fontSize: FS.sub, fontWeight: '700' },
   saveLogBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    backgroundColor: C.lime, borderRadius: 10, paddingVertical: 10,
+    backgroundColor: STATIC_C.lime, borderRadius: 10, paddingVertical: 10,
   },
   saveLogTxt: { color: '#000', fontSize: FS.body, fontWeight: '800' },
 
   // ── Footer ──
   footer: {
-    padding: 20, paddingBottom: 34, backgroundColor: C.bg,
-    borderTopWidth: 1, borderTopColor: C.border, gap: 10,
+    padding: 20, paddingBottom: 34, backgroundColor: STATIC_C.bg,
+    borderTopWidth: 1, borderTopColor: STATIC_C.border, gap: 10,
   },
   logActionBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     borderWidth: 1.5, borderColor: 'rgba(200,241,53,0.4)', borderRadius: 16,
     paddingVertical: 14,
   },
-  logActionTxt: { color: C.lime, fontWeight: '900', fontSize: FS.body, letterSpacing: 0.5 },
+  logActionTxt: { color: STATIC_C.lime, fontWeight: '900', fontSize: FS.body, letterSpacing: 0.5 },
   mainActionBtn: {
-    backgroundColor: C.lime, paddingVertical: 18, borderRadius: 16, alignItems: 'center',
-    shadowColor: C.lime, shadowOpacity: 0.3, shadowRadius: 10,
+    backgroundColor: STATIC_C.lime, paddingVertical: 18, borderRadius: 16, alignItems: 'center',
+    shadowColor: STATIC_C.lime, shadowOpacity: 0.3, shadowRadius: 10,
   },
   mainActionTxt: { color: '#000', fontWeight: '900', fontSize: FS.bodyLarge, letterSpacing: 1 },
 });

@@ -8,13 +8,15 @@ import ExerciseCard    from '../components/ExerciseCard';
 import { supabase }   from '../lib/supabase';
 import { useAuth }    from '../context/AuthContext';
 import { FS } from '../constants/typography';
+import { useTheme } from '../context/ThemeContext';
 
-const C = {
+const STATIC_C = {
   bg: '#0F0B1E', card: '#161230', border: '#1E1A35',
   purple: '#7C5CFC', text: '#FFFFFF', sub: '#6B5F8A', red: '#FF3B30',
 };
 
 export default function ExerciseList() {
+  const { isDark, colors: C } = useTheme();
   const navigation = useNavigation();
   const { filtered, loading, refreshing, error, query, setQuery, onRefresh, retry } = useExercises();
   const { user: authUser } = useAuth();
@@ -75,9 +77,9 @@ export default function ExerciseList() {
   }
 
   return (
-    <View style={s.container}>
+    <View style={[s.container, { backgroundColor: C.bg }]}>
       <View style={s.header}>
-        <Text style={s.title}>Exercises</Text>
+        <Text style={[s.title, { color: C.text }]}>Exercises</Text>
         <Text style={s.subtitle}>{filtered.length} available</Text>
       </View>
 
@@ -118,20 +120,20 @@ export default function ExerciseList() {
 }
 
 const s = StyleSheet.create({
-  container:   { flex: 1, backgroundColor: C.bg },
+  container:   { flex: 1, backgroundColor: STATIC_C.bg },
   header:      { paddingHorizontal: 16, paddingTop: 56, paddingBottom: 14 },
-  title:       { color: C.text, fontSize: FS.screenTitle, fontWeight: '800', letterSpacing: -0.4 },
-  subtitle:    { color: C.sub, fontSize: FS.btnSecondary, marginTop: 4 },
-  searchWrap:  { marginHorizontal: 16, marginBottom: 12, backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, height: 46, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  searchInput: { flex: 1, color: C.text, fontSize: FS.btnPrimary },
+  title:       { color: STATIC_C.text, fontSize: FS.screenTitle, fontWeight: '800', letterSpacing: -0.4 },
+  subtitle:    { color: STATIC_C.sub, fontSize: FS.btnSecondary, marginTop: 4 },
+  searchWrap:  { marginHorizontal: 16, marginBottom: 12, backgroundColor: STATIC_C.card, borderColor: STATIC_C.border, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, height: 46, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  searchInput: { flex: 1, color: STATIC_C.text, fontSize: FS.btnPrimary },
   listContent: { paddingHorizontal: 16, paddingBottom: 24 },
-  center:      { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg, padding: 20 },
-  loadingText: { marginTop: 10, color: C.sub, fontSize: FS.btnPrimary },
-  errorText:   { marginTop: 14, color: C.text, fontSize: FS.cardTitle, fontWeight: '700' },
-  errorMsg:    { marginTop: 8, color: C.sub, textAlign: 'center', fontSize: FS.body },
-  retryBtn:    { marginTop: 16, backgroundColor: C.purple, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10 },
+  center:      { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: STATIC_C.bg, padding: 20 },
+  loadingText: { marginTop: 10, color: STATIC_C.sub, fontSize: FS.btnPrimary },
+  errorText:   { marginTop: 14, color: STATIC_C.text, fontSize: FS.cardTitle, fontWeight: '700' },
+  errorMsg:    { marginTop: 8, color: STATIC_C.sub, textAlign: 'center', fontSize: FS.body },
+  retryBtn:    { marginTop: 16, backgroundColor: STATIC_C.purple, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10 },
   retryTxt:    { color: '#fff', fontWeight: '700', fontSize: FS.body },
   empty:       { alignItems: 'center', justifyContent: 'center', paddingVertical: 70 },
-  emptyText:   { marginTop: 12, color: C.text, fontSize: FS.bodyLarge, fontWeight: '700' },
-  emptySub:    { marginTop: 4, color: C.sub, fontSize: FS.btnSecondary },
+  emptyText:   { marginTop: 12, color: STATIC_C.text, fontSize: FS.bodyLarge, fontWeight: '700' },
+  emptySub:    { marginTop: 4, color: STATIC_C.sub, fontSize: FS.btnSecondary },
 });

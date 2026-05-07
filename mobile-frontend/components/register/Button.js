@@ -4,8 +4,10 @@ import { TouchableOpacity, Text, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { lightTap } from '../../lib/haptics';
+import { useTheme } from '../../context/ThemeContext';
 
 const Button = ({ onPress, title, variant = 'primary', icon: Icon, disabled }) => {
+  const { isDark, colors: TC } = useTheme();
     const isPrimary = variant === 'primary';
 
     return (

@@ -30,6 +30,7 @@ import {
 import { bmiStatus } from "../lib/calculations";
 import { useOnboarding } from "../hooks/useOnboarding";
 import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
 import SelectCard from "../components/onBoarding/SelectCard";
 import PillButton from "../components/onBoarding/PillButton";
 import FieldInput from "../components/onBoarding/FieldInput";
@@ -67,7 +68,7 @@ function SpeechBubble({ question, subtitle, T }) {
 
 // ── Main screen ───────────────────────────────────────────────────────────────
 export default function OnBoardingGoal({ onComplete }) {
-  const [isDark, setIsDark] = useState(true);
+  const { isDark } = useTheme();
   const T = THEMES[isDark ? "dark" : "light"];
 
   const ob = useOnboarding();

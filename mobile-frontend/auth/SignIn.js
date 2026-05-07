@@ -22,8 +22,10 @@ import { Mail, Lock, LogIn } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { supabase } from '../lib/supabase';
 import { handleError } from '../lib/errorHandler';
+import { useTheme } from '../context/ThemeContext';
 
 const SignIn = () => {
+  const { isDark, colors: TC } = useTheme();
   const navigation = useNavigation();
   const {
     control,
@@ -75,7 +77,7 @@ const SignIn = () => {
   return (
     <AuthLayout>
       <View style={styles.header}>
-        <Text style={styles.title}>Welcome Back!</Text>
+        <Text style={[styles.title, { color: TC.text }]}>Welcome Back!</Text>
         <Text style={styles.subtitle}>Sign in to continue your fitness journey</Text>
       </View>
 
@@ -198,7 +200,7 @@ const SignIn = () => {
                       disabled={fpSending}
                     >
                       {fpSending ? (
-                        <ActivityIndicator color="#161230" size="small" />
+                        <ActivityIndicator color={TC.card} size="small" />
                       ) : (
                         <Text style={styles.modalBtnPrimaryText}>Send Link</Text>
                       )}

@@ -40,7 +40,7 @@
 >
 > We identified four structural gaps in existing solutions that contribute to this problem. First, users are forced to manage fragmented data across multiple applications — one for workouts, another for nutrition, a third for sleep tracking — with no unified view of their health. Second, most systems are stateless: they treat each user session independently, with no persistent memory of past interactions, preferences, or constraints. Third, these applications are fundamentally reactive — they log data when the user provides it, but they do not detect meaningful patterns or initiate engagement on their own. And fourth, the recommendations they offer are either entirely generic or require costly human professional involvement.
 >
-> This led us to our central design question: can we build a system that maintains contextual awareness across sessions, operates on a unified data model, and delivers proactive coaching — all within the constraints of a serverless architecture and without requiring a dedicated backend server?"
+> This led us to our central design question: can we build a system that maintains contextual awareness across sessions, operates on a unified data model, and delivers proactive coaching ?"
 
 ---
 
@@ -70,12 +70,14 @@
 - **Architectural pattern:** Three-tier serverless architecture with Backend-as-a-Service (BaaS)
 - **Tier breakdown:**
   - **Presentation tier:** React Native (Expo 54) for mobile; Next.js 14 (App Router) for web
-  - **Logic tier:** Supabase Edge Functions (Deno 2 runtime) for AI orchestration; PostgreSQL stored procedures (RPC functions) for business logic
+  - **Logic tier:** - Supabase Edge Functions (Deno 2 runtime) for AI orchestration 
+                    - PostgreSQL stored procedures (RPC functions) for business logic
   - **Data tier:** PostgreSQL 17 with Row-Level Security, managed by Supabase
 - **External service integrations:**
   - Groq API (Llama 3.3-70b) — primary LLM for coaching and plan generation
+  - Groq API (Llama 3.1-8b) — used for less complex tasks like insight generation
   - Google Gemini — multimodal vision model for food image recognition
-  - Whisper STT — speech-to-text for voice interaction
+  - Open AI Whisper STT — speech-to-text for voice interaction
 - **Key architectural decision: Why Supabase over a traditional Express/Node backend?**
   - Eliminates server provisioning and maintenance overhead
   - Built-in authentication with JWT lifecycle management
@@ -164,10 +166,10 @@
 
 ---
 
-## SLIDE 7 — AI Subsystem: Yara Conversational Coach (2 min)
+## SLIDE 7 — AI Subsystem: Alexi Conversational Coach (2 min)
 
 **Content:**
-- **System overview:** Yara is a conversational AI coach that combines LLM generation with structured user context retrieval
+- **System overview:** Alexi is a conversational AI coach that combines LLM generation with structured user context retrieval
 - **Context injection pipeline (per-request):**
   1. User sends a message (text or voice via Whisper STT)
   2. Edge Function retrieves structured context via Supabase RPCs:
@@ -187,11 +189,11 @@
 - **Proactive event detection (database triggers):**
   - Three PostgreSQL triggers monitor data changes in real-time
   - Examples: consecutive-day workout streak detected, daily calorie target met, body weight goal achieved
-  - Triggers insert records into `ai_events` table, which are surfaced through the Yara interface
+  - Triggers insert records into `ai_events` table, which are surfaced through the Alexi interface
 
 ### Speech Sample
 
-> "The AI subsystem — which we branded as 'Yara' — is architecturally more than a wrapper around a language model API. It is a context-aware pipeline that retrieves structured user data, injects it into the LLM prompt, and can execute actions on behalf of the user.
+> "The AI subsystem — which we branded as 'Alexi' — is architecturally more than a wrapper around a language model API. It is a context-aware pipeline that retrieves structured user data, injects it into the LLM prompt, and can execute actions on behalf of the user.
 >
 > Let me walk through the request lifecycle. When a user sends a message — whether typed or spoken via Whisper speech-to-text — the request arrives at a Supabase Edge Function. Before forwarding anything to the language model, the function performs a series of RPC calls to retrieve the user's current context. This includes their profile data — goals, physical metrics, experience level, known injuries, dietary preferences. It includes a thirty-day activity summary: how often they have worked out, their average nutritional intake, their sleep patterns. It includes their cross-session memory facts, which are persistent pieces of information the user has shared in previous conversations. And it includes recent AI events — streak milestones, achievement unlocks, or target completions detected by our database triggers.
 >
@@ -199,7 +201,7 @@
 >
 > The cross-session memory system deserves specific attention. The `user_memory` table stores discrete factual statements — 'allergic to peanuts', 'prefers morning workouts', 'recovering from knee surgery' — each tagged with a category label and capped at two hundred forty characters. These facts persist across sessions and are included in every system prompt. When a user states a personal fact during conversation, the system prompt instructs the LLM to output a structured memory-save command alongside its natural language response. The Edge Function parses this command and writes the fact to the database.
 >
-> Yara can also execute actions. If a user says 'log five hundred milliliters of water,' the LLM outputs a structured action command that the Edge Function interprets and executes via the appropriate RPC function — the same `log_water_ml` function that the mobile UI uses. This ensures consistency.
+> Alexi can also execute actions. If a user says 'log five hundred milliliters of water,' the LLM outputs a structured action command that the Edge Function interprets and executes via the appropriate RPC function — the same `log_water_ml` function that the mobile UI uses. This ensures consistency.
 >
 > Finally, the proactive dimension. Three PostgreSQL triggers monitor data changes in real-time. When a user completes their seventh consecutive day of workouts, the trigger fires, detects the streak, and inserts a coaching event into the `ai_events` table. This event is surfaced through the Yara interface without any polling or scheduled jobs — it is purely event-driven, executed at the database level."
 

@@ -14,6 +14,7 @@ import { Asset } from 'expo-asset';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { saveWorkoutSession } from '../../services/workoutService';
 import { supabase } from '../../lib/supabase';
 import { AppEvents, emit } from '../../lib/eventBus';
@@ -325,6 +326,7 @@ function formatTimer(secs) {
 
 // ─────────────────────────────────────────────────────────────
 export default function WorkoutActive({ route, navigation }) {
+  const { isDark, colors: TC } = useTheme();
   const { user } = useAuth();
   const rawKey      = route.params?.exerciseKey || route.params?.exerciseName || 'squat';
   const isPostureMode = rawKey === 'posture_check' || route.params?.mode === 'posture';

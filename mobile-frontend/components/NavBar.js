@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 // Screens
 import Home from '../screens/Home';
@@ -67,6 +68,7 @@ function ProfileStack() {
 
 export default function NavBar() {
   const { profileAvatarUri } = useAuth();
+  const { colors } = useTheme();
   const hasProfileAvatar =
     typeof profileAvatarUri === 'string' && profileAvatarUri.trim().length > 0;
 
@@ -75,11 +77,11 @@ export default function NavBar() {
       <Tab.Navigator
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: '#C8F135',
-          tabBarInactiveTintColor: '#6B5F8A',
+          tabBarActiveTintColor: colors.lime,
+          tabBarInactiveTintColor: colors.sub,
           tabBarStyle: {
-            backgroundColor: '#0F0B1E',
-            borderTopColor: '#1E1A35',
+            backgroundColor: colors.bg,
+            borderTopColor: colors.border,
             height: 85,
             paddingBottom: 20,
           },
@@ -138,7 +140,7 @@ export default function NavBar() {
                     borderRadius: 17,
                     overflow: 'hidden',
                     borderWidth: 2,
-                    borderColor: focused ? '#C8F135' : '#3d3f1e',
+                    borderColor: focused ? colors.lime : colors.border,
                   }}
                 >
                   <Image
