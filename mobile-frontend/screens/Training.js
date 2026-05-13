@@ -21,7 +21,7 @@ import { loadPlan, generatePlan } from '../services/aiPlanService';
 import { mediumTap } from '../lib/haptics';
 import {
   STREAK_MILESTONES, WEEK, COMBINED_EQUIPMENT, PLAN_CIRCUITS,
-  BODY_SPOTS, fatigueColor, fatigueLabel, C, SHADOW,
+  BODY_SPOTS, fatigueColor, fatigueLabel, SHADOW,
 } from '../data/trainingData';
 import BodySilhouette from '../components/training/BodySilhouette';
 import MachineCard from '../components/training/MachineCard';
@@ -32,6 +32,8 @@ const { width } = Dimensions.get('window');
 
 // ── Uniform Section Header ────────────────────────────────────
 function SectionHeader({ title, sub }) {
+  const { colors: TC } = useTheme();
+  const s = getStyles(TC);
   return (
     <View style={s.sectionHeader}>
       <Text style={s.sectionHeaderTxt}>{title}</Text>
@@ -42,6 +44,8 @@ function SectionHeader({ title, sub }) {
 
 // ── Machine Intelligence Modal ────────────────────────────────
 function MachineModal({ machine, visible, onClose, onAnalyze }) {
+  const { colors: TC } = useTheme();
+  const s = getStyles(TC);
   const prog = useSharedValue(0);
   const [showAlts, setShowAlts] = useState(false);
 
@@ -84,8 +88,8 @@ function MachineModal({ machine, visible, onClose, onAnalyze }) {
                 <Ionicons
                   name={machine.icon}
                   size={26}
-                  color={C.lime}
-                  style={{ shadowColor: C.lime, shadowOpacity: 1, shadowRadius: 12 }}
+                  color={TC.lime}
+                  style={{ shadowColor: TC.lime, shadowOpacity: 1, shadowRadius: 12 }}
                 />
               </View>
               <View style={{ flex: 1 }}>
@@ -104,7 +108,7 @@ function MachineModal({ machine, visible, onClose, onAnalyze }) {
               {/* ── OPTIMAL SETUP ── */}
               <View style={s.modalSection}>
                 <View style={s.modalSectionHeader}>
-                  <Ionicons name="settings-outline" size={13} color={C.lime} />
+                  <Ionicons name="settings-outline" size={13} color={TC.lime} />
                   <Text style={s.modalSectionTitle}>OPTIMAL SETUP</Text>
                 </View>
                 {machine.setup.map((step, i) => (
@@ -120,8 +124,8 @@ function MachineModal({ machine, visible, onClose, onAnalyze }) {
               {/* ── MUSCLE ACTIVATION ── */}
               <View style={s.modalSection}>
                 <View style={s.modalSectionHeader}>
-                  <Ionicons name="flash-outline" size={13} color={C.purple} />
-                  <Text style={[s.modalSectionTitle, { color: C.accent }]}>MUSCLE ACTIVATION</Text>
+                  <Ionicons name="flash-outline" size={13} color={TC.purple} />
+                  <Text style={[s.modalSectionTitle, { color: TC.accent }]}>MUSCLE ACTIVATION</Text>
                 </View>
                 <View style={s.activationBox}>
                   <Text style={s.activationTxt}>"{machine.activation}"</Text>
@@ -138,9 +142,9 @@ function MachineModal({ machine, visible, onClose, onAnalyze }) {
                   <Ionicons
                     name="swap-horizontal-outline"
                     size={15}
-                    color={showAlts ? C.bg : C.lime}
+                    color={showAlts ? TC.bg : TC.lime}
                   />
-                  <Text style={[s.pivotBtnTxt, showAlts && { color: C.bg }]}>
+                  <Text style={[s.pivotBtnTxt, showAlts && { color: TC.bg }]}>
                     {showAlts ? 'Hide Alternatives' : 'Machine Busy?'}
                   </Text>
                 </TouchableOpacity>
@@ -151,7 +155,7 @@ function MachineModal({ machine, visible, onClose, onAnalyze }) {
                     {machine.alternatives.map((alt, i) => (
                       <View key={i} style={s.altRow}>
                         <View style={s.altIcon}>
-                          <Ionicons name={alt.icon} size={16} color={C.lime} />
+                          <Ionicons name={alt.icon} size={16} color={TC.lime} />
                         </View>
                         <Text style={s.altName}>{alt.name}</Text>
                         <View style={s.altBadge}>
@@ -170,7 +174,7 @@ function MachineModal({ machine, visible, onClose, onAnalyze }) {
                 activeOpacity={0.85}
               >
                 <LinearGradient
-                  colors={[C.lime, '#A8D020']}
+                  colors={[TC.lime, '#A8D020']}
                   start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
                   style={s.analyzeBtnGradient}
                 >
@@ -193,6 +197,7 @@ function MachineModal({ machine, visible, onClose, onAnalyze }) {
 // ── Main Screen ───────────────────────────────────────────────
 export default function Training({ navigation }) {
   const { isDark, colors: TC } = useTheme();
+  const s = getStyles(TC);
   const { user: authUser } = useAuth();
   const authUserId = authUser?.id ?? null;
   const hour = new Date().getHours();
@@ -739,7 +744,7 @@ export default function Training({ navigation }) {
   }, [todayExercises, editListValues, loadData]);
 
   return (
-    <View style={[s.root, { backgroundColor: TC.bg }]}>
+    <LinearGradient colors={TC.gradient} style={s.root}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
 
         {/* ────────────── HEADER ────────────── */}
@@ -750,12 +755,12 @@ export default function Training({ navigation }) {
           </View>
           <View style={s.headerChips}>
             <View style={s.liveChip}>
-              <Ionicons name="flame" size={11} color={C.lime} />
+              <Ionicons name="flame" size={11} color={TC.lime} />
               <Text style={s.liveChipTxt}>{streakCount > 0 ? `${streakCount}d` : '—'}</Text>
             </View>
             <View style={[s.liveChip, { borderColor: 'rgba(124,92,252,0.35)', backgroundColor: 'rgba(124,92,252,0.1)' }]}>
-              <Ionicons name="battery-charging-outline" size={11} color={C.accent} />
-              <Text style={[s.liveChipTxt, { color: C.accent }]}>{recoveryPct}%</Text>
+              <Ionicons name="battery-charging-outline" size={11} color={TC.accent} />
+              <Text style={[s.liveChipTxt, { color: TC.accent }]}>{recoveryPct}%</Text>
             </View>
           </View>
         </Reanimated.View>
@@ -768,7 +773,7 @@ export default function Training({ navigation }) {
 
           {/* Blueprint Card — AI reason + circuit in one connected card */}
           <LinearGradient
-            colors={[C.purple, C.purpleD, '#1A0E4F']}
+            colors={[TC.purple, TC.purpleDark, '#1A0E4F']}
             start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             style={[s.heroCard, SHADOW]}
           >
@@ -780,12 +785,12 @@ export default function Training({ navigation }) {
               activeOpacity={0.75}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              <Ionicons name={environment === 'gym' ? 'barbell-outline' : 'home-outline'} size={11} color={C.lime} />
+              <Ionicons name={environment === 'gym' ? 'barbell-outline' : 'home-outline'} size={11} color={TC.lime} />
               <Text style={s.envBadgeTxt}>{environment === 'gym' ? 'Full Gym' : 'Home'}</Text>
             </TouchableOpacity>
 
             <View style={s.heroBadge}>
-              <Ionicons name="sparkles" size={10} color={C.lime} />
+              <Ionicons name="sparkles" size={10} color={TC.lime} />
               <Text style={s.heroBadgeTxt}>  {aiPlan ? 'AI PERSONALISED PLAN' : 'AI RECOMMENDED'}</Text>
             </View>
             <Text style={s.heroLabel}>DAILY BLUEPRINT</Text>
@@ -854,7 +859,7 @@ export default function Training({ navigation }) {
               onPress={() => { mediumTap(); navigation.navigate('ManualWorkout'); }}
               activeOpacity={0.8}
             >
-              <Ionicons name="create-outline" size={15} color={C.lime} />
+              <Ionicons name="create-outline" size={15} color={TC.lime} />
               <Text style={s.manualLogBtnTxt}>Log Manually</Text>
             </TouchableOpacity>
           </LinearGradient>
@@ -870,7 +875,7 @@ export default function Training({ navigation }) {
             }}
             activeOpacity={0.8}
           >
-            <Ionicons name="repeat-outline" size={18} color={C.lime} />
+            <Ionicons name="repeat-outline" size={18} color={TC.lime} />
             <View style={{ flex: 1 }}>
               <Text style={s.repeatTxt}>Repeat Last Workout</Text>
               <Text style={s.repeatSub}>
@@ -925,7 +930,7 @@ export default function Training({ navigation }) {
                       >
                         <View style={[s.muscleDot, { backgroundColor: col }]} />
                         <View style={{ flex: 1 }}>
-                          <Text style={[s.muscleName, isActive && { color: C.lime }]}>{m.muscle_name}</Text>
+                          <Text style={[s.muscleName, isActive && { color: TC.lime }]}>{m.muscle_name}</Text>
                           <View style={s.muscleBarBg}>
                             <View style={[s.muscleBarFill, { width: `${m.fatigue_pct}%`, backgroundColor: col }]} />
                           </View>
@@ -936,7 +941,7 @@ export default function Training({ navigation }) {
                   })
                 )}
                 <View style={s.legend}>
-                  {[{ color: C.lime, label: 'Fresh' }, { color: TC.orange, label: 'Sore' }, { color: C.purple, label: 'Fatigued' }].map(l => (
+                  {[{ color: TC.lime, label: 'Fresh' }, { color: TC.orange, label: 'Sore' }, { color: TC.purple, label: 'Fatigued' }].map(l => (
                     <View key={l.label} style={s.legendItem}>
                       <View style={[s.legendDot, { backgroundColor: l.color }]} />
                       <Text style={s.legendTxt}>{l.label}</Text>
@@ -962,7 +967,7 @@ export default function Training({ navigation }) {
               </View>
               {nutritionTip && (
                 <View style={s.nutritionTipRow}>
-                  <Ionicons name="nutrition-outline" size={12} color={C.lime} />
+                  <Ionicons name="nutrition-outline" size={12} color={TC.lime} />
                   <Text style={s.nutritionTipTxt}>{nutritionTip}</Text>
                 </View>
               )}
@@ -983,7 +988,7 @@ export default function Training({ navigation }) {
             <BlurView intensity={18} tint="dark" style={StyleSheet.absoluteFillObject} />
             <View style={s.glassCardBorder} pointerEvents="none" />
             <View style={s.streakHeader}>
-              <Ionicons name="flame" size={15} color={C.lime} />
+              <Ionicons name="flame" size={15} color={TC.lime} />
               <Text style={s.streakTitle}>Workout Streak</Text>
               <Text style={s.streakSub}>{streakCount} day{streakCount !== 1 ? 's' : ''}</Text>
             </View>
@@ -1012,7 +1017,7 @@ export default function Training({ navigation }) {
             sub={selectedMuscle ? `Filtered: ${selectedMuscle}` : 'Gym + Home · Tap to explore'}
           />
           <View style={s.equipSearchWrap}>
-            <Ionicons name="search-outline" size={14} color={C.sub} />
+            <Ionicons name="search-outline" size={14} color={TC.sub} />
             <TextInput
               style={s.equipSearchInput}
               placeholder="Search equipment…"
@@ -1023,7 +1028,7 @@ export default function Training({ navigation }) {
             />
             {equipSearch.length > 0 && (
               <TouchableOpacity onPress={() => setEquipSearch('')} hitSlop={8}>
-                <Ionicons name="close-circle" size={14} color={C.sub} />
+                <Ionicons name="close-circle" size={14} color={TC.sub} />
               </TouchableOpacity>
             )}
           </View>
@@ -1083,16 +1088,16 @@ export default function Training({ navigation }) {
                   const isToday = i === (adjustedDow % aiPlan.days.length);
                   return (
                     <View key={i} style={{
-                      backgroundColor: isToday ? C.lime : 'rgba(255,255,255,0.06)',
+                      backgroundColor: isToday ? TC.lime : 'rgba(255,255,255,0.06)',
                       paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12,
-                      borderWidth: 1, borderColor: isToday ? C.lime : 'rgba(255,255,255,0.08)',
+                      borderWidth: 1, borderColor: isToday ? TC.lime : 'rgba(255,255,255,0.08)',
                     }}>
                       <Text style={{
-                        color: isToday ? '#000' : C.text,
+                        color: isToday ? '#000' : TC.text,
                         fontSize: 11, fontWeight: '800',
                       }}>Day {i + 1}</Text>
                       <Text style={{
-                        color: isToday ? 'rgba(0,0,0,0.7)' : C.sub,
+                        color: isToday ? 'rgba(0,0,0,0.7)' : TC.sub,
                         fontSize: 10, marginTop: 2,
                       }}>{day.name}</Text>
                     </View>
@@ -1104,7 +1109,7 @@ export default function Training({ navigation }) {
                 <View style={{ gap: 6, marginBottom: 14 }}>
                   {aiPlan.nutritionNote ? (
                     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
-                      <Ionicons name="nutrition-outline" size={12} color={C.lime} style={{ marginTop: 2 }} />
+                      <Ionicons name="nutrition-outline" size={12} color={TC.lime} style={{ marginTop: 2 }} />
                       <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 11, flex: 1, lineHeight: 16 }}>
                         {aiPlan.nutritionNote}
                       </Text>
@@ -1112,7 +1117,7 @@ export default function Training({ navigation }) {
                   ) : null}
                   {aiPlan.recoveryNote ? (
                     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
-                      <Ionicons name="bed-outline" size={12} color={C.accent} style={{ marginTop: 2 }} />
+                      <Ionicons name="bed-outline" size={12} color={TC.accent} style={{ marginTop: 2 }} />
                       <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 11, flex: 1, lineHeight: 16 }}>
                         {aiPlan.recoveryNote}
                       </Text>
@@ -1129,8 +1134,8 @@ export default function Training({ navigation }) {
                 disabled={aiPlanLoading}
                 activeOpacity={0.7}
               >
-                <Ionicons name="refresh-outline" size={14} color={C.accent} />
-                <Text style={{ color: C.accent, fontSize: 12, fontWeight: '700' }}>
+                <Ionicons name="refresh-outline" size={14} color={TC.accent} />
+                <Text style={{ color: TC.accent, fontSize: 12, fontWeight: '700' }}>
                   {aiPlanLoading ? 'Generating...' : 'Regenerate Plan'}
                 </Text>
               </TouchableOpacity>
@@ -1148,15 +1153,15 @@ export default function Training({ navigation }) {
                 colors={['rgba(124,92,252,0.18)', 'rgba(74,47,200,0.08)']}
                 style={StyleSheet.absoluteFillObject}
               />
-              <Ionicons name="sparkles" size={32} color={C.accent} style={{ marginBottom: 10 }} />
-              <Text style={{ color: C.text, fontSize: 16, fontWeight: '800', textAlign: 'center', marginBottom: 6 }}>
+              <Ionicons name="sparkles" size={32} color={TC.accent} style={{ marginBottom: 10 }} />
+              <Text style={{ color: TC.text, fontSize: 16, fontWeight: '800', textAlign: 'center', marginBottom: 6 }}>
                 {aiPlanLoading ? 'Generating your plan...' : 'Generate AI Weekly Plan'}
               </Text>
-              <Text style={{ color: C.sub, fontSize: 12, textAlign: 'center', lineHeight: 18, marginBottom: 16 }}>
+              <Text style={{ color: TC.sub, fontSize: 12, textAlign: 'center', lineHeight: 18, marginBottom: 16 }}>
                 Create a personalised training split based on your goals, equipment, and experience level.
               </Text>
               <View style={{
-                backgroundColor: C.lime, paddingHorizontal: 24, paddingVertical: 10, borderRadius: 12,
+                backgroundColor: TC.lime, paddingHorizontal: 24, paddingVertical: 10, borderRadius: 12,
                 opacity: aiPlanLoading ? 0.5 : 1,
               }}>
                 <Text style={{ color: '#000', fontWeight: '800', fontSize: 13 }}>
@@ -1185,14 +1190,14 @@ export default function Training({ navigation }) {
               <LinearGradient colors={['rgba(200,241,53,0.12)', 'transparent']} style={StyleSheet.absoluteFillObject} />
               <View style={s.labWideInner}>
                 <View style={[s.labIconWrap, { borderColor: 'rgba(200,241,53,0.25)', marginBottom: 0, marginRight: 14 }]}>
-                  <Ionicons name="barbell-outline" size={26} color={C.lime} />
+                  <Ionicons name="barbell-outline" size={26} color={TC.lime} />
                 </View>
                 <View>
                   <Text style={s.labCardTitle}>Exercise Library</Text>
                   <Text style={s.labCardSub}>873 exercises · Log & AI form check</Text>
                 </View>
               </View>
-              <View style={[s.labArrow, { backgroundColor: C.lime, position: 'absolute', top: 16, right: 16 }]}>
+              <View style={[s.labArrow, { backgroundColor: TC.lime, position: 'absolute', top: 16, right: 16 }]}>
                 <Ionicons name="arrow-forward" size={13} color="#000" />
               </View>
             </TouchableOpacity>
@@ -1208,14 +1213,14 @@ export default function Training({ navigation }) {
               <LinearGradient colors={['rgba(157,133,245,0.15)', 'transparent']} style={StyleSheet.absoluteFillObject} />
               <View style={s.labWideInner}>
                 <View style={[s.labIconWrap, { borderColor: 'rgba(157,133,245,0.3)', marginBottom: 0, marginRight: 14 }]}>
-                  <Ionicons name="analytics-outline" size={26} color={C.accent} />
+                  <Ionicons name="analytics-outline" size={26} color={TC.accent} />
                 </View>
                 <View>
                   <Text style={s.labCardTitle}>Strength Analytics</Text>
                   <Text style={s.labCardSub}>Volume · PRs · Trends</Text>
                 </View>
               </View>
-              <View style={[s.labArrow, { backgroundColor: C.accent, position: 'absolute', top: 16, right: 16 }]}>
+              <View style={[s.labArrow, { backgroundColor: TC.accent, position: 'absolute', top: 16, right: 16 }]}>
                 <Ionicons name="arrow-forward" size={13} color="#000" />
               </View>
             </TouchableOpacity>
@@ -1238,7 +1243,7 @@ export default function Training({ navigation }) {
                 onPress={startEditList}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Ionicons name="pencil" size={13} color={C.lime} />
+                <Ionicons name="pencil" size={13} color={TC.lime} />
                 <Text style={s.editListBtnTxt}>Edit</Text>
               </TouchableOpacity>
             )}
@@ -1264,7 +1269,7 @@ export default function Training({ navigation }) {
                         {ex.formScore != null ? (
                           <Text style={s.completedNumTxt}>{ex.formScore}%</Text>
                         ) : (
-                          <Ionicons name="checkmark" size={14} color={C.lime} />
+                          <Ionicons name="checkmark" size={14} color={TC.lime} />
                         )}
                       </View>
                       <View style={{ flex: 1 }}>
@@ -1366,29 +1371,29 @@ export default function Training({ navigation }) {
         onAnalyze={handleAnalyzeForm}
       />
 
-    </View>
+    </LinearGradient>
   );
 }
 
-const s = StyleSheet.create({
-  root:   { flex: 1, backgroundColor: C.bg },
+function getStyles(TC) { return StyleSheet.create({
+  root:   { flex: 1, backgroundColor: TC.bg },
   scroll: { paddingHorizontal: 20, paddingTop: 62, paddingBottom: 20 },
 
   // Header
   header:        { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 },
-  greeting:      { color: C.text, fontSize: FS.screenTitle, fontWeight: '900', letterSpacing: -0.5 },
-  subGreeting:   { color: C.sub, fontSize: FS.btnPrimary, marginTop: 2 },
-  recoveryBadge: { backgroundColor: C.card, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, alignItems: 'center', borderWidth: 1.5, borderColor: C.lime },
-  recoveryNum:   { color: C.lime, fontSize: FS.sectionTitle, fontWeight: '900', lineHeight: 22 },
-  recoveryLabel: { color: C.sub, fontSize: 8, fontWeight: '800', letterSpacing: 1, marginTop: 2 },
+  greeting:      { color: TC.text, fontSize: FS.screenTitle, fontWeight: '900', letterSpacing: -0.5 },
+  subGreeting:   { color: TC.sub, fontSize: FS.btnPrimary, marginTop: 2 },
+  recoveryBadge: { backgroundColor: TC.card, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, alignItems: 'center', borderWidth: 1.5, borderColor: TC.lime },
+  recoveryNum:   { color: TC.lime, fontSize: FS.sectionTitle, fontWeight: '900', lineHeight: 22 },
+  recoveryLabel: { color: TC.sub, fontSize: 8, fontWeight: '800', letterSpacing: 1, marginTop: 2 },
 
   // Hero
   heroCard:       { borderRadius: 28, padding: 26, marginBottom: 16, overflow: 'hidden' },
-  heroAccentLine: { position: 'absolute', top: 0, left: 26, right: 26, height: 2, backgroundColor: C.lime, opacity: 0.5, borderRadius: 1 },
+  heroAccentLine: { position: 'absolute', top: 0, left: 26, right: 26, height: 2, backgroundColor: TC.lime, opacity: 0.5, borderRadius: 1 },
   heroBadge:      { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(200,241,53,0.12)', alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, marginBottom: 16, borderWidth: 1, borderColor: 'rgba(200,241,53,0.25)' },
-  heroBadgeTxt:   { color: C.lime, fontSize: FS.label, fontWeight: '900', letterSpacing: 1.2 },
+  heroBadgeTxt:   { color: TC.lime, fontSize: FS.label, fontWeight: '900', letterSpacing: 1.2 },
   heroLabel:      { color: 'rgba(255,255,255,0.4)', fontSize: FS.label, fontWeight: '800', letterSpacing: 2, marginBottom: 6 },
-  heroTitle:      { color: C.text, fontSize: FS.screenTitle, fontWeight: '900', letterSpacing: -0.5, lineHeight: 34, marginBottom: 16 },
+  heroTitle:      { color: TC.text, fontSize: FS.screenTitle, fontWeight: '900', letterSpacing: -0.5, lineHeight: 34, marginBottom: 16 },
   heroMeta:       { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 24 },
   metaChip:       { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.08)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
   metaChipTxt:    { color: 'rgba(255,255,255,0.6)', fontSize: FS.sub, fontWeight: '600' },
@@ -1396,33 +1401,33 @@ const s = StyleSheet.create({
   overloadBadge:   { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#C8F135', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 10, alignSelf: 'flex-start' },
   overloadBadgeTxt: { color: '#000', fontSize: FS.sub, fontWeight: '800', flex: 1, flexShrink: 1 },
   nutritionTipRow:  { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, backgroundColor: 'rgba(200,241,53,0.07)', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
-  nutritionTipTxt:  { color: C.lime, fontSize: FS.sub, fontWeight: '600', flex: 1 },
-  playCircle:     { width: 52, height: 52, backgroundColor: C.lime, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  nutritionTipTxt:  { color: TC.lime, fontSize: FS.sub, fontWeight: '600', flex: 1 },
+  playCircle:     { width: 52, height: 52, backgroundColor: TC.lime, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
 
   // Section row
   sectionRow:  { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  sectionTitle:{ color: C.text, fontSize: FS.sectionTitle, fontWeight: '800' },
-  sectionLink: { color: C.lime, fontSize: FS.btnSecondary, fontWeight: '700' },
-  sectionSub:  { color: C.sub, fontSize: FS.btnSecondary },
+  sectionTitle:{ color: TC.text, fontSize: FS.sectionTitle, fontWeight: '800' },
+  sectionLink: { color: TC.lime, fontSize: FS.btnSecondary, fontWeight: '700' },
+  sectionSub:  { color: TC.sub, fontSize: FS.btnSecondary },
 
   // Heatmap
-  heatmapCard:    { backgroundColor: C.card, borderRadius: 22, borderWidth: 1, borderColor: C.border, flexDirection: 'row', padding: 16, marginBottom: 10 },
+  heatmapCard:    { backgroundColor: TC.card, borderRadius: 22, borderWidth: 1, borderColor: TC.border, flexDirection: 'row', padding: 16, marginBottom: 10, shadowColor: TC.shadowCard, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 1, shadowRadius: 20, elevation: 6 },
   heatmapBody:    { alignItems: 'center', justifyContent: 'center', marginRight: 14 },
   heatmapList:    { flex: 1, justifyContent: 'center', gap: 6 },
-  heatmapLoading: { color: C.sub, fontSize: FS.btnSecondary, fontStyle: 'italic' },
-  heatmapEmpty:   { color: C.text, fontSize: FS.body, fontWeight: '700', lineHeight: 18 },
-  heatmapEmptySub:{ color: C.lime, fontSize: FS.sub, marginTop: 4, lineHeight: 16 },
+  heatmapLoading: { color: TC.sub, fontSize: FS.btnSecondary, fontStyle: 'italic' },
+  heatmapEmpty:   { color: TC.text, fontSize: FS.body, fontWeight: '700', lineHeight: 18 },
+  heatmapEmptySub:{ color: TC.lime, fontSize: FS.sub, marginTop: 4, lineHeight: 16 },
   muscleRow:       { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 3, paddingHorizontal: 4, borderRadius: 8 },
   muscleRowActive: { backgroundColor: 'rgba(200,241,53,0.08)', borderRadius: 8 },
   muscleDot:     { width: 8, height: 8, borderRadius: 4 },
-  muscleName:    { color: C.text, fontSize: FS.sub, fontWeight: '700', marginBottom: 3 },
-  muscleBarBg:   { height: 4, backgroundColor: C.border, borderRadius: 2, overflow: 'hidden' },
+  muscleName:    { color: TC.text, fontSize: FS.sub, fontWeight: '700', marginBottom: 3 },
+  muscleBarBg:   { height: 4, backgroundColor: TC.border, borderRadius: 2, overflow: 'hidden' },
   muscleBarFill: { height: 4, borderRadius: 2 },
   muscleTag:     { fontSize: 8, fontWeight: '900', letterSpacing: 0.5, minWidth: 52, textAlign: 'right' },
   legend:      { flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' },
   legendItem:  { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendDot:   { width: 7, height: 7, borderRadius: 3.5 },
-  legendTxt:   { color: C.sub, fontSize: 9, fontWeight: '700' },
+  legendTxt:   { color: TC.sub, fontSize: 9, fontWeight: '700' },
 
   // Yara
   yaraCard:    { borderRadius: 18, padding: 16, marginBottom: 4 },
@@ -1432,40 +1437,40 @@ const s = StyleSheet.create({
   yaraText:    { color: '#FFF', fontSize: FS.body, lineHeight: 20, fontWeight: '500' },
 
   // Streak
-  streakCard:   { backgroundColor: C.card, borderRadius: 20, padding: 18, marginBottom: 24, borderWidth: 1, borderColor: C.border, marginTop: 16 },
+  streakCard:   { backgroundColor: TC.card, borderRadius: 20, padding: 18, marginBottom: 24, borderWidth: 1, borderColor: TC.border, marginTop: 16, shadowColor: TC.shadowCard, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 1, shadowRadius: 20, elevation: 6 },
   streakHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 16 },
-  streakTitle:  { color: C.text, fontSize: FS.btnPrimary, fontWeight: '800', flex: 1 },
-  streakSub:    { color: C.lime, fontSize: FS.btnSecondary, fontWeight: '700' },
+  streakTitle:  { color: TC.text, fontSize: FS.btnPrimary, fontWeight: '800', flex: 1 },
+  streakSub:    { color: TC.lime, fontSize: FS.btnSecondary, fontWeight: '700' },
   weekRow:      { flexDirection: 'row', justifyContent: 'space-between' },
   dayCol:       { alignItems: 'center', gap: 6 },
-  dayDot:       { width: 34, height: 34, borderRadius: 17, backgroundColor: C.border, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#2A2548' },
-  dayDotDone:   { backgroundColor: C.lime, borderColor: C.lime, shadowColor: C.lime, shadowOpacity: 0.6, shadowRadius: 8, elevation: 6 },
-  dayLabel:     { color: C.sub, fontSize: FS.sub, fontWeight: '600' },
-  dayLabelDone: { color: C.lime },
+  dayDot:       { width: 34, height: 34, borderRadius: 17, backgroundColor: TC.border, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#2A2548' },
+  dayDotDone:   { backgroundColor: TC.lime, borderColor: TC.lime, shadowColor: TC.lime, shadowOpacity: 0.6, shadowRadius: 8, elevation: 6 },
+  dayLabel:     { color: TC.sub, fontSize: FS.sub, fontWeight: '600' },
+  dayLabelDone: { color: TC.lime },
 
   // Quick Actions
   actionRow:      { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 24 },
-  actionBtn:      { width: (width - 56) / 3, backgroundColor: C.card, paddingVertical: 16, borderRadius: 20, alignItems: 'center', borderWidth: 1, borderColor: C.border },
+  actionBtn:      { width: (width - 56) / 3, backgroundColor: TC.card, paddingVertical: 16, borderRadius: 20, alignItems: 'center', borderWidth: 1, borderColor: TC.border, shadowColor: TC.shadowCard, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 1, shadowRadius: 12, elevation: 3 },
   actionIconWrap: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(200,241,53,0.08)', alignItems: 'center', justifyContent: 'center', marginBottom: 8, borderWidth: 1, borderColor: 'rgba(200,241,53,0.2)' },
-  actionTxt:      { color: C.text, fontSize: FS.sub, fontWeight: '700' },
+  actionTxt:      { color: TC.text, fontSize: FS.sub, fontWeight: '700' },
 
   // ── Machine Intelligence Hub ─────────────────────────────
   hubBadge:     { backgroundColor: 'rgba(200,241,53,0.12)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(200,241,53,0.3)' },
-  hubBadgeTxt:  { color: C.lime, fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
+  hubBadgeTxt:  { color: TC.lime, fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
   equipSearchWrap: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
-  equipSearchInput: { flex: 1, color: C.text, fontSize: FS.body, fontWeight: '600', padding: 0 },
+  equipSearchInput: { flex: 1, color: TC.text, fontSize: FS.body, fontWeight: '600', padding: 0 },
   machineScroll:{ paddingHorizontal: 0, paddingBottom: 8, paddingRight: 20, gap: 12, flexDirection: 'row', marginBottom: 28 },
 
   machineCard: {
     width: 148,
     height: 180,
-    backgroundColor: C.bg,
+    backgroundColor: TC.bg,
     borderRadius: 22,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: C.lime,
+    borderColor: TC.lime,
     ...SHADOW,
-    shadowColor: C.lime,
+    shadowColor: TC.lime,
     shadowOpacity: 0.18,
     shadowRadius: 12,
   },
@@ -1478,10 +1483,10 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  machineName:   { color: C.text, fontSize: FS.btnSecondary, fontWeight: '800', marginBottom: 2 },
+  machineName:   { color: TC.text, fontSize: FS.btnSecondary, fontWeight: '800', marginBottom: 2 },
   machineMuscle: { color: 'rgba(255,255,255,0.55)', fontSize: 9 },
   machineAiBadge:{ position: 'absolute', top: 10, right: 10, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(200,241,53,0.18)', paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(200,241,53,0.4)' },
-  machineAiTxt:  { color: C.lime, fontSize: 8, fontWeight: '900', letterSpacing: 0.8 },
+  machineAiTxt:  { color: TC.lime, fontSize: 8, fontWeight: '900', letterSpacing: 0.8 },
 
   // ── Modal ────────────────────────────────────────────────
   modalBackdrop: {
@@ -1496,13 +1501,13 @@ const s = StyleSheet.create({
     overflow: 'hidden',
     maxHeight: '88%',
     ...SHADOW,
-    shadowColor: C.lime,
+    shadowColor: TC.lime,
     shadowOpacity: 0.15,
     shadowRadius: 24,
   },
   modalAccent: {
     height: 3,
-    backgroundColor: C.lime,
+    backgroundColor: TC.lime,
     marginHorizontal: 40,
     borderBottomLeftRadius: 2,
     borderBottomRightRadius: 2,
@@ -1531,13 +1536,13 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(200,241,53,0.25)',
   },
-  modalTitle:  { color: C.text, fontSize: FS.cardTitle, fontWeight: '900' },
-  modalMuscle: { color: C.lime, fontSize: FS.sub, fontWeight: '700', marginTop: 2 },
+  modalTitle:  { color: TC.text, fontSize: FS.cardTitle, fontWeight: '900' },
+  modalMuscle: { color: TC.lime, fontSize: FS.sub, fontWeight: '700', marginTop: 2 },
   modalClose:  { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' },
 
   modalSection: { paddingHorizontal: 20, paddingBottom: 20 },
   modalSectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
-  modalSectionTitle:  { color: C.lime, fontSize: FS.label, fontWeight: '900', letterSpacing: 1.4 },
+  modalSectionTitle:  { color: TC.lime, fontSize: FS.label, fontWeight: '900', letterSpacing: 1.4 },
 
   // Setup steps
   setupRow: { flexDirection: 'row', gap: 12, marginBottom: 10, alignItems: 'flex-start' },
@@ -1548,7 +1553,7 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     marginTop: 1,
   },
-  setupNumTxt: { color: C.lime, fontSize: FS.label, fontWeight: '900' },
+  setupNumTxt: { color: TC.lime, fontSize: FS.label, fontWeight: '900' },
   setupTxt:    { color: 'rgba(255,255,255,0.82)', fontSize: FS.body, lineHeight: 19, flex: 1 },
 
   // Activation box
@@ -1559,7 +1564,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(124,92,252,0.3)',
   },
-  activationTxt: { color: C.accent, fontSize: FS.body, lineHeight: 20, fontStyle: 'italic' },
+  activationTxt: { color: TC.accent, fontSize: FS.body, lineHeight: 20, fontStyle: 'italic' },
 
   // Smart Pivot
   pivotBtn: {
@@ -1567,20 +1572,20 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     borderWidth: 1.5,
-    borderColor: C.lime,
+    borderColor: TC.lime,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 12,
     alignSelf: 'flex-start',
   },
-  pivotBtnActive:  { backgroundColor: C.lime },
-  pivotBtnTxt:     { color: C.lime, fontSize: FS.body, fontWeight: '800' },
-  altHeading:      { color: C.sub, fontSize: FS.label, fontWeight: '800', letterSpacing: 1, marginTop: 14, marginBottom: 8 },
+  pivotBtnActive:  { backgroundColor: TC.lime },
+  pivotBtnTxt:     { color: TC.lime, fontSize: FS.body, fontWeight: '800' },
+  altHeading:      { color: TC.sub, fontSize: FS.label, fontWeight: '800', letterSpacing: 1, marginTop: 14, marginBottom: 8 },
   altRow:          { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.05)' },
   altIcon:         { width: 36, height: 36, borderRadius: 10, backgroundColor: 'rgba(200,241,53,0.08)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(200,241,53,0.2)' },
-  altName:         { color: C.text, fontSize: FS.body, fontWeight: '700', flex: 1 },
+  altName:         { color: TC.text, fontSize: FS.body, fontWeight: '700', flex: 1 },
   altBadge:        { backgroundColor: 'rgba(255,255,255,0.07)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  altBadgeTxt:     { color: C.sub, fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
+  altBadgeTxt:     { color: TC.sub, fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
 
   // Analyze CTA
   analyzeBtn:          { marginHorizontal: 20, marginTop: 4, borderRadius: 18, overflow: 'hidden' },
@@ -1588,48 +1593,48 @@ const s = StyleSheet.create({
   analyzeBtnTxt:       { color: '#000', fontSize: FS.bodyLarge, fontWeight: '900', letterSpacing: 0.3 },
 
   // Library
-  libCard:    { borderRadius: 24, overflow: 'hidden', borderWidth: 1, borderColor: C.border },
+  libCard:    { borderRadius: 24, overflow: 'hidden', borderWidth: 1, borderColor: TC.border },
   libGradient:{ flexDirection: 'row', alignItems: 'center', padding: 18, gap: 14 },
   libIconBox: { width: 50, height: 50, borderRadius: 16, backgroundColor: 'rgba(200,241,53,0.08)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(200,241,53,0.2)' },
   libInfo:    { flex: 1 },
-  libMain:    { color: C.text, fontSize: FS.bodyLarge, fontWeight: '700' },
-  libSub:     { color: C.sub, fontSize: FS.sub, marginTop: 3 },
+  libMain:    { color: TC.text, fontSize: FS.bodyLarge, fontWeight: '700' },
+  libSub:     { color: TC.sub, fontSize: FS.sub, marginTop: 3 },
 
   // Posture AI
-  postureCard:   { backgroundColor: C.card, borderRadius: 20, padding: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: C.border },
+  postureCard:   { backgroundColor: TC.card, borderRadius: 20, padding: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: TC.border, shadowColor: TC.shadowCard, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 1, shadowRadius: 16, elevation: 4 },
   postureLeft:   { flexDirection: 'row', alignItems: 'center', gap: 14, flex: 1 },
   postureIconBox:{ width: 48, height: 48, borderRadius: 14, backgroundColor: 'rgba(124,92,252,0.12)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(124,92,252,0.3)' },
-  postureTitle:  { color: C.text, fontSize: FS.bodyLarge, fontWeight: '700' },
-  postureSub:    { color: C.sub, fontSize: FS.sub, marginTop: 2 },
-  postureArrow:  { width: 32, height: 32, borderRadius: 16, backgroundColor: C.lime, alignItems: 'center', justifyContent: 'center' },
+  postureTitle:  { color: TC.text, fontSize: FS.bodyLarge, fontWeight: '700' },
+  postureSub:    { color: TC.sub, fontSize: FS.sub, marginTop: 2 },
+  postureArrow:  { width: 32, height: 32, borderRadius: 16, backgroundColor: TC.lime, alignItems: 'center', justifyContent: 'center' },
 
   liveChip:    { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(200,241,53,0.1)', borderWidth: 1, borderColor: 'rgba(200,241,53,0.25)', borderRadius: 20, paddingHorizontal: 8, paddingVertical: 4 },
-  liveChipTxt: { color: C.lime, fontSize: FS.label, fontWeight: '800' },
+  liveChipTxt: { color: TC.lime, fontSize: FS.label, fontWeight: '800' },
 
   // Environment Toggle
-  envToggleWrap: { flexDirection: 'row', backgroundColor: C.card, borderRadius: 14, padding: 4, marginBottom: 20, borderWidth: 1, borderColor: C.border, alignSelf: 'flex-start', gap: 2 },
+  envToggleWrap: { flexDirection: 'row', backgroundColor: TC.card, borderRadius: 14, padding: 4, marginBottom: 20, borderWidth: 1, borderColor: TC.border, alignSelf: 'flex-start', gap: 2 },
   envBtn:        { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 18, paddingVertical: 9, borderRadius: 10 },
-  envBtnActive:  { backgroundColor: C.lime },
-  envBtnTxt:     { color: C.sub, fontSize: FS.body, fontWeight: '700' },
+  envBtnActive:  { backgroundColor: TC.lime },
+  envBtnTxt:     { color: TC.sub, fontSize: FS.body, fontWeight: '700' },
   envBtnTxtActive:{ color: '#000', fontWeight: '800' },
 
   // Today's Plan
   planCircuitBadge: { backgroundColor: 'rgba(124,92,252,0.15)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1, borderColor: 'rgba(124,92,252,0.3)' },
-  planCircuitTxt:   { color: C.accent, fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
+  planCircuitTxt:   { color: TC.accent, fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
   planScroll:       { paddingBottom: 8, paddingRight: 20, gap: 10, flexDirection: 'row', marginBottom: 8 },
   planCardNum:      { position: 'absolute', top: 10, right: 12, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
   planCardNumTxt:   { color: 'rgba(255,255,255,0.7)', fontSize: FS.label, fontWeight: '900' },
   planIconCircle:   { width: 44, height: 44, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  planExName:       { color: C.text, fontSize: FS.body, fontWeight: '800', marginBottom: 2 },
+  planExName:       { color: TC.text, fontSize: FS.body, fontWeight: '800', marginBottom: 2 },
   planTarget:       { color: 'rgba(255,255,255,0.45)', fontSize: 9, marginBottom: 8 },
   planSetsRow:      { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 8 },
   planSets:         { color: 'rgba(255,255,255,0.55)', fontSize: FS.sub, fontWeight: '600' },
   planPrevBest:     { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(200,241,53,0.1)', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3, alignSelf: 'flex-start' },
-  planPrevBestTxt:  { color: C.lime, fontSize: 9, fontWeight: '800' },
+  planPrevBestTxt:  { color: TC.lime, fontSize: 9, fontWeight: '800' },
 
   // Muscle filter
   clearMuscleBtn: { marginTop: 6, alignSelf: 'center', backgroundColor: 'rgba(200,241,53,0.12)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: 'rgba(200,241,53,0.3)' },
-  clearMuscleTxt: { color: C.lime, fontSize: FS.label, fontWeight: '800' },
+  clearMuscleTxt: { color: TC.lime, fontSize: FS.label, fontWeight: '800' },
 
   // Netflix machine card
   machineCardBg:     { ...StyleSheet.absoluteFillObject, borderRadius: 22 },
@@ -1637,8 +1642,8 @@ const s = StyleSheet.create({
 
   // ── Section Headers (unified) ────────────────────────────
   sectionHeader:    { marginTop: 32, marginBottom: 16, borderBottomWidth: 1, borderBottomColor: 'rgba(200,241,53,0.13)', paddingBottom: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  sectionHeaderTxt: { color: C.lime, fontSize: FS.sub, fontWeight: '900', letterSpacing: 2.2 },
-  sectionHeaderSub: { color: C.sub, fontSize: FS.label, fontWeight: '600' },
+  sectionHeaderTxt: { color: TC.lime, fontSize: FS.sub, fontWeight: '900', letterSpacing: 2.2 },
+  sectionHeaderSub: { color: TC.sub, fontSize: FS.label, fontWeight: '600' },
 
   // ── Header chips ─────────────────────────────────────────
   headerChips:   { flexDirection: 'row', gap: 6 },
@@ -1664,25 +1669,25 @@ const s = StyleSheet.create({
 
   // ── Environment badge (inside hero card) ─────────────────
   envBadge:    { position: 'absolute', top: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(200,241,53,0.14)', borderWidth: 1, borderColor: 'rgba(200,241,53,0.35)', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 },
-  envBadgeTxt: { color: C.lime, fontSize: FS.label, fontWeight: '800' },
+  envBadgeTxt: { color: TC.lime, fontSize: FS.label, fontWeight: '800' },
 
   // ── Blueprint Circuit (embedded in hero card) ─────────────
-  repeatBtn:        { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: 14, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: 'rgba(200,241,53,0.2)' },
-  repeatTxt:        { color: C.text, fontSize: FS.body, fontWeight: '800' },
-  repeatSub:        { color: C.sub, fontSize: FS.sub, marginTop: 2 },
+  repeatBtn:        { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: TC.card, borderRadius: 14, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: 'rgba(200,241,53,0.2)' },
+  repeatTxt:        { color: TC.text, fontSize: FS.body, fontWeight: '800' },
+  repeatSub:        { color: TC.sub, fontSize: FS.sub, marginTop: 2 },
   circuitDivider:   { height: 1, backgroundColor: 'rgba(255,255,255,0.1)', marginTop: 16, marginBottom: 14 },
   circuitLabel:     { color: 'rgba(255,255,255,0.4)', fontSize: 9, fontWeight: '900', letterSpacing: 1.8, marginBottom: 10 },
   circuitRow:       { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.08)' },
   circuitNumCircle: { width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(200,241,53,0.12)', borderWidth: 1, borderColor: 'rgba(200,241,53,0.3)', alignItems: 'center', justifyContent: 'center' },
-  circuitNumTxt:    { color: C.lime, fontSize: FS.label, fontWeight: '900' },
-  circuitName:      { color: C.text, fontSize: FS.body, fontWeight: '800' },
+  circuitNumTxt:    { color: TC.lime, fontSize: FS.label, fontWeight: '900' },
+  circuitName:      { color: TC.text, fontSize: FS.body, fontWeight: '800' },
   circuitTarget:    { color: 'rgba(255,255,255,0.45)', fontSize: FS.label, marginTop: 1 },
-  circuitSets:      { color: C.lime, fontSize: FS.btnSecondary, fontWeight: '800' },
+  circuitSets:      { color: TC.lime, fontSize: FS.btnSecondary, fontWeight: '800' },
   circuitPrev:      { color: 'rgba(255,255,255,0.35)', fontSize: 9, marginTop: 2 },
-  startBtn:         { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: C.lime, borderRadius: 14, paddingVertical: 14, marginTop: 16 },
+  startBtn:         { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: TC.lime, borderRadius: 14, paddingVertical: 14, marginTop: 16 },
   startBtnTxt:      { color: '#000', fontSize: FS.bodyLarge, fontWeight: '900' },
   manualLogBtn:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1.5, borderColor: 'rgba(200,241,53,0.35)', borderRadius: 14, paddingVertical: 12, marginTop: 8 },
-  manualLogBtnTxt:  { color: C.lime, fontSize: FS.body, fontWeight: '800' },
+  manualLogBtnTxt:  { color: TC.lime, fontSize: FS.body, fontWeight: '800' },
 
   // ── Equipment Floor badge ─────────────────────────────────
   floorBadge:     { position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6 },
@@ -1710,9 +1715,9 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(124,92,252,0.3)',
     marginBottom: 12,
   },
-  labCardTitle: { color: C.text, fontSize: FS.btnPrimary, fontWeight: '800', marginBottom: 4 },
-  labCardSub:   { color: C.sub, fontSize: FS.sub, lineHeight: 16 },
-  labArrow: { position: 'absolute', bottom: 14, right: 14, width: 28, height: 28, borderRadius: 14, backgroundColor: C.purple, alignItems: 'center', justifyContent: 'center' },
+  labCardTitle: { color: TC.text, fontSize: FS.btnPrimary, fontWeight: '800', marginBottom: 4 },
+  labCardSub:   { color: TC.sub, fontSize: FS.sub, lineHeight: 16 },
+  labArrow: { position: 'absolute', bottom: 14, right: 14, width: 28, height: 28, borderRadius: 14, backgroundColor: TC.purple, alignItems: 'center', justifyContent: 'center' },
   labWideInner: { flexDirection: 'row', alignItems: 'center' },
 
   // ── Today's Completed Exercises ─────────────────────────────
@@ -1728,15 +1733,15 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(200,241,53,0.25)',
     alignItems: 'center', justifyContent: 'center',
   },
-  completedNumTxt: { color: C.lime, fontSize: 9, fontWeight: '900' },
-  completedName: { color: C.text, fontSize: FS.body, fontWeight: '800' },
-  completedMeta: { color: C.sub, fontSize: FS.sub, marginTop: 2 },
+  completedNumTxt: { color: TC.lime, fontSize: 9, fontWeight: '900' },
+  completedName: { color: TC.text, fontSize: FS.body, fontWeight: '800' },
+  completedMeta: { color: TC.sub, fontSize: FS.sub, marginTop: 2 },
   completedVolumeBadge: {
     backgroundColor: 'rgba(200,241,53,0.1)',
     borderWidth: 1, borderColor: 'rgba(200,241,53,0.25)',
     borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4,
   },
-  completedVolumeTxt: { color: C.lime, fontSize: 11, fontWeight: '900' },
+  completedVolumeTxt: { color: TC.lime, fontSize: 11, fontWeight: '900' },
 
   // ── Exercise List Edit Mode ──────────────────────────────────
   sectionHeaderRow: {
@@ -1749,20 +1754,20 @@ const s = StyleSheet.create({
     borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5,
     marginRight: 4,
   },
-  editListBtnTxt: { color: C.lime, fontSize: 11, fontWeight: '800' },
+  editListBtnTxt: { color: TC.lime, fontSize: 11, fontWeight: '800' },
   editFieldsRow: {
     flexDirection: 'row', gap: 10, marginTop: 10,
   },
   editFieldWrap: { flex: 1 },
   editFieldLabel: {
-    color: C.sub, fontSize: 10, fontWeight: '700',
+    color: TC.sub, fontSize: 10, fontWeight: '700',
     marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.5,
   },
   editFieldInput: {
     backgroundColor: 'rgba(255,255,255,0.06)',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)',
     borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8,
-    color: C.text, fontSize: 14, fontWeight: '700', textAlign: 'center',
+    color: TC.text, fontSize: 14, fontWeight: '700', textAlign: 'center',
   },
   editActions: {
     flexDirection: 'row', justifyContent: 'flex-end', gap: 10,
@@ -1774,11 +1779,11 @@ const s = StyleSheet.create({
     paddingHorizontal: 16, paddingVertical: 8,
     borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.06)',
   },
-  editCancelTxt: { color: C.sub, fontSize: 12, fontWeight: '700' },
+  editCancelTxt: { color: TC.sub, fontSize: 12, fontWeight: '700' },
   editSaveBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     paddingHorizontal: 16, paddingVertical: 8,
-    borderRadius: 8, backgroundColor: C.lime,
+    borderRadius: 8, backgroundColor: TC.lime,
   },
   editSaveTxt: { color: '#000', fontSize: 12, fontWeight: '800' },
-});
+}); }

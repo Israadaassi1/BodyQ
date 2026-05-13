@@ -2,7 +2,7 @@
  * supabase/functions/ai-assistant/index.ts
  */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { corsHeaders } from '../_shared/cors.ts'
+import { corsHeaders, makeCorsHeaders } from '../_shared/cors.ts'
 import {
   ALLOWED_MEMORY_CATEGORIES,
   buildConstraintsSection,
@@ -76,6 +76,7 @@ type ClientContextShape = {
 
 const GROQ_KEY = Deno.env.get('GROQ_API_KEY') ?? ''
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? ''
+const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SERVICE_KEY') ?? ''
 
 function getSupabaseAdmin() {
@@ -83,10 +84,28 @@ function getSupabaseAdmin() {
   return createClient(SUPABASE_URL, SERVICE_ROLE_KEY)
 }
 
+async function getAuthenticatedUserId(req: Request): Promise<string | null> {
+  const authHeader = req.headers.get('Authorization')
+  if (!authHeader?.startsWith('Bearer ')) return null
+  const token = authHeader.slice(7)
+  if (token === SUPABASE_ANON_KEY) return null
+  try {
+    const client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: { headers: { Authorization: authHeader } },
+    })
+    const { data: { user }, error } = await client.auth.getUser()
+    if (error || !user) return null
+    return user.id
+  } catch {
+    return null
+  }
+}
+
+let _cors = corsHeaders
 function jsonResponse(payload: unknown, status = 200) {
   return new Response(JSON.stringify(payload), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    headers: { ..._cors, 'Content-Type': 'application/json' },
   })
 }
 
@@ -617,9 +636,26 @@ MEMORY EXTRACTION (very important):
   return sections.join('\n\n')
 }
 
+const rateLimitMap = new Map<string, { count: number; resetAt: number }>()
+const RATE_LIMIT_WINDOW_MS = 60_000
+const RATE_LIMIT_MAX = 15
+
+function checkRateLimit(userId: string): boolean {
+  const now = Date.now()
+  const entry = rateLimitMap.get(userId)
+  if (!entry || now > entry.resetAt) {
+    rateLimitMap.set(userId, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS })
+    return true
+  }
+  entry.count++
+  return entry.count <= RATE_LIMIT_MAX
+}
+
 Deno.serve(async (req) => {
+  _cors = makeCorsHeaders(req.headers.get('Origin'))
+
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
+    return new Response('ok', { headers: _cors })
   }
 
   let body: any = {}
@@ -684,10 +720,10 @@ Deno.serve(async (req) => {
 
       const groqData = await groqRes.json().catch(() => ({}))
       if (!groqRes.ok) {
+        console.error('[ai-assistant] Groq messages error:', groqData?.error?.message ?? groqRes.status)
         return jsonResponse({
           response: "I'm having trouble reaching live AI right now. Try again in a moment, or ask a shorter question.",
           fallback: true,
-          details: groqData?.error?.message ?? null,
         })
       }
 
@@ -696,8 +732,17 @@ Deno.serve(async (req) => {
       })
     }
 
-    const { userId, query, voiceMode = false, scheduleMode = false, clientContext = {} as ClientContextShape } = body
+    const { query, voiceMode = false, scheduleMode = false, clientContext = {} as ClientContextShape } = body
     if (!query) return jsonResponse({ error: 'query is required' }, 400)
+
+    const userId = await getAuthenticatedUserId(req)
+    if (!userId) {
+      return jsonResponse({ error: 'Authentication required — valid user session needed' }, 401)
+    }
+
+    if (!checkRateLimit(userId)) {
+      return jsonResponse({ error: 'Too many requests — please wait a moment' }, 429)
+    }
 
     const supabase = getSupabaseAdmin()
     if (!supabase) {
@@ -788,10 +833,11 @@ Deno.serve(async (req) => {
 
     const groqData = await groqRes.json().catch(() => ({}))
     if (!groqRes.ok) {
+      console.error('[ai-assistant] Groq API error:', groqData?.error?.message ?? groqRes.status)
       return jsonResponse({
         response: buildFallbackResponse(query, profile, nutrition, activity, today),
         fallback: true,
-        reason: groqData?.error?.message ?? `Groq API error ${groqRes.status}`,
+        reason: 'AI service temporarily unavailable',
       })
     }
 

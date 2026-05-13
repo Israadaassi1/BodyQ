@@ -166,98 +166,394 @@
 
 ---
 
-## SLIDE 7 — AI Subsystem: Alexi Conversational Coach (2 min)
+## SECTION: Feature Epics Deep Dive (8–10 min)
 
-**Content:**
-- **System overview:** Alexi is a conversational AI coach that combines LLM generation with structured user context retrieval
-- **Context injection pipeline (per-request):**
-  1. User sends a message (text or voice via Whisper STT)
-  2. Edge Function retrieves structured context via Supabase RPCs:
-     - User profile (goals, metrics, experience level, injuries, dietary preferences)
-     - 30-day activity summary (workout frequency, nutrition averages, sleep patterns)
-     - Cross-session memory facts (from `user_memory` table)
-     - Recent AI events (streaks, achievements, milestones)
-  3. Context is serialized into a structured system prompt
-  4. System prompt + user message sent to Groq API (Llama 3.3-70b)
-  5. Response parsed and returned; any detected action intents are executed (e.g., logging water)
-- **Cross-session memory architecture:**
-  - `user_memory` table stores discrete facts with category labels (dietary, medical, preference, schedule)
-  - Facts are injected into every system prompt, giving the LLM persistent awareness
-  - Memory extraction: when a user states a personal fact ("I'm allergic to peanuts"), the system prompt instructs the LLM to output a structured memory-save command alongside its response
-  - Memory is capped at 240 characters per fact to keep prompt size bounded
-- **Action execution:** The AI can perform write operations (log water, log food, start workout) by outputting structured action commands that the Edge Function interprets and executes via RPC
-- **Proactive event detection (database triggers):**
-  - Three PostgreSQL triggers monitor data changes in real-time
-  - Examples: consecutive-day workout streak detected, daily calorie target met, body weight goal achieved
-  - Triggers insert records into `ai_events` table, which are surfaced through the Alexi interface
-
-### Speech Sample
-
-> "The AI subsystem — which we branded as 'Alexi' — is architecturally more than a wrapper around a language model API. It is a context-aware pipeline that retrieves structured user data, injects it into the LLM prompt, and can execute actions on behalf of the user.
->
-> Let me walk through the request lifecycle. When a user sends a message — whether typed or spoken via Whisper speech-to-text — the request arrives at a Supabase Edge Function. Before forwarding anything to the language model, the function performs a series of RPC calls to retrieve the user's current context. This includes their profile data — goals, physical metrics, experience level, known injuries, dietary preferences. It includes a thirty-day activity summary: how often they have worked out, their average nutritional intake, their sleep patterns. It includes their cross-session memory facts, which are persistent pieces of information the user has shared in previous conversations. And it includes recent AI events — streak milestones, achievement unlocks, or target completions detected by our database triggers.
->
-> All of this context is serialized into a structured system prompt that accompanies the user's actual message when it is sent to the Groq API, which hosts the Llama 3.3 seventy-billion-parameter model. This means that when a user asks 'What should I eat today?', the model has access to their dietary preferences, their allergies, their calorie targets, and what they have already eaten — not because it remembered from a previous call, but because we explicitly retrieve and inject that context every time.
->
-> The cross-session memory system deserves specific attention. The `user_memory` table stores discrete factual statements — 'allergic to peanuts', 'prefers morning workouts', 'recovering from knee surgery' — each tagged with a category label and capped at two hundred forty characters. These facts persist across sessions and are included in every system prompt. When a user states a personal fact during conversation, the system prompt instructs the LLM to output a structured memory-save command alongside its natural language response. The Edge Function parses this command and writes the fact to the database.
->
-> Alexi can also execute actions. If a user says 'log five hundred milliliters of water,' the LLM outputs a structured action command that the Edge Function interprets and executes via the appropriate RPC function — the same `log_water_ml` function that the mobile UI uses. This ensures consistency.
->
-> Finally, the proactive dimension. Three PostgreSQL triggers monitor data changes in real-time. When a user completes their seventh consecutive day of workouts, the trigger fires, detects the streak, and inserts a coaching event into the `ai_events` table. This event is surfaced through the Yara interface without any polling or scheduled jobs — it is purely event-driven, executed at the database level."
+> **Presenter note:** This section walks through each major product epic individually, explaining its workflow, data transmission model, event handling, and technical rationale. Each epic gets one slide. Use a consistent slide template: diagram on the left, bullet-point workflow on the right.
 
 ---
 
-## SLIDE 8 — Food Recognition & Nutrition Tracking (1 min)
+### SLIDE 7 — Epic 1: Voice Assistant — Yara Conversational Coach (2 min)
 
 **Content:**
-- **Dual-mode food scanning:**
-  1. **Barcode scanning** — expo-camera reads UPC/EAN codes, matched against a local food database
-  2. **AI photo recognition** — image captured and sent to Google Gemini multimodal model, which returns estimated food items and macronutrient values
-- **Nutrition data model:** Each `food_entry` records: food name, calories, protein, carbohydrates, fat, meal type (breakfast/lunch/dinner/snack), timestamp
-- **Custom meal builder:** Users can create reusable meal templates with pre-defined macro values
-- **Daily aggregation:** Total macros computed via RPC and displayed as progress bars against user-defined targets
-- **Challenges encountered:**
-  - AI photo recognition accuracy varies significantly with image quality, lighting, and food presentation
-  - Portion estimation from images remains an open problem — we rely on user correction
+
+- **Overview:** Yara is a context-aware conversational AI coach that combines LLM-based generation with structured data retrieval, persistent memory, and server-side action execution.
+
+- **Workflow:**
+  1. User inputs a query via text or voice recording (Expo Audio captures PCM audio).
+  2. The client detects whether the query matches schedule-generation keywords (e.g., "weekly plan," "meal plan"). If so, a structured JSON schema suffix is appended to the message, and the LLM is called in `json_object` response mode.
+  3. The message, conversation history, and a client-side context snapshot (today's macros, water, sleep) are sent to the `ai-assistant` Supabase Edge Function via HTTPS POST with the user's JWT.
+  4. The Edge Function authenticates the user by verifying the JWT via `supabase.auth.getUser()`.
+  5. A **regex-based query classifier** (`classifyQuery`) determines which data domains are relevant (activity, nutrition, workout, body, history) and triggers only the necessary RPC calls — avoiding over-fetching.
+  6. **Context assembly** runs in parallel via `Promise.all`: user profile, 30-day activity summary, nutrition summary, recent workouts, body metrics, AI coaching history, cross-session memory (up to 30 facts from `user_memory`), and pending proactive events (from `yara_events`).
+  7. A **tone profile** is resolved from the user's `assistant_tone` preference (motivational, strict, friendly, clinical) — each profile includes a voice rubric, emoji policy, and a worked opener example to force measurable tone shifts in the LLM output.
+  8. **Constraint derivation** scans memory facts for known patterns (injuries, dietary restrictions) and expands them into explicit AVOID lists injected as hard constraints — e.g., a "knee injury" memory becomes "AVOID: barbell back squats, lunges, box jumps…".
+  9. The assembled prompt (persona + tone + actions grammar + constraints + events + data sections + user query) is sent to the **Groq API** (LLaMA 3.3-70b-versatile, 400 tokens / 4096 for schedules, temperature 0.7 / 0.3).
+  10. **Post-response parsing:**
+      - `extractMemoriesFromResponse` strips `MEMORIES:[...]` tail lines, validates categories, and persists new facts via `add_user_memory` RPC.
+      - `extractActionsFromResponse` strips `COMMAND:{...}` lines and returns validated action objects.
+  11. **Action execution:** each parsed action (log_water, log_food, log_sleep, log_weight, log_workout, forget_fact) is executed server-side against the database. Workout actions also award XP via `increment_xp` RPC.
+  12. Pending `yara_events` are consumed (marked processed) so they don't repeat.
+  13. The response is classified by insight type and logged to `ai_insights` for analytics.
+  14. The client receives the sanitized reply, optional action results, and schedule JSON if applicable.
+  15. Text responses are spoken aloud via `expo-speech` TTS. Schedule responses are parsed, stored in `scheduleStore`, and rendered as a navigable 7-day plan.
+  16. Conversations are persisted in AsyncStorage (up to 50 sessions) with a sidebar listing history.
+
+- **Data transmission:**
+  - Client → Edge Function: HTTPS POST with JWT + JSON body (query, history, clientContext snapshot).
+  - Edge Function → Groq: HTTPS POST with `GROQ_API_KEY` (Supabase secret) + assembled prompt.
+  - Edge Function → PostgreSQL: parallel RPC calls for context fetch, sequential RPCs for action execution and memory writes (all via service role key).
+  - Response: JSON payload with `response`, `actions[]`, `memories_added`, `events_surfaced`, `rag_mode`.
+
+- **Event handling:**
+  - Schedule keyword detection switches the LLM to JSON-mode with a higher token budget (4096) and lower temperature (0.3).
+  - Proactive events (workout streaks, water targets, sleep warnings, weight logs) are queued by database triggers into `yara_events` and consumed per-conversation.
+  - `COMMAND:` action tags in LLM responses are parsed, validated against an allow-list of 6 action types, executed, and stripped from visible text.
+  - `MEMORIES:` extraction runs post-response, persisting user facts that survive across sessions.
+  - Rate limiting (per-user, in-memory) returns 429 if exceeded.
+  - Fallback response builder activates when Groq is unavailable — uses the user's actual data to construct templated responses without an LLM call.
+
+- **Key design decisions:**
+  - Tone profiles with concrete voice rubrics and worked examples — soft instructions like "be motivational" don't reliably change LLaMA-70b's tone.
+  - Constraint derivation with explicit deny-lists — natural language rules like "respect injuries" are too vague; the model needs "AVOID: lunges, squats, box jumps" to comply reliably.
+  - Action execution is server-side only — the LLM emits structured commands, but the Edge Function validates and executes them. The user never sees raw tool-call syntax.
+
+**Visuals:** Sequence diagram showing the full request lifecycle: Client → Edge Function → [parallel RPC calls] → Groq → [parse actions/memory] → [execute actions] → Response → Client.
 
 ### Speech Sample
 
-> "Nutrition tracking presented an interesting technical challenge. We implemented a dual-mode food scanning system. The first mode uses the device camera to read barcodes — UPC and EAN formats — and matches them against a local food database. This provides reliable identification for packaged foods.
+> "Yara is not a simple LLM wrapper — it is a full orchestration pipeline. When a user sends a message, the Edge Function first classifies the query to determine which data domains are relevant, then fetches that context in parallel via RPC calls. It assembles a structured prompt that includes the user's profile, today's snapshot, thirty-day summaries, cross-session memory, proactive events from database triggers, and an explicit constraint section derived from medical and dietary facts. The constraint derivation is worth noting — we found that telling the model 'respect the user's knee injury' in natural language was not reliable. Instead, we expand known injury patterns into concrete deny-lists: 'AVOID barbell squats, lunges, box jumps.' This mechanical approach produces consistent compliance.
 >
-> The second mode addresses unpackaged foods — a plate of rice, a salad, a home-cooked meal. Here we capture an image through the camera and send it to Google's Gemini multimodal model, which analyzes the image and returns estimated food items with approximate macronutrient values. This is where we encountered the inherent limitations of current vision models for food recognition. Accuracy varies significantly with image quality, lighting conditions, and how the food is presented. Portion estimation from a single photograph remains an open research problem. Our approach is to use the AI estimate as a starting point and allow the user to correct values before saving. We considered this an acceptable trade-off for a non-clinical application.
->
-> Each food entry is stored with its macronutrient breakdown and meal type. Daily totals are computed via an RPC function and displayed as progress bars against the user's targets."
+> The model's response is then parsed for two structured patterns: COMMAND lines for action execution and MEMORIES lines for fact persistence. Actions like logging water or food are executed server-side using the same RPC functions the mobile UI uses. Memory facts are stored in the database and injected into every future conversation. The user only sees the natural language reply — all structured syntax is stripped before delivery."
 
 ---
 
-## SLIDE 9 — Posture Analysis & Workout System (1.5 min)
+### SLIDE 8 — Epic 2: Chatbot Vector-Based RAG (1.5 min)
 
 **Content:**
-- **Exercise database:** Sourced from an open-source GitHub exercise database; each exercise includes name, target muscles, equipment required, and instructional images
-- **Workout session tracking:** Users log exercises with sets, reps, and weight; sessions are timestamped and stored in `workout_sessions` / `session_exercises`
-- **Posture analysis pipeline:**
-  1. Device camera captures user image during exercise
-  2. Image processed for body landmark detection
-  3. Joint angles computed and compared against reference form
-  4. Feedback provided: posture score, specific corrections
-- **Muscle fatigue model:** After each workout, targeted muscle groups receive fatigue percentage values that decay over time, informing recovery recommendations
-- **Post-workout automation (event-driven):**
-  - Achievement checks execute automatically
-  - Muscle fatigue percentages update
-  - Streak detection triggers fire
-  - XP is awarded atomically
+
+- **Overview:** An upgrade to Yara's context retrieval, replacing keyword-regex query classification with semantic vector search. Instead of pattern-matching the user's query to decide which RPCs to call, the system embeds the query and retrieves the most semantically relevant data chunks from a vector store.
+
+- **Problem being solved:** The keyword classifier (`classifyQuery`) uses regex to map queries to data domains — e.g., `/protein|calori|meal/` triggers the nutrition RPC. But semantically equivalent queries like "am I eating enough?" or "how's my diet looking?" miss the pattern and return no nutrition context. Vector search retrieves relevant chunks regardless of exact wording.
+
+- **Workflow:**
+
+  **A. Embedding pipeline (embed-user-data Edge Function):**
+  1. Triggered by data mutation events on the mobile client (food log, workout complete, profile edit, water log, login) via debounced fire-and-forget HTTPS calls.
+  2. Supports three invocation modes: (a) single-user full re-embed, (b) incremental re-embed for specific chunk types, (c) batch all-users backfill with admin key.
+  3. The Edge Function fetches data from all relevant user tables using the service role key: `profiles`, `daily_activity`, `food_logs`, `workout_sessions`, `body_metrics`, `user_memory`, and nutrition/activity summary RPCs.
+  4. Each data record is converted into a human-readable text chunk by dedicated chunker functions (`chunkProfile`, `chunkMealLog`, `chunkWorkoutSession`, `chunkActivitySummary`, `chunkNutritionSummary`, `chunkBodyMetric`, `chunkMemoryFact`). Each chunk carries a `chunk_type` and a stable `source_key` (e.g., `workout_session:<uuid>`, `meal_log:2026-04-19:breakfast`) for idempotent upserts.
+  5. The batch of text chunks is sent to the **HuggingFace Inference API** (`Supabase/gte-small` model, 384-dimensional dense vectors).
+  6. Returned vectors are upserted into the `rag_chunks` PostgreSQL table via the `upsert_rag_chunk` RPC. The `UNIQUE(user_id, source_key)` constraint ensures re-embedding overwrites rather than duplicates.
+  7. Stale chunks are cleaned up via `delete_stale_rag_chunks` RPC when source data is deleted.
+
+  **B. Database infrastructure (pgvector):**
+  1. The `rag_chunks` table stores: `user_id`, `chunk_type` (enum-checked across 9 types), `source_key`, plain-text `content`, `metadata` (JSONB), and `embedding` (vector(384)).
+  2. An **IVFFlat index** (`vector_cosine_ops`, 100 lists) enables fast approximate nearest-neighbor search.
+  3. RLS ensures users can only read their own chunks; the service role has full access for the pipeline.
+
+  **C. Semantic search at query time (ai-assistant Edge Function):**
+  1. When the user sends a message, `semanticSearch()` embeds the query text via the same HuggingFace API.
+  2. The query vector is passed to `match_rag_chunks` RPC, which computes **cosine similarity** against the user's stored chunk embeddings, returning the top-8 results above a 0.5 similarity threshold.
+  3. Retrieved chunks are formatted by `buildRagContextSection()` — grouped by chunk type (e.g., `[nutrition summary]`, `[workout session]`) — and injected into the LLM prompt.
+  4. The keyword-based path (`classifyQuery` + domain-specific RPCs) runs **in parallel** as a fallback. If vector search returns no results (HF_TOKEN missing, API unreachable), the system degrades gracefully to keyword retrieval.
+
+- **Data transmission:**
+  - Mobile → embed-user-data Edge Function: HTTPS POST with JWT + optional `chunkTypes` filter.
+  - Edge Function → HuggingFace: HTTPS POST with `HF_TOKEN` + JSON input texts. Returns arrays of 384 floats.
+  - Edge Function → PostgreSQL: `upsert_rag_chunk` RPC for writing vectors; `match_rag_chunks` RPC for cosine similarity search.
+  - At query time: query → HuggingFace (embed) → PostgreSQL (ANN search) → top-k text chunks → LLM prompt → Groq API.
+
+- **Event handling:**
+  - Data mutation events (food log, workout complete, profile edit, water intake) on the mobile client trigger debounced, fire-and-forget re-embedding to keep vectors fresh.
+  - Login triggers a full re-embed to catch cross-device changes.
+  - Post-action re-embed: after Yara executes logging actions via COMMAND tool calls, a fire-and-forget re-embed refreshes the affected chunks.
+  - Graceful degradation: if `HF_TOKEN` is not set or the HuggingFace API is unreachable, `embedTexts()` returns `null` and the entire vector path is silently skipped — the keyword fallback handles the request.
+  - Response metadata includes `rag_mode` and `rag_chunks_used` for observability.
+
+- **Academic framing:**
+  - This is a textbook **Retrieval-Augmented Generation** architecture: rather than fine-tuning the LLM on user data (expensive, privacy-sensitive, static), we retrieve relevant context at inference time and inject it into the prompt.
+  - The dual-path design (vector + keyword in parallel) implements a **graceful degradation** pattern — the system never fails silently; it always falls back to a working retrieval strategy.
+  - IVFFlat indexing provides sub-linear query time for nearest-neighbor search, making the system scalable as the chunk count grows.
+
+**Visuals:** Two-part diagram: (1) Embedding pipeline flow: Data tables → Chunkers → HuggingFace API → pgvector storage. (2) Query-time flow: User query → Embed → Cosine similarity search → Top-k chunks → Prompt injection → LLM.
 
 ### Speech Sample
 
-> "The workout subsystem integrates exercise tracking with computer vision-based posture analysis. Our exercise database is sourced from an open-source repository and includes metadata on target muscles, required equipment, and instructional imagery.
+> "The vector RAG pipeline addresses a fundamental limitation of keyword-based retrieval. Our original system used regex to classify queries — patterns like 'protein', 'calorie', or 'meal' trigger the nutrition RPC. But semantically equivalent questions that use different vocabulary — 'am I eating enough?', 'how's my diet?' — miss the pattern entirely and return no nutrition context.
 >
-> During an active workout session, users log their exercises with sets, repetitions, and weight. The posture analysis feature uses the device camera to capture the user's form, processes the image for body landmark detection, computes joint angles, and compares them against reference values for the given exercise. The system then provides a posture score and specific correction feedback.
+> The vector approach solves this by embedding both the user's data and their query into the same 384-dimensional vector space using the gte-small model. At query time, we compute cosine similarity between the query embedding and all of the user's stored data chunks, returning the top eight most relevant results above a similarity threshold of zero-point-five. These chunks are injected into the LLM prompt, so the model receives exactly the context it needs — regardless of how the user phrased their question.
 >
-> An aspect of the workout system I want to emphasize is what happens automatically after a session completes. This is where our event-driven architecture becomes visible. When the workout record is written, database triggers fire to check for achievement conditions — for example, whether this is the user's tenth, fiftieth, or hundredth workout. Muscle fatigue percentages are updated for the targeted muscle groups. The streak detection trigger evaluates whether the user has maintained consecutive training days. And experience points are awarded through the `award_xp` RPC function, which also checks for level-up thresholds. All of this happens atomically within the database transaction — the client simply writes the workout record and subscribes to the results."
+> The embedding pipeline runs incrementally. When the user logs a meal, the mobile client fires a debounced re-embed call that only refreshes the meal-related chunks. This keeps vectors fresh without the cost of re-embedding all data on every change.
+>
+> Critically, the keyword path still runs in parallel as a fallback. If the HuggingFace API is unreachable or the token is not configured, the system degrades silently to keyword retrieval. This dual-path design ensures that no single external dependency can break the assistant."
 
 ---
 
-## SLIDE 10 — Event-Driven Architecture & Gamification (1.5 min)
+### SLIDE 9 — Epic 3: RAG-Based AI Insights — Yara Insight Cards (1 min)
+
+**Content:**
+
+- **Overview:** Delivers four personalized fitness insight cards by grounding LLM responses in the user's aggregated health statistics. Unlike the conversational coach (which answers questions), insights are proactively generated analytical observations.
+
+- **Workflow:**
+  1. The mobile client (`yaraInsightsService.js`) checks a local **6-hour TTL cache** before making any network call.
+  2. An **in-flight request deduplication guard** (a module-level promise reference) prevents concurrent duplicate API calls for the same insight category.
+  3. When a fresh generation is needed, the client invokes the `yara-insights` Supabase Edge Function via `supabase.functions.invoke()`, passing the user's JWT and a JSON body containing pre-aggregated statistics: `workout_count`, `avg_calories`, `avg_steps`, `avg_sleep`, `weight_delta`, and the analysis `period`.
+  4. The Edge Function interpolates these stats into a structured prompt with explicit format instructions: "Return ONLY a raw JSON array with exactly 4 objects." Each object must carry one tag from a constrained set (Performance, Correlation, Optimization, Prediction, Recovery, Nutrition).
+  5. The prompt is sent to **Groq API** (LLaMA 3.1-8b-instant, 700 max tokens) — a smaller, faster model chosen because insight generation is a simpler task than conversational coaching.
+  6. The raw LLM response is **regex-parsed** (`/\[[\s\S]*\]/`) to extract the JSON array, tolerating any surrounding text, markdown fences, or explanation the model might add.
+  7. The parsed array of 4 insight objects (`{ tag, title, text }`) is returned to the client and cached locally.
+
+- **Data transmission:**
+  - Client → Edge Function: HTTPS POST with Bearer JWT + JSON body (pre-aggregated stats from RPCs already called on the Insights screen).
+  - Edge Function → Groq: HTTPS POST with `GROQ_API_KEY` (server-side secret) + system/user message pair.
+  - Response: JSON array → client-side cache (6-hour TTL).
+
+- **Event handling:**
+  - Cache expiry triggers transparent re-generation on next screen visit.
+  - CORS preflight handled with `OPTIONS` response.
+  - Deduplication guard prevents concurrent calls if the user navigates away and back while a request is in-flight.
+  - Error fallback: if Groq returns non-OK, a user-friendly error is thrown; the client renders a "try again" state.
+
+- **Key design decisions:**
+  - Using the 8b model (not 70b) for insights — lower latency, lower cost, sufficient for structured analytical output.
+  - Client-side pre-aggregation — the Edge Function receives already-computed stats rather than querying the database itself, reducing server-side complexity.
+  - Regex-based JSON extraction as a resilience layer — LLMs frequently wrap JSON in markdown fences or add explanatory text; the regex strips this reliably.
+
+**Visuals:** Flow diagram: Client cache check → (miss) → Edge Function → Groq API → JSON parse → Cache + Render.
+
+### Speech Sample
+
+> "The insight cards represent a different use of LLM capabilities — not conversational, but analytical. The system takes the user's aggregated statistics and asks a smaller, faster model — Llama 3.1 eight-billion — to generate four categorized insight observations. We use the smaller model here because insight generation is a constrained task: the output format is fixed, the input is structured, and creative reasoning is not needed.
+>
+> Two resilience patterns are worth noting. First, a six-hour TTL cache prevents redundant API calls — the user can revisit the insights screen without triggering a new generation. Second, a request deduplication guard prevents concurrent duplicate calls if the user navigates away and back while a request is in-flight. And the regex-based JSON extraction handles a common LLM failure mode: wrapping structured output in markdown fences or adding unsolicited explanation."
+
+---
+
+### SLIDE 10 — Epic 4: Food & Barcode Scanning (1.5 min)
+
+**Content:**
+
+- **Overview:** Identifies food items via two input modalities — barcode scanning and AI-powered photo recognition — and returns detailed nutritional information with a computed health score.
+
+- **Workflow:**
+
+  **A. Barcode scanning path:**
+  1. User points the device camera at a product barcode; `expo-camera`'s `onBarcodeScanned` event fires with the decoded string (UPC/EAN formats).
+  2. The barcode is resolved through a **three-tier fallback chain:**
+     - **Tier 1 — Supabase:** an RPC `search_foods` performs full-text search on the `foods` table.
+     - **Tier 2 — Local JSON bundles:** two offline databases (`commonFoods.json` for common items, `comprehensiveFoods.json` for extended catalog) are searched with substring matching. A `Map` keyed on `name::brand` deduplicates results.
+     - **Tier 3 — OpenFoodFacts API:** external REST call to `world.openfoodfacts.org` with a 5-second abort timeout via `AbortController`.
+  3. The OpenFoodFacts product response is normalized: nutriments extracted (`energy-kcal_100g`, `proteins_100g`, `carbohydrates_100g`, `fat_100g`, `fiber_100g`), serving size parsed, and a **health score** computed using a penalty/bonus formula (penalizes high fat, saturated fat, sugar; rewards high fiber, protein).
+
+  **B. Photo analysis path:**
+  1. User captures a food photo; the image is read as base64 via `expo-file-system`.
+  2. The base64 payload is sent to the **Google Gemini API** with a cascade of model fallbacks: `gemini-2.5-flash` → `gemini-2.0-flash` → `gemini-2.0-flash-001`. Available models are dynamically resolved at runtime via the Gemini models list endpoint.
+  3. The prompt requests structured JSON output: `name`, `calories`, `protein`, `carbs`, `fat`, `fiber`, `servingSize`, `healthScore`, `confidence`, `suggestions`.
+  4. The raw response is parsed with a **lenient JSON extractor** (tries direct parse → regex for fenced code blocks → first-brace/last-brace extraction).
+  5. Results are **sanitized**: macros clamped to non-negative integers, calories cross-checked against macro-derived value (`protein*4 + carbs*4 + fat*9`), confidence clamped to `[0.15, 0.99]`, health score computed if not provided by the model, and dietary suggestions generated from macro ratios.
+  6. A **3-minute in-memory cache** prevents duplicate AI calls for the same image (keyed on `length + first 120 chars` of base64).
+
+- **Data transmission:**
+  - Barcode → Supabase: HTTPS with user JWT + PostgREST query params.
+  - Barcode → OpenFoodFacts: plain HTTPS GET with search params, 5-second `AbortController` timeout.
+  - Photo → Gemini: HTTPS POST with API key + inline base64 image data in the request body.
+  - All responses return parsed JSON objects to the client.
+
+- **Event handling:**
+  - `onBarcodeScanned` camera event triggers the three-tier lookup pipeline.
+  - `AbortController` + `setTimeout` handles network timeouts on external API calls.
+  - Model fallback cascade: if one Gemini model returns an error, the next model in the list is attempted automatically.
+  - Photo cache prevents redundant AI calls when the user views the same photo result multiple times within 3 minutes.
+
+- **Key design decisions:**
+  - Three-tier fallback ensures food lookup works even offline (local JSON) or when external APIs are slow (5-second timeout).
+  - Gemini model cascade ensures availability across model deprecation cycles.
+  - Lenient JSON parsing handles the reality that multimodal LLMs inconsistently format structured output.
+  - Health score is a deterministic formula, not an LLM output — ensuring consistency and auditability.
+
+**Visuals:** Diagram showing the two input paths (barcode and photo) converging on a unified nutrition result, with the three-tier fallback chain for barcode and the Gemini model cascade for photo.
+
+### Speech Sample
+
+> "Food scanning supports two modalities. The barcode path uses a three-tier fallback: first querying our Supabase food database, then searching local JSON bundles for offline resilience, and finally calling the OpenFoodFacts API with a five-second timeout. This ensures the lookup never hangs and works even without network connectivity for common foods.
+>
+> The photo path captures the image, encodes it as base64, and sends it to Google Gemini's multimodal model for nutritional estimation. We implement a model cascade — if the primary model is unavailable, the system automatically tries the next one. The model's JSON output is parsed leniently because multimodal LLMs inconsistently wrap their structured output in markdown fences or add explanation. After parsing, we sanitize the result: clamping values to non-negative ranges, cross-checking calories against the macro-derived total, and computing a health score using a deterministic formula rather than trusting the model's estimate.
+>
+> Portion estimation from a photograph remains an open research problem. Our approach treats the AI estimate as a starting point — the user can adjust before saving."
+
+---
+
+### SLIDE 11 — Epic 5: Posture AI (1 min)
+
+**Content:**
+
+- **Overview:** A camera-assisted posture assessment module that evaluates body alignment across four zones and recommends corrective exercises.
+
+- **Workflow:**
+  1. User navigates to the PostureAI screen and initiates a scan via button press.
+  2. The scan triggers an **animated loop** (`Animated.timing` at 1200ms per cycle) rendering a scan line that translates vertically across a camera viewfinder silhouette.
+  3. After a 2.4-second simulated processing window (`setTimeout`), the scan completes.
+  4. A **posture score** (80–95 range) is generated and displayed with color-coded severity (green ≥ 85, orange ≥ 70, red < 70).
+  5. Four **body zones** (Neck, Shoulders, Spine, Hips) are evaluated with status labels and severity levels (`good`, `medium`, `low`).
+  6. Each zone is expandable — tapping reveals a correction tip specific to the detected issue.
+  7. A set of **corrective exercises** (Chin Tuck, Wall Angel, Cat-Cow Stretch, Hip Flexor Stretch) with sets/reps is recommended based on zone severity.
+  8. A **weekly history chart** displays posture score trends over 7 days.
+
+- **Data transmission:**
+  - Currently **no network transmission** — all data is local and static.
+  - The camera and IMU sensors are imported (`expo-camera`, `expo-sensors`) but the actual inference pipeline is not wired up.
+
+- **Event handling:**
+  - Scan button press triggers the animation loop and the timeout-based completion.
+  - `Animated.timing` drives the scan line translation; `stopAnimation()` halts it on completion.
+  - A cross-fade animation (`fadeAnim`) smoothly transitions from the scanning state to the results view.
+  - Zone card expansion is a `useState` toggle.
+
+- **Current status & future direction:**
+  - The module is currently a **UI scaffold with simulated scoring** — no on-device ML model is integrated.
+  - The planned integration would use **MediaPipe Pose** or **TensorFlow Lite** for real-time body landmark detection, computing joint angles and comparing them against reference form for each exercise.
+  - The architecture is designed to accommodate this: the camera view, zone evaluation model, and exercise recommendation structure are all in place.
+
+- **Academic framing:**
+  - This epic demonstrates the design of an extensible pipeline where the presentation layer and recommendation engine are decoupled from the inference backend. The UI, data model, and correction logic are production-ready; only the perception layer (landmark detection) needs to be swapped in.
+
+**Visuals:** Screen mockup showing the viewfinder, scan animation, zone cards, and exercise recommendations. Annotate which components are live vs. placeholder.
+
+### Speech Sample
+
+> "Posture AI represents a feature where we deliberately built the full user experience pipeline — camera viewfinder, zone evaluation, correction recommendations, weekly history — before integrating the ML inference backend. The scan animation, the four-zone body assessment, and the corrective exercise recommendations all function as designed. What is currently simulated is the perception layer: the actual body landmark detection that would power real scores.
+>
+> The planned integration would use MediaPipe Pose or TensorFlow Lite for on-device landmark detection, computing joint angles and comparing them against reference form data. The important design decision is that the pipeline is decoupled — swapping in a real ML model requires changing only the scoring function, not the UI, the data model, or the recommendation engine. We consider this an honest representation of scope: we built what we could deliver with confidence and clearly scoped what requires further work."
+
+---
+
+### SLIDE 12 — Epic 6: Community Social Feed (1 min)
+
+**Content:**
+
+- **Overview:** A social feed where users share posts with images, interact through likes and comments, and view a chronological timeline of community activity.
+
+- **Workflow:**
+
+  **A. Post creation:**
+  1. User composes a post (text + optional image) on the CommunityCenter screen.
+  2. If an image is selected, it is read as base64 via `expo-file-system`, decoded to a `Uint8Array` using a manual Base64 decoder, and uploaded to the Supabase Storage bucket `post-media` at path `{userId}/post-{timestamp}.{ext}`.
+  3. A row is inserted into the `posts` table with `content`, `media_urls` (array of storage paths), and `user_id`.
+
+  **B. Feed loading:**
+  1. The client queries the `community_feed` **database view** (a pre-joined view of posts + author profiles), ordered by `created_at DESC`, limited to 100 posts.
+  2. If the view query fails (e.g., RLS mismatch during schema migration), a **fallback path** queries `posts` directly, then batch-fetches author profiles from the `profiles` table using an `IN` clause on collected `user_id`s.
+  3. Like counts and comment counts are fetched in a **parallel** `Promise.all` — one query on `post_likes`, one on `post_comments` — both filtered by the batch of post IDs.
+  4. Results are aggregated client-side: like counts via a `Map`, the current user's liked posts via a `Set`, comment counts via a second `Map`.
+  5. Media URLs are resolved to public Supabase Storage URLs with a cache-busting `?t={timestamp}` parameter. Author avatars are resolved via a dedicated avatar helper with per-URL caching.
+
+  **C. Interactions:**
+  1. **Like toggle:** insert into or delete from the `post_likes` junction table (keyed on `post_id` + `user_id`).
+  2. **Comments:** insert into `post_comments` with `post_id`, `user_id`, `content`; displayed as threaded list with author name and timestamp.
+  3. **Edit/Delete:** only the post author can modify their own content — enforced by Supabase **Row-Level Security** policies.
+
+- **Data transmission:**
+  - Image upload: base64 → Uint8Array → Supabase Storage HTTPS upload with content-type header.
+  - CRUD operations: all via the Supabase JS client (`supabase.from(...).select/insert/update/delete`), HTTPS with user JWT for RLS enforcement.
+  - Parallel batch queries (likes + comments) reduce round-trips.
+
+- **Event handling:**
+  - Pull-to-refresh triggers a full feed reload.
+  - Like/comment count updates are computed optimistically on the client after mutation.
+  - Storage URL resolution is async with per-avatar caching (`avatarUrlCache` Map).
+  - Fallback query path activates automatically if the primary database view query fails.
+
+- **Academic framing:**
+  - The community feed follows a standard **CRUD social feed pattern** with two notable architectural decisions: (1) a database view for pre-joined feed data, reducing client-side joins; (2) batch parallel queries for engagement metrics, minimizing round-trips. RLS enforcement at the database layer means authorization logic is not duplicated in client code.
+
+**Visuals:** Data flow diagram: Post creation (image upload → storage → DB insert) and Feed loading (view query → parallel engagement queries → client-side aggregation → render).
+
+### Speech Sample
+
+> "The community feed follows a standard social media architecture with a few deliberate design choices. The feed is backed by a database view that pre-joins posts with author profiles, eliminating client-side joins. Engagement metrics — like counts and comment counts — are fetched in parallel via Promise.all to minimize round-trips.
+>
+> Image uploads go through a manual base64-to-byte-array conversion on the client, then upload to Supabase Storage. We implemented a fallback query path: if the pre-joined view fails during a schema migration, the client transparently falls back to querying the posts table directly and batch-fetching author profiles separately. All mutation access control is enforced by Row-Level Security — the client code contains no authorization logic."
+
+---
+
+### SLIDE 13 — Epic 7: Wear OS Companion App (1.5 min)
+
+**Content:**
+
+- **Overview:** A standalone Wear OS application written in Kotlin that authenticates against the same Supabase backend and presents a wrist-optimized dashboard. The watch connects directly to the API over WiFi or LTE — no phone relay is required.
+
+- **Workflow:**
+
+  **A. Authentication & session management:**
+  1. On launch, a splash screen displays while the app checks for a persisted token in `TokenStore` (backed by Jetpack DataStore).
+  2. If a valid token exists, it is loaded into the `SupabaseClient` singleton's `accessToken` field and the user proceeds to the main dashboard.
+  3. If no token is found, the app attempts automatic sign-in via `SupabaseClient.signIn()`, which posts credentials to `/auth/v1/token?grant_type=password`.
+  4. The `AuthResponse` (access_token + refresh_token + user metadata) is serialized and persisted via DataStore for subsequent launches.
+  5. On HTTP 401 responses, the token is automatically cleared, forcing re-authentication.
+
+  **B. Data fetching (DashboardRepository):**
+  1. All data is fetched directly from the Supabase REST API using **OkHttp** with 30-second timeouts and retry-on-failure.
+  2. Requests are authenticated via `Authorization: Bearer {accessToken}` + `apikey` header.
+  3. Queries use **PostgREST query syntax** appended as URL parameters: `select`, `eq`, `gte`, `order`, `limit`.
+  4. Dashboard data includes:
+     - Daily stats: `steps`, `water_ml`, `sleep_hours`, `sleep_quality`, `calories_burned`
+     - Calorie/macro targets: `daily_calories`, `protein_target`, `carbs_target`, `fat_target`
+     - Today's food log totals: calories computed client-side from `quantity_grams * calories_per_100g / 100`
+     - Muscle fatigue: top 5 muscles by `fatigue_pct`
+     - User profile: XP, level, weight, name
+     - Recent workout sessions: last 5, with timestamps and calorie totals
+  5. Weekly insights fetched via RPC `get_insights_data`: streaks, averages, and a 7-day activity heatmap.
+  6. Weekly activity chart: direct query on `daily_activity` for the last 7 days.
+
+  **C. Water logging:**
+  1. Users log water intake directly from the watch via RPC `log_water_ml`.
+  2. Water target is computed client-side: `weight_kg * 35`, clamped to `[1500, 5000]` ml.
+
+  **D. Health score computation:**
+  1. A composite health score (0–100) is computed locally: workout completed (35 pts), steps ≥ 8000 (25 pts), food logged (20 pts), sleep ≥ 7h (15 pts), water ≥ 2000ml (5 pts).
+
+  **E. Navigation:**
+  1. `SwipeDismissableNavHost` (Wear Compose Navigation) manages four screens: Dashboard, Workout, Nutrition, Insights.
+  2. Swipe-to-dismiss gesture handles back navigation natively on the watch.
+  3. State machine (`AppState.SPLASH → LOGIN → MAIN`) managed via Compose `mutableStateOf`.
+
+- **Data transmission:**
+  - Watch → Supabase: direct HTTPS REST calls via OkHttp (independent WiFi/LTE connection, no phone relay).
+  - Auth: JWT-based, token persisted in DataStore.
+  - All queries use PostgREST URL parameter syntax.
+  - RPC calls use POST with JSON body to `/rest/v1/rpc/{function_name}`.
+  - On 401: access token auto-cleared, triggers re-authentication flow.
+
+- **Event handling:**
+  - Splash → Login → Main state machine driven by coroutine-scoped async checks.
+  - Token expiry detected via HTTP 401 response code.
+  - Coroutine scoping (`rememberCoroutineScope`) manages async data fetching without blocking the UI thread.
+  - Navigation events handled by `SwipeDismissableNavController` with native swipe gesture support.
+  - A **Tile Service** (`DashboardTileService`) provides a glanceable widget on the watch face showing key metrics without opening the full app.
+
+- **Key design decisions:**
+  - Direct Supabase REST access (no intermediary phone app or relay service) — simplifies architecture, allows the watch to function independently.
+  - OkHttp chosen over Ktor or Retrofit for its lightweight footprint suitable for Wear OS resource constraints.
+  - Kotlinx Serialization (not Gson/Moshi) for JSON parsing — native Kotlin support, smaller binary size.
+  - Glass-morphism UI components for visual consistency with the mobile app's design language.
+
+- **Academic framing:**
+  - The Wear OS app demonstrates **cross-platform data consistency** through a shared backend: the same Supabase REST API, the same RPC functions, the same RLS policies serve both the React Native mobile app and the native Kotlin watch app. No data synchronization protocol is needed between devices because both read from and write to the same source of truth.
+
+**Visuals:** Architecture diagram showing the Watch → Supabase direct connection alongside the Mobile → Supabase connection, both hitting the same database. Screen captures of the watch dashboard, nutrition, workout, and insights screens.
+
+### Speech Sample
+
+> "The Wear OS companion app is a standalone Kotlin application — it connects directly to Supabase over WiFi or LTE without routing through the phone. This is a deliberate architectural choice: by having the watch call the same REST API and RPC functions as the mobile app, we get cross-platform data consistency for free. When the user logs water from their watch, the mobile app's dashboard reflects the change on its next refresh — both are reading from the same PostgreSQL database, governed by the same RLS policies.
+>
+> The app uses OkHttp for HTTP communication — chosen over heavier frameworks like Retrofit for its minimal footprint on resource-constrained Wear OS hardware. Authentication tokens are persisted in Jetpack DataStore and automatically cleared on 401 responses, triggering re-authentication. Navigation uses Wear Compose's SwipeDismissableNavHost, which gives us native swipe-to-dismiss gesture support across four screens.
+>
+> A Tile Service provides a glanceable widget on the watch face — users can see their step count, water intake, and health score without opening the full app. The health score itself is computed locally using a weighted formula that rewards workout completion, step counts, food logging, sleep, and hydration."
+
+---
+
+## SLIDE 14 — Event-Driven Architecture & Gamification (1.5 min)
 
 **Content:**
 - **Database trigger design:**
@@ -294,7 +590,7 @@
 
 ---
 
-## SLIDE 11 — AI-Generated Insights & Reporting (1 min)
+## SLIDE 15 — AI-Generated Insights & Reporting (1 min)
 
 **Content:**
 - **Insight generation pipeline:**
@@ -350,14 +646,14 @@
 
 |        Layer         |                             Mechanism                                     |                          Design Rationale                                   |
 |----------------------|---------------------------------------------------------------------------|-----------------------------------------------------------------------------|
-|     Authentication   | Supabase Auth, JWT tokens, 1-hour expiry, refresh token rotation          | Short-lived tokens limit exposure window; rotation prevents replay attacks  |
-|     Authorization    | Role-based (user/admin/super_admin), Next.js middleware guards            | Separation of concerns: roles are data-driven, enforcement is declarative   |
-|     Data Isolation   | Row-Level Security on all 16+ user tables (`auth.uid() = user_id`)        | Database-engine enforcement cannot be bypassed by application bugs          |
+|     Authentication   |       Supabase Auth, JWT tokens, 1-hour expiry, refresh token rotation    | Short-lived tokens limit exposure window; rotation prevents replay attacks  |
+|     Authorization    |       Role-based (user/admin/super_admin), Next.js middleware guards      | Separation of concerns: roles are data-driven, enforcement is declarative   |
+|     Data Isolation   |    Row-Level Security on all 16+ user tables (`auth.uid() = user_id`)     | Database-engine enforcement cannot be bypassed by application bugs          |
 |   API Key Protection | Groq/Gemini keys stored as Edge Function secrets, never in client bundles | Client-side key exposure would allow direct, unmetered API access           |
-| Privilege Escalation | `SECURITY DEFINER` functions for XP/achievements/memory writes            | Controlled: users invoke the function but cannot execute arbitrary writes   |
-|    Input Validation  | Memory facts capped at 240 chars, category enum constraints               | Bounds prompt injection surface area; prevents unbounded prompt growth      |
-|   Error Containment  | Trigger functions catch exceptions; failures do not cascade               | Gamification failures must not corrupt health data integrity                |
-|    Rate Limiting     | Auth: 2 emails/hr, 30 token refreshes/5min                                | Prevents brute-force and token-farming attacks                              |
+| Privilege Escalation |      `SECURITY DEFINER` functions for XP/achievements/memory writes       | Controlled: users invoke the function but cannot execute arbitrary writes   |
+|    Input Validation  |      Memory facts capped at 240 chars, category enum constraints          | Bounds prompt injection surface area; prevents unbounded prompt growth      |
+|   Error Containment  |      Trigger functions catch exceptions; failures do not cascade          | Gamification failures must not corrupt health data integrity                |
+|    Rate Limiting     |             Auth: 2 emails/hr, 30 token refreshes/5min                    | Prevents brute-force and token-farming attacks                              |
 
 ### Speech Sample
 

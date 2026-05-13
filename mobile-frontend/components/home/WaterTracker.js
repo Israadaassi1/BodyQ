@@ -30,8 +30,8 @@ const CUP_RIM_H   = 3;     // rim strip height in px
 const WAVE_H      = 5;     // wave dome height in px
 const STAGGER_MS  = 85;    // ms between staggered fills
 
-// ─── Colours ─────────────────────────────────────────────────────────────────
-const STATIC_C = {
+// ─── Static blue colours (water-specific, not theme-dependent) ───────────────
+const WATER_C = {
   blue:        '#007AFF',
   blueLight:   '#5AC8FA',
   blueMid:     '#2196F3',
@@ -39,15 +39,11 @@ const STATIC_C = {
   bluePale:    '#EBF5FF',
   blueBorder:  '#B3D4FF',
   blueGlow:    '#007AFF',
-  card:        '#161230',
-  border:      '#1E1A35',
-  text:        '#FFFFFF',
-  sub:         '#6B5F8A',
-  success:     '#34C759',
 };
 
 // ─── WaterCup ────────────────────────────────────────────────────────────────
 function WaterCup({ index, filled, animDelay, onPress }) {
+  const { colors: TC } = useTheme();
   const fillAnim  = useSharedValue(filled ? 1 : 0);
   const scaleAnim = useSharedValue(1);
   const glowAnim  = useSharedValue(0);
@@ -119,11 +115,11 @@ function WaterCup({ index, filled, animDelay, onPress }) {
 
         {/* Glow burst ring */}
         <Animated.View
-          style={[cup.glowRing, { backgroundColor: STATIC_C.blueGlow + '22', borderColor: STATIC_C.blueGlow + '60' }, glowStyle]}
+          style={[cup.glowRing, { backgroundColor: WATER_C.blueGlow + '22', borderColor: WATER_C.blueGlow + '60' }, glowStyle]}
         />
 
         {/* Rim strip */}
-        <View style={[cup.rim, filled && { backgroundColor: STATIC_C.blue, borderColor: STATIC_C.blue }]} />
+        <View style={[cup.rim, filled && { backgroundColor: WATER_C.blue, borderColor: WATER_C.blue }]} />
 
         {/* Cup body — overflow clipped */}
         <View style={[cup.body, filled && cup.bodyFilled]}>
@@ -131,7 +127,7 @@ function WaterCup({ index, filled, animDelay, onPress }) {
           {/* Rising water fill */}
           <Animated.View style={[cup.fill, fillStyle]}>
             <LinearGradient
-              colors={[STATIC_C.blueLight, STATIC_C.blue, STATIC_C.blueDark]}
+              colors={[WATER_C.blueLight, WATER_C.blue, WATER_C.blueDark]}
               locations={[0, 0.48, 1]}
               start={{ x: 0.25, y: 0 }}
               end={{ x: 0.25, y: 1 }}
@@ -149,7 +145,7 @@ function WaterCup({ index, filled, animDelay, onPress }) {
         </View>
 
         {/* ml label below cup */}
-        <Text style={[cup.label, filled && { color: STATIC_C.blue, fontWeight: '800' }]}>
+        <Text style={[cup.label, { color: TC.sub }, filled && { color: TC.blue, fontWeight: '800' }]}>
           {CUP_ML}
         </Text>
       </Animated.View>
@@ -237,16 +233,16 @@ export default function WaterTracker({ waterMl = 0, waterGoalMl = 2000, logWater
   const rowCount = Math.ceil(totalCups / COLS);
 
   return (
-    <View style={t.card}>
+    <View style={[t.card, { backgroundColor: C.card, borderColor: C.border, shadowColor: C.shadowCard, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 1, shadowRadius: 20, elevation: 6 }]}>
 
       {/* ── Header ── */}
       <View style={t.header}>
         <View>
-          <Text style={t.sectionLabel}>💧  WATER</Text>
+          <Text style={[t.sectionLabel, { color: C.sub }]}>💧  WATER</Text>
           <Animated.View style={counterStyle}>
             <Text adjustsFontSizeToFit numberOfLines={1} style={t.counterRow}>
-              <Text style={t.counterVal}>{waterMl}</Text>
-              <Text style={t.counterGoal}> / {waterGoalMl} ml</Text>
+              <Text style={[t.counterVal, { color: C.text }]}>{waterMl}</Text>
+              <Text style={[t.counterGoal, { color: C.sub }]}> / {waterGoalMl} ml</Text>
             </Text>
           </Animated.View>
         </View>
@@ -259,7 +255,7 @@ export default function WaterTracker({ waterMl = 0, waterGoalMl = 2000, logWater
       </View>
 
       {/* ── Progress bar ── */}
-      <View style={t.progressBg}>
+      <View style={[t.progressBg, { backgroundColor: C.border }]}>
         <Animated.View
           style={[
             t.progressFill,
@@ -291,7 +287,7 @@ export default function WaterTracker({ waterMl = 0, waterGoalMl = 2000, logWater
       </View>
 
       {/* ── Sub-label ── */}
-      <Text style={t.glassesLabel}>
+      <Text style={[t.glassesLabel, { color: C.sub }]}>
         {filledCount} / {totalCups} glasses · {totalCups * CUP_ML - waterMl > 0
           ? `${Math.max(totalCups * CUP_ML - waterMl, 0)} ml remaining`
           : 'Goal reached!'}
@@ -303,16 +299,16 @@ export default function WaterTracker({ waterMl = 0, waterGoalMl = 2000, logWater
           <Pressable
             key={ml}
             onPress={() => handleQuickAdd(ml)}
-            style={({ pressed }) => [t.quickBtn, pressed && t.quickBtnActive]}
+            style={({ pressed }) => [t.quickBtn, { backgroundColor: C.blue + '18', borderColor: C.blue + '35' }, pressed && { backgroundColor: C.blue + '35' }]}
           >
-            <Text style={t.quickBtnTxt}>+{ml}ml</Text>
+            <Text style={[t.quickBtnTxt, { color: C.blue }]}>+{ml}ml</Text>
           </Pressable>
         ))}
         <Pressable
           onPress={handleUndo}
-          style={({ pressed }) => [t.undoBtn, pressed && t.quickBtnActive, waterMl <= 0 && t.disabledBtn]}
+          style={({ pressed }) => [t.undoBtn, { backgroundColor: C.border, borderColor: C.sub + '40' }, pressed && { backgroundColor: C.blue + '35' }, waterMl <= 0 && t.disabledBtn]}
         >
-          <Text style={[t.undoBtnTxt, waterMl <= 0 && t.disabledTxt]}>↩</Text>
+          <Text style={[t.undoBtnTxt, { color: C.sub }, waterMl <= 0 && { color: C.sub }]}>↩</Text>
         </Pressable>
       </View>
 
@@ -343,14 +339,14 @@ const cup = StyleSheet.create({
     width:           40,
     height:          CUP_RIM_H,
     borderRadius:    3,
-    backgroundColor: STATIC_C.blueBorder,
+    backgroundColor: WATER_C.blueBorder,
     borderWidth:     1,
-    borderColor:     STATIC_C.blueBorder,
+    borderColor:     WATER_C.blueBorder,
     zIndex:          2,
   },
   rimFilled: {
-    backgroundColor: STATIC_C.blue,
-    borderColor:     STATIC_C.blue,
+    backgroundColor: WATER_C.blue,
+    borderColor:     WATER_C.blue,
   },
   body: {
     width:           40,
@@ -360,13 +356,13 @@ const cup = StyleSheet.create({
     borderTopLeftRadius:     2,
     borderTopRightRadius:    2,
     overflow:        'hidden',
-    backgroundColor: STATIC_C.bluePale,
+    backgroundColor: WATER_C.bluePale,
     borderWidth:     1.5,
     borderTopWidth:  0,
-    borderColor:     STATIC_C.blueBorder,
+    borderColor:     WATER_C.blueBorder,
   },
   bodyFilled: {
-    borderColor: STATIC_C.blue,
+    borderColor: WATER_C.blue,
   },
   fill: {
     position: 'absolute',
@@ -389,7 +385,7 @@ const cup = StyleSheet.create({
     right:           4,
     height:          WAVE_H,
     borderRadius:    WAVE_H / 2,
-    backgroundColor: STATIC_C.blueLight + 'CC',
+    backgroundColor: WATER_C.blueLight + 'CC',
   },
   glare: {
     position:        'absolute',
@@ -404,7 +400,6 @@ const cup = StyleSheet.create({
     marginTop: 5,
     fontSize:  10,
     fontWeight:'600',
-    color:     STATIC_C.sub,
     letterSpacing: 0.2,
   },
 });
@@ -412,21 +407,16 @@ const cup = StyleSheet.create({
 // ─── Tracker styles ───────────────────────────────────────────────────────────
 const t = StyleSheet.create({
   card: {
-    backgroundColor: STATIC_C.card,
     borderRadius:    22,
     padding:         18,
     marginBottom:    14,
     borderWidth:     1,
-    borderColor:     STATIC_C.border,
-    // Soft blue glow shadow
-    shadowColor:     STATIC_C.blue,
     shadowOffset:    { width: 0, height: 6 },
     shadowOpacity:   0.15,
     shadowRadius:    18,
     elevation:       8,
   },
 
-  // Header
   header: {
     flexDirection:  'row',
     justifyContent: 'space-between',
@@ -434,76 +424,58 @@ const t = StyleSheet.create({
     marginBottom:   12,
   },
   sectionLabel: {
-    color:         STATIC_C.sub,
     fontSize:      10,
     fontWeight:    '800',
     letterSpacing: 1.3,
     marginBottom:  5,
   },
-  counterRow: {
-    flexDirection: 'row',
-  },
+  counterRow: { flexDirection: 'row' },
   counterVal: {
-    color:      STATIC_C.text,
     fontSize:   28,
     fontWeight: '900',
     letterSpacing: -1,
   },
   counterGoal: {
-    color:      STATIC_C.sub,
     fontSize:   14,
     fontWeight: '500',
     lineHeight: 36,
   },
   pctBadge: {
-    backgroundColor: STATIC_C.blue + '22',
+    backgroundColor: WATER_C.blue + '22',
     borderRadius:    20,
     paddingHorizontal: 12,
     paddingVertical:   6,
     borderWidth:     1,
-    borderColor:     STATIC_C.blue + '55',
+    borderColor:     WATER_C.blue + '55',
     marginTop:       2,
   },
   pctBadgeDone: {
-    backgroundColor: STATIC_C.success + '22',
-    borderColor:     STATIC_C.success + '55',
+    backgroundColor: '#34C759' + '22',
+    borderColor:     '#34C759' + '55',
   },
   pctTxt: {
-    color:      STATIC_C.blue,
+    color:      WATER_C.blue,
     fontSize:   12,
     fontWeight: '800',
   },
-  pctTxtDone: {
-    color: STATIC_C.success,
-  },
+  pctTxtDone: { color: '#34C759' },
 
-  // Progress bar
   progressBg: {
-    height:          5,
-    backgroundColor: STATIC_C.border,
-    borderRadius:    3,
-    overflow:        'hidden',
-    marginBottom:    20,
+    height:       5,
+    borderRadius: 3,
+    overflow:     'hidden',
+    marginBottom: 20,
   },
   progressFill: {
     height:          5,
-    backgroundColor: STATIC_C.blue,
+    backgroundColor: WATER_C.blue,
     borderRadius:    3,
   },
 
-  // Cup grid
-  grid: {
-    gap: 2,
-    marginBottom: 4,
-  },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
+  grid:      { gap: 2, marginBottom: 4 },
+  row:       { flexDirection: 'row', justifyContent: 'space-between' },
 
-  // Glasses sub-label
   glassesLabel: {
-    color:         STATIC_C.sub,
     fontSize:      11,
     fontWeight:    '500',
     textAlign:     'center',
@@ -511,42 +483,22 @@ const t = StyleSheet.create({
     marginTop:     2,
   },
 
-  // Quick-add row
-  quickRow: {
-    flexDirection: 'row',
-    gap:           8,
-  },
+  quickRow: { flexDirection: 'row', gap: 8 },
   quickBtn: {
     flex:            1,
-    backgroundColor: STATIC_C.blue + '18',
     borderRadius:    12,
     paddingVertical: 11,
     alignItems:      'center',
     borderWidth:     1,
-    borderColor:     STATIC_C.blue + '35',
   },
-  quickBtnActive: {
-    backgroundColor: STATIC_C.blue + '35',
-  },
-  quickBtnTxt: {
-    color:      STATIC_C.blue,
-    fontSize:   13,
-    fontWeight: '700',
-  },
+  quickBtnTxt: { fontSize: 13, fontWeight: '700' },
   undoBtn: {
-    backgroundColor: STATIC_C.border,
-    borderRadius:    12,
-    paddingVertical: 11,
+    borderRadius:      12,
+    paddingVertical:   11,
     paddingHorizontal: 14,
-    alignItems:      'center',
-    borderWidth:     1,
-    borderColor:     STATIC_C.sub + '40',
+    alignItems:        'center',
+    borderWidth:       1,
   },
-  undoBtnTxt: {
-    color:      STATIC_C.sub,
-    fontSize:   16,
-    fontWeight: '700',
-  },
+  undoBtnTxt: { fontSize: 16, fontWeight: '700' },
   disabledBtn: { opacity: 0.35 },
-  disabledTxt: { color: STATIC_C.sub },
 });

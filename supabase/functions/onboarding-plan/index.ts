@@ -99,7 +99,10 @@ Use this exact structure:
     })
 
     const data = await groqRes.json()
-    if (!groqRes.ok) throw new Error(JSON.stringify(data?.error))
+    if (!groqRes.ok) {
+      console.error('[onboarding-plan] Groq error:', data?.error)
+      throw new Error('Plan generation service temporarily unavailable')
+    }
 
     const text = data.choices?.[0]?.message?.content ?? ''
 

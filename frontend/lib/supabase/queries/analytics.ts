@@ -58,18 +58,18 @@ export async function getKPISummary(): Promise<KPISummary> {
     { count: activeLast30 },
     { count: activeLast60to30 },
   ] = await Promise.all([
-    supabase.from('profiles').select('*', { count: 'exact', head: true }),
-    supabase.from('profiles').select('*', { count: 'exact', head: true })
+    supabase.from('profiles').select('id', { count: 'exact', head: true }),
+    supabase.from('profiles').select('id', { count: 'exact', head: true })
       .gte('last_active', today),
-    supabase.from('profiles').select('*', { count: 'exact', head: true })
+    supabase.from('profiles').select('id', { count: 'exact', head: true })
       .gte('last_active', yesterday).lt('last_active', today),
-    supabase.from('profiles').select('*', { count: 'exact', head: true })
+    supabase.from('profiles').select('id', { count: 'exact', head: true })
       .gte('created_at', weekAgo),
-    supabase.from('profiles').select('*', { count: 'exact', head: true })
+    supabase.from('profiles').select('id', { count: 'exact', head: true })
       .gte('created_at', twoWeeksAgo).lt('created_at', weekAgo),
-    supabase.from('profiles').select('*', { count: 'exact', head: true })
+    supabase.from('profiles').select('id', { count: 'exact', head: true })
       .gte('last_active', monthAgo),
-    supabase.from('profiles').select('*', { count: 'exact', head: true })
+    supabase.from('profiles').select('id', { count: 'exact', head: true })
       .gte('last_active', twoMonthsAgo).lt('last_active', monthAgo),
   ]);
 
@@ -87,9 +87,9 @@ export async function getKPISummary(): Promise<KPISummary> {
   const prevMrr = (prevSubs ?? []).reduce((sum, s) => sum + (s.amount ?? 0), 0);
 
   const [{ count: aiSessionsToday }, { count: aiSessionsYesterday }] = await Promise.all([
-    supabase.from('ai_sessions').select('*', { count: 'exact', head: true })
+    supabase.from('ai_sessions').select('id', { count: 'exact', head: true })
       .gte('created_at', today),
-    supabase.from('ai_sessions').select('*', { count: 'exact', head: true })
+    supabase.from('ai_sessions').select('id', { count: 'exact', head: true })
       .gte('created_at', yesterday).lt('created_at', today),
   ]);
 
@@ -214,7 +214,7 @@ export async function getSparklineData(metric: string, days = 7): Promise<SparkP
 
     const { count: total } = await supabase
       .from('profiles')
-      .select('*', { count: 'exact', head: true });
+      .select('id', { count: 'exact', head: true });
 
     const points: SparkPoint[] = [];
     for (let i = 0; i < days; i++) {
@@ -286,9 +286,9 @@ export async function getEngagementMetrics(): Promise<EngagementMetrics> {
     { data: workoutBrowser },
     { count: totalActive },
   ] = await Promise.all([
-    supabase.from('profiles').select('*', { count: 'exact', head: true })
+    supabase.from('profiles').select('id', { count: 'exact', head: true })
       .gte('last_active', today),
-    supabase.from('profiles').select('*', { count: 'exact', head: true })
+    supabase.from('profiles').select('id', { count: 'exact', head: true })
       .gte('last_active', thirtyDaysAgo),
     supabase.from('workout_sessions').select('user_id, started_at, ended_at')
       .gte('started_at', thirtyDaysAgo)
@@ -300,7 +300,7 @@ export async function getEngagementMetrics(): Promise<EngagementMetrics> {
       .gte('consumed_at', thirtyDaysAgo),
     supabase.from('workout_sessions').select('id')
       .gte('started_at', thirtyDaysAgo),
-    supabase.from('profiles').select('*', { count: 'exact', head: true })
+    supabase.from('profiles').select('id', { count: 'exact', head: true })
       .gte('last_active', thirtyDaysAgo),
   ]);
 

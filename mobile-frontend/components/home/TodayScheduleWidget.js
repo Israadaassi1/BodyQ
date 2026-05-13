@@ -44,6 +44,7 @@ const fmtWater = (value) => {
 
 export default function TodayScheduleWidget({ navigation }) {
   const { isDark, colors: TC } = useTheme();
+  const styles = getStyles(TC);
   const [schedule, setSchedule] = useState(scheduleStore.get());
   const { steps, waterMl, sleepHours, goals } = useToday();
 
@@ -70,7 +71,7 @@ export default function TodayScheduleWidget({ navigation }) {
   const waterPct = waterTarget > 0 ? clamp(waterMl / waterTarget, 0, 1) : 0;
 
   return (
-    <Animated.View entering={FadeInDown.delay(720).springify().damping(15)} style={[styles.card, { backgroundColor: TC.card, borderColor: TC.border }]}>
+    <Animated.View entering={FadeInDown.delay(720).springify().damping(15)} style={styles.card}>
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
@@ -183,48 +184,47 @@ export default function TodayScheduleWidget({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: '#161230',
-    borderRadius: 24,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: '#1E1A35',
-    marginBottom: 12,
-    gap: 14,
-  },
-  header:      { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-  headerLeft:  { gap: 4 },
-  label:       { color: '#6B5F8A', fontSize: 10, fontWeight: '900', letterSpacing: 1 },
-  dayRow:      { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  typeDot:     { width: 8, height: 8, borderRadius: 4 },
-  dayType:     { color: '#FFF', fontSize: 18, fontWeight: '900' },
-  dayName:     { color: '#6B5F8A', fontSize: 13, fontWeight: '600' },
-  viewBtn:     { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6 },
-  viewBtnTxt:  { fontSize: 12, fontWeight: '700' },
+function getStyles(TC) {
+  return StyleSheet.create({
+    card: {
+      backgroundColor: TC.card, borderRadius: 24, padding: 18,
+      borderWidth: 1, borderColor: TC.border, marginBottom: 12, gap: 14,
+      shadowColor: TC.shadowCard, shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 1, shadowRadius: 20, elevation: 6,
+    },
+    header:      { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+    headerLeft:  { gap: 4 },
+    label:       { color: TC.sub, fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+    dayRow:      { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    typeDot:     { width: 8, height: 8, borderRadius: 4 },
+    dayType:     { color: TC.text, fontSize: 18, fontWeight: '900' },
+    dayName:     { color: TC.sub, fontSize: 13, fontWeight: '600' },
+    viewBtn:     { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6 },
+    viewBtnTxt:  { fontSize: 12, fontWeight: '700' },
 
-  statsRow:    { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  statChip:    { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#0F0B1E', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, borderWidth: 1, borderColor: '#1E1A35' },
-  statEmoji:   { fontSize: 12 },
-  statTxt:     { color: '#8B82AD', fontSize: 11, fontWeight: '600' },
-  progressWrap: { gap: 10, padding: 12, backgroundColor: '#0F0B1E', borderRadius: 14, borderWidth: 1, borderColor: '#1E1A35' },
-  progressLabel: { color: '#6B5F8A', fontSize: 10, fontWeight: '900', letterSpacing: 1 },
-  progressItem: { gap: 6 },
-  progressHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  progressTitle: { color: '#F4F0FF', fontSize: 12, fontWeight: '700' },
-  progressValue: { color: '#8B82AD', fontSize: 11, fontWeight: '600' },
-  progressTrack: { height: 6, backgroundColor: '#1E1A35', borderRadius: 999, overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 999 },
+    statsRow:    { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    statChip:    { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: TC.chipBg, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, borderWidth: 1, borderColor: TC.border },
+    statEmoji:   { fontSize: 12 },
+    statTxt:     { color: TC.subMid, fontSize: 11, fontWeight: '600' },
+    progressWrap: { gap: 10, padding: 12, backgroundColor: TC.chipBg, borderRadius: 14, borderWidth: 1, borderColor: TC.border },
+    progressLabel: { color: TC.sub, fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+    progressItem: { gap: 6 },
+    progressHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    progressTitle: { color: TC.textSoft, fontSize: 12, fontWeight: '700' },
+    progressValue: { color: TC.subMid, fontSize: 11, fontWeight: '600' },
+    progressTrack: { height: 6, backgroundColor: TC.border, borderRadius: 999, overflow: 'hidden' },
+    progressFill: { height: '100%', borderRadius: 999 },
 
-  exercisePreview: { gap: 8 },
-  exRow:       { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  exDot:       { width: 5, height: 5, borderRadius: 3 },
-  exName:      { color: '#C8BFEE', fontSize: 13, flex: 1 },
-  exMeta:      { color: '#4A4268', fontSize: 11 },
-  moreTxt:     { color: '#4A4268', fontSize: 11, marginTop: 2 },
+    exercisePreview: { gap: 8 },
+    exRow:       { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    exDot:       { width: 5, height: 5, borderRadius: 3 },
+    exName:      { color: TC.textSecondary, fontSize: 13, flex: 1 },
+    exMeta:      { color: TC.subDark, fontSize: 11 },
+    moreTxt:     { color: TC.subDark, fontSize: 11, marginTop: 2 },
 
-  restNote:    { color: '#8B82AD', fontSize: 13, lineHeight: 19 },
+    restNote:    { color: TC.subMid, fontSize: 13, lineHeight: 19 },
 
-  aiBadge:     { alignSelf: 'flex-start', backgroundColor: '#7B61FF18', borderRadius: 8, borderWidth: 1, borderColor: '#7B61FF33', paddingHorizontal: 8, paddingVertical: 3 },
-  aiBadgeTxt:  { color: '#7B61FF', fontSize: 10, fontWeight: '700' },
-});
+    aiBadge:     { alignSelf: 'flex-start', backgroundColor: TC.purple + '18', borderRadius: 8, borderWidth: 1, borderColor: TC.purple + '33', paddingHorizontal: 8, paddingVertical: 3 },
+    aiBadgeTxt:  { color: TC.purple, fontSize: 10, fontWeight: '700' },
+  });
+}
