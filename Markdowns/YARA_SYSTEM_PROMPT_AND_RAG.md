@@ -311,13 +311,13 @@ The RAG system uses a **keyword-based query classification** approach to selecti
 
 `classifyQuery()` (`index.ts`, line 296) uses regex patterns to determine which data domains to fetch:
 
-| Flag | Regex Pattern | Triggers RPC |
-|---|---|---|
-| `activity` | `step\|walk\|sleep\|rest\|water\|hydrat\|activ\|cardio\|move\|calori` | `get_user_full_activity_summary` |
+| Flag        | Regex Pattern                                                                  | Triggers RPC                     |
+|-------------|--------------------------------------------------------------------------------|----------------------------------|
+| `activity`  | `step\|walk\|sleep\|rest\|water\|hydrat\|activ\|cardio\|move\|calori`          | `get_user_full_activity_summary` |
 | `nutrition` | `eat\|food\|protein\|calori\|nutrition\|meal\|diet\|macro\|carb\|fat\|vitamin` | `get_user_nutrition_summary` |
-| `workout` | `workout\|exercise\|train\|gym\|lift\|run\|set\|rep\|weight\|muscle\|strength\|push\|pull\|squat\|bench` | `get_user_workout_summary` |
-| `body` | `weight\|bmi\|body\|fat\|lean\|mass\|progress\|gain\|lose\|physique` | `get_user_body_metrics_history` |
-| `history` | `last time\|previously\|before\|history\|remember\|told\|said\|advice` | `get_user_ai_history` |
+| `workout`   | `workout\|exercise\|train\|gym\|lift\|run\|set\|rep\|weight\|muscle\|strength\|push\|pull\|squat\|bench` | `get_user_workout_summary` |
+| `body`      | `weight\|bmi\|body\|fat\|lean\|mass\|progress\|gain\|lose\|physique`           | `get_user_body_metrics_history` |
+| `history`   | `last time\|previously\|before\|history\|remember\|told\|said\|advice`         | `get_user_ai_history` |
 
 **Always fetched** (regardless of classification): user profile, cross-session memories, pending yara_events.
 

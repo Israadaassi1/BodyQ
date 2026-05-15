@@ -15,8 +15,32 @@
       "layer": {
         "app/dashboard/content/workouts/page": "action-browser"
       }
+    },
+    "39be575ea76015b49dc4e85ce18e0553951337ff": {
+      "workers": {
+        "app/dashboard/settings/page": "(action-browser)/./node_modules/next/dist/build/webpack/loaders/next-flight-action-entry-loader.js?actions=%5B%5B%22C%3A%5C%5CStudy%5C%5CJunior%5C%5CSpring3%5C%5CJunior%20ISS%20Project%5C%5Cmaether's%20repo%5C%5CBodyQ%5C%5Cfrontend%5C%5Capp%5C%5Cdashboard%5C%5Cactions%5C%5Csettings.ts%22%2C%5B%22getAdminTeam%22%2C%22removeAdmin%22%2C%22inviteAdmin%22%5D%5D%5D&__client_imported__=true!"
+      },
+      "layer": {
+        "app/dashboard/settings/page": "action-browser"
+      }
+    },
+    "7af2dc0009bd02eb4536894f588080e43cef3c96": {
+      "workers": {
+        "app/dashboard/settings/page": "(action-browser)/./node_modules/next/dist/build/webpack/loaders/next-flight-action-entry-loader.js?actions=%5B%5B%22C%3A%5C%5CStudy%5C%5CJunior%5C%5CSpring3%5C%5CJunior%20ISS%20Project%5C%5Cmaether's%20repo%5C%5CBodyQ%5C%5Cfrontend%5C%5Capp%5C%5Cdashboard%5C%5Cactions%5C%5Csettings.ts%22%2C%5B%22getAdminTeam%22%2C%22removeAdmin%22%2C%22inviteAdmin%22%5D%5D%5D&__client_imported__=true!"
+      },
+      "layer": {
+        "app/dashboard/settings/page": "action-browser"
+      }
+    },
+    "91b252b139ef03e166209ad1531c75781f5bbde6": {
+      "workers": {
+        "app/dashboard/settings/page": "(action-browser)/./node_modules/next/dist/build/webpack/loaders/next-flight-action-entry-loader.js?actions=%5B%5B%22C%3A%5C%5CStudy%5C%5CJunior%5C%5CSpring3%5C%5CJunior%20ISS%20Project%5C%5Cmaether's%20repo%5C%5CBodyQ%5C%5Cfrontend%5C%5Capp%5C%5Cdashboard%5C%5Cactions%5C%5Csettings.ts%22%2C%5B%22getAdminTeam%22%2C%22removeAdmin%22%2C%22inviteAdmin%22%5D%5D%5D&__client_imported__=true!"
+      },
+      "layer": {
+        "app/dashboard/settings/page": "action-browser"
+      }
     }
   },
   "edge": {},
-  "encryptionKey": "SZMptQQ8IgWEmiOamlkiw6/mgF51MrhyjewStPvcVJI="
+  "encryptionKey": "zntl2PJ7FVzJtERbPd0O1bxzWXhq0FT65ATGQzuWI/A="
 }

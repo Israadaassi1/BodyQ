@@ -142,28 +142,28 @@ Supabase Auth handles all authentication. No custom auth server exists.
 
 ### Core User Tables
 
-| Table | Purpose | Key Columns |
-|---|---|---|
-| `profiles` | User profile, preferences, level/XP | `id` (= auth.users.id), `full_name`, `goal`, `activity_level`, `height_cm`, `weight_kg`, `gender`, `assistant_tone`, `experience`, `equipment`, `diet_pref`, `sleep_quality`, `stress_level`, `xp_current`, `xp_total`, `level`, `login_streak`, `longest_streak`, `last_login_date`, `role` |
-| `daily_activity` | One row per user per day | `user_id`, `date`, `steps`, `water_ml`, `sleep_hours`, `sleep_quality`, `calories_burned`, `last_step_sync` |
-| `calorie_targets` | Per-user calorie and macro targets | `user_id`, `calorie_target` / `daily_calories`, `protein_target`, `carbs_target`, `fat_target` |
+| Table              | Purpose                             | Key Columns |
+|--------------------|-------------------------------------|---------------------------------------------------------------------------|
+| `profiles`         | User profile, preferences, level/XP | `id` (= auth.users.id), `full_name`, `goal`, `activity_level`, `height_cm`, `weight_kg`, `gender`, `assistant_tone`, `experience`, `equipment`, `diet_pref`, `sleep_quality`, `stress_level`, `xp_current`, `xp_total`, `level`, `login_streak`, `longest_streak`, `last_login_date`, `role` |
+| `daily_activity`   | One row per user per day            | `user_id`, `date`, `steps`, `water_ml`, `sleep_hours`, `sleep_quality`, `calories_burned`, `last_step_sync` |
+| `calorie_targets`  | Per-user calorie and macro targets  | `user_id`, `calorie_target` / `daily_calories`, `protein_target`, `carbs_target`, `fat_target` |
 
 ### Nutrition Tables
 
-| Table | Purpose | Key Columns |
-|---|---|---|
-| `foods` | Global food nutritional database | `id`, `name`, `calories_per_100g`, `protein_per_100g`, `carbs_per_100g`, `fat_per_100g`, `source` |
-| `food_logs` | Per-user meal log entries | `user_id`, `food_id` (FK → foods), `consumed_at`, `meal_type` (breakfast/lunch/dinner/snack), `quantity_grams` |
+| Table        | Purpose                          | Key Columns |
+|--------------|----------------------------------|----------------------------------------------------------------------------|
+| `foods`      | Global food nutritional database | `id`, `name`, `calories_per_100g`, `protein_per_100g`, `carbs_per_100g`, `fat_per_100g`, `source` |
+| `food_logs`  | Per-user meal log entries        | `user_id`, `food_id` (FK → foods), `consumed_at`, `meal_type` (breakfast/lunch/dinner/snack), `quantity_grams` |
 
 ### Workout Tables
 
-| Table | Purpose | Key Columns |
-|---|---|---|
-| `workout_sessions` | Completed workout records | `user_id`, `started_at`, `ended_at`, `calories_burned`, `notes` |
-| `workout_exercises` | Exercises within a session | `workout_session_id`, exercise details |
-| `workout_plans` | Admin-curated or AI-generated plans | `exercises` (JSON), metadata |
-| `training_plans` | One AI-generated plan per user | `user_id` (unique), `plan_json` (JSONB) |
-| `muscle_fatigue` | Per-muscle recovery tracking | `user_id`, `muscle_name`, `fatigue_pct` |
+| Table               | Purpose                             | Key Columns |
+|---------------------|-------------------------------------|-------------------------------------------------------------|
+| `workout_sessions`  | Completed workout records           | `user_id`, `started_at`, `ended_at`, `calories_burned`, `notes` |
+| `workout_exercises` | Exercises within a session          | `workout_session_id`, exercise details |
+| `workout_plans`     | Admin-curated or AI-generated plans | `exercises` (JSON), metadata |
+| `training_plans`    | One AI-generated plan per user      | `user_id` (unique), `plan_json` (JSONB) |
+| `muscle_fatigue`    | Per-muscle recovery tracking        | `user_id`, `muscle_name`, `fatigue_pct` |
 
 ### Body & Health Tables
 
@@ -173,8 +173,8 @@ Supabase Auth handles all authentication. No custom auth server exists.
 
 ### AI & Coaching Tables
 
-| Table | Purpose | Key Columns |
-|---|---|---|
+| Table         | Purpose                      | Key Columns |
+|---------------|------------------------------|-------------------------------------------------------------------------|
 | `ai_insights` | Cached AI coaching responses | `user_id`, `insight_type`, `message`, `source` (yara/rag), `is_read`, `period` |
 | `user_insights` | Yara sidebar insight cards | `user_id`, `insight_type`, `message`, `icon`, `color` |
 | `user_memory` | Cross-session memory facts | `user_id`, `category`, `fact`, `fact_normalized` (generated), `last_used_at` |
@@ -183,15 +183,15 @@ Supabase Auth handles all authentication. No custom auth server exists.
 
 ### Gamification Tables
 
-| Table | Purpose | Key Columns |
-|---|---|---|
+|    Table       |         Purpose              | Key Columns                                                                                            |
+|----------------|------------------------------|------------------------------------------------------------------------------------------------------ -|
 | `achievements` | Earned achievements per user | `user_id`, `achievement_id` (unique per user), `name`, `description`, `icon`, `xp_reward`, `earned_at` |
-| `xp_log` | XP transaction history | `user_id`, `source`, `amount`, `description` |
+| `xp_log`       | XP transaction history       | `user_id`, `source`, `amount`, `description`                                                           |
 
 ### Admin & Support Tables
 
-| Table | Purpose | Key Columns |
-|---|---|---|
+|    Table  |        Purpose         |             Key Columns                                                             |
+|-----------|------------------------|-------------------------------------------------------------------------------------|
 | `reports` | In-app problem reports | `user_id`, `issue_type`, `subject`, `details`, `status` (open/in_progress/resolved) |
 
 ---

@@ -1,8 +1,9 @@
 {
-  "/dashboard/content/nutrition/page": "app/dashboard/content/nutrition/page.js",
-  "/dashboard/content/prompts/page": "app/dashboard/content/prompts/page.js",
-  "/dashboard/ai/page": "app/dashboard/ai/page.js",
-  "/dashboard/notifications/page": "app/dashboard/notifications/page.js",
-  "/dashboard/versions/page": "app/dashboard/versions/page.js",
-  "/dashboard/page": "app/dashboard/page.js"
+  "/signup/page": "app/signup/page.js",
+  "/onboarding/page": "app/onboarding/page.js",
+  "/app/page": "app/app/page.js",
+  "/app/nutrition/page": "app/app/nutrition/page.js",
+  "/app/activity/page": "app/app/activity/page.js",
+  "/app/insights/page": "app/app/insights/page.js",
+  "/app/profile/page": "app/app/profile/page.js"
 }
