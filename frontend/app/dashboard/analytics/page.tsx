@@ -79,7 +79,7 @@ export default async function AnalyticsPage() {
       </div>
       <AreaChartCard
         title="User Growth (30 days)"
-        data={growth as Record<string, unknown>[]}
+        data={growth as unknown as Record<string, unknown>[]}
         dataKeys={[
           { key: 'newUsers', color: 'var(--chart-purple)', label: 'New Users' },
           { key: 'churned', color: 'var(--chart-teal)', label: 'Churned' },
@@ -87,7 +87,7 @@ export default async function AnalyticsPage() {
       />
       <BarChartCard
         title="Daily New Signups"
-        data={(growth.slice(-14)) as Record<string, unknown>[]}
+        data={growth.slice(-14) as unknown as Record<string, unknown>[]}
         series={[{ key: 'newUsers', label: 'New Signups', color: 'var(--chart-purple)' }]}
       />
     </div>

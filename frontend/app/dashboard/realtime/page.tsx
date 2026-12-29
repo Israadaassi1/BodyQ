@@ -89,7 +89,7 @@ export default function RealtimePage() {
       const initial: LiveEvent[] = [];
 
       (recentWorkouts ?? []).forEach((w) => {
-        const name = (w.profiles as { full_name: string } | null)?.full_name ?? 'Unknown';
+        const name = (w.profiles as unknown as { full_name: string } | null)?.full_name ?? 'Unknown';
         initial.push({
           id: `ws-${w.id}`,
           type: w.ended_at ? 'session_end' : 'workout_start',
@@ -100,7 +100,7 @@ export default function RealtimePage() {
       });
 
       (recentAI ?? []).forEach((s) => {
-        const name = (s.profiles as { full_name: string } | null)?.full_name ?? 'Unknown';
+        const name = (s.profiles as unknown as { full_name: string } | null)?.full_name ?? 'Unknown';
         initial.push({
           id: `ai-${s.id}`,
           type: 'ai_request',

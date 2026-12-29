@@ -105,6 +105,7 @@ function ModeToggle({ mode, onChange }) {
 }
 
 function ActionCard({ icon, title, subtitle, active, onPress }) {
+  const { colors: TC } = useTheme();
   return (
     <TouchableOpacity style={[s.actionCard, active && s.actionCardActive]} onPress={onPress} activeOpacity={0.88}>
       <View style={[s.actionIcon, active && s.actionIconActive]}>

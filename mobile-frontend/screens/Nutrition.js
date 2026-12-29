@@ -32,6 +32,8 @@ import { useTheme } from '../context/ThemeContext';
 // Colors now come from useTheme() — see `C` in the component.
 
 function MacroPill({ label, value, color }) {
+  const { colors: C } = useTheme();
+  const s = getStyles(C);
   return (
     <View style={[s.macroPill, { borderColor: `${color}35`, backgroundColor: `${color}12` }]}>
       <Text style={[s.macroPillValue, { color }]}>{value}</Text>

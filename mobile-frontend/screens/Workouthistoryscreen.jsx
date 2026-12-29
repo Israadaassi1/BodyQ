@@ -13,7 +13,7 @@ function formatDate(d){if(!d)return'';const dt=new Date(d);return dt.toLocaleDat
 function formatDuration(s){if(!s.started_at||!s.ended_at)return null;const sec=Math.round((new Date(s.ended_at)-new Date(s.started_at))/1000);if(sec<=0)return null;const m=Math.floor(sec/60),sc=sec%60;return m>0?`${m}m ${sc}s`:`${sc}s`;}
 function groupByMonth(sessions){const g={};sessions.forEach(s=>{const d=new Date(s.started_at||s.created_at);const k=d.toLocaleDateString('en-GB',{month:'long',year:'numeric'});if(!g[k])g[k]=[];g[k].push(s);});return g;}
 function avgPostureScore(s){const exs=s.workout_exercises||[];const scores=exs.map(e=>e.posture_score).filter(Boolean);if(!scores.length)return null;return Math.round(scores.reduce((a,b)=>a+b,0)/scores.length);}
-function scoreColor(sc){if(!sc)return STATIC_C.sub;if(sc>=80)return STATIC_C.lime;if(sc>=55)return STATIC_C.orange;returnC.error;}
+function scoreColor(sc){if(!sc)return STATIC_C.sub;if(sc>=80)return STATIC_C.lime;if(sc>=55)return STATIC_C.orange;return'#FF3B30';}
 function totalReps(s){return(s.workout_exercises||[]).reduce((acc,e)=>acc+(e.reps||0),0);}
 function sessionTitle(s){const names=(s.workout_exercises||[]).map(e=>e.exercises?.name).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i);if(names.length>0)return names.slice(0,2).join(' · ')+(names.length>2?` +${names.length-2}`:'');if(s.notes)return s.notes.split('—')[0].trim();return'Workout Session';}
 

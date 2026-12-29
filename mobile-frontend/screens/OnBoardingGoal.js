@@ -68,7 +68,7 @@ function SpeechBubble({ question, subtitle, T }) {
 
 // ── Main screen ───────────────────────────────────────────────────────────────
 export default function OnBoardingGoal({ onComplete }) {
-  const { isDark } = useTheme();
+  const { isDark, toggleTheme } = useTheme();
   const T = THEMES[isDark ? "dark" : "light"];
 
   const ob = useOnboarding();
@@ -95,7 +95,7 @@ export default function OnBoardingGoal({ onComplete }) {
         )}
         <TouchableOpacity
           style={[s.themeBtn, { backgroundColor: T.card, borderColor: T.border }]}
-          onPress={() => setIsDark((d) => !d)}
+          onPress={toggleTheme}
         >
           <Text style={{ fontSize: 14 }}>{isDark ? "☀️" : "🌙"}</Text>
         </TouchableOpacity>
