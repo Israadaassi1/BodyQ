@@ -1,0 +1,54 @@
+[
+  {
+    "id": "s01-hook",
+    "text": "Your health doesn't live on one screen. So your coach shouldn't either. This is BodyQ: one AI-powered ecosystem, across your laptop, your phone, and your wrist. And this is Alexi, your guide through it all."
+  },
+  {
+    "id": "s02-web",
+    "text": "It starts on the web. The BodyQ site introduces the platform: posture analysis, smart nutrition, and workout plans that adapt to you. One click, and you're in."
+  },
+  {
+    "id": "s03-admin",
+    "text": "Behind it sits the admin dashboard. Users, activity, and revenue, all at a glance. Growth charts show how the platform is doing over time. User management keeps every account in order. The AI engine page tracks how the models perform. And prompt controls shape how the AI coaches."
+  },
+  {
+    "id": "s04-home",
+    "text": "Now, into your pocket. The mobile app learns your goals when you sign up, then gathers your whole day on one screen: calories, macros, steps, sleep, and water."
+  },
+  {
+    "id": "s05-food",
+    "text": "Logging a meal is as easy as scanning a barcode, or taking a photo. The app estimates what's on your plate, and your daily targets update."
+  },
+  {
+    "id": "s06-train",
+    "text": "When it's time to train, BodyQ builds a plan around your goals and your equipment."
+  },
+  {
+    "id": "s07-posture",
+    "text": "Then the camera becomes your coach. It tracks thirty-three points on your body, and checks your form as you move. When something's off, you see it in red, with a cue to fix it. Correct it, and you're back in the green."
+  },
+  {
+    "id": "s08-insights",
+    "text": "Afterwards, a recovery map shows which muscles need rest. Insights connect your sleep, food, and training. Points and levels keep you going, and your streak unlocks reports you can export."
+  },
+  {
+    "id": "s09-alexi",
+    "text": "And whenever you need help, just ask Alexi: in the chat, or out loud, mid-workout. Alexi remembers what matters to you, answers from your own data, and can even log your water or sleep for you."
+  },
+  {
+    "id": "s10-watch",
+    "text": "Then, there's your wrist. The watch app keeps your calories, steps, and sleep a glance away. Muscle status shows what still needs rest. Open your latest workouts. Check your macros for the day. And follow your streak, with a health score that sums it all up."
+  },
+  {
+    "id": "s11-sync",
+    "text": "Tap once to log water here, and it counts on your phone, too. Same data. Same progress. Everywhere."
+  },
+  {
+    "id": "s12-impact",
+    "text": "And that's the real change. A beginner can train with guidance from day one. A busy parent can see the whole picture at a glance. No more guessing whether your form is right. No more scattered apps, or starting over every Monday. Just small, better choices, made easier, every day."
+  },
+  {
+    "id": "s13-end",
+    "text": "BodyQ. Train smarter. Move better. Live longer."
+  }
+]

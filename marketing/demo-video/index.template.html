@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>BodyQ demo film</title>
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Syne"; src: url("assets/fonts/Syne.woff2") format("woff2"); font-weight: 400 800; }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/Inter.woff2") format("woff2"); font-weight: 100 900; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0f0b1e; }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+      #stage { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+      .title { position: absolute; z-index: 3; color: #fff; font-family: "Syne"; }
+      .title p { font: 700 28px/1.2 "Inter"; letter-spacing: 0.16em; color: #c8f135; margin-bottom: 16px; }
+      .title h2 { font-weight: 800; font-size: 62px; line-height: 1.06; letter-spacing: -0.02em; text-shadow: 0 6px 40px rgba(15, 11, 30, 0.75); }
+      .title em { font-style: normal; color: #c8f135; }
+      .title u { text-decoration: none; color: #ff5c78; }
+      .ln { display: block; overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+      .ln > span { display: inline-block; white-space: nowrap; }
+      .left, .tl { left: 96px; top: 150px; }
+      .right { left: 1010px; top: 170px; }
+      .right h2, .rtop h2 { font-size: 56px; }
+      .rtop { left: 1010px; top: 100px; }
+      .hook { left: 110px; top: 360px; }
+      .hook h2 { font-size: 70px; }
+      .top, .end { left: 0; width: 1920px; top: 58px; text-align: center; }
+      .top h2 { font-size: 92px; }
+      .sm h2 { font-size: 72px; }
+      .end { top: 96px; }
+      .wm { font-weight: 800; font-size: 1.35em; letter-spacing: -0.04em; line-height: 1; display: inline-block; padding-bottom: 0.12em; }
+      .wm i { display: inline-block; width: 0.17em; height: 0.17em; border-radius: 50%; background: #c8f135; margin-left: 0.06em; box-shadow: 0 0 40px #c8f135; }
+      .end .in { display: flex; flex-direction: column-reverse; align-items: center; }
+      .end p { margin: 14px 0 0; font-size: 31px; }
+      .demo { position: absolute; z-index: 3; right: 96px; bottom: 70px; }
+      .demo span { font: 600 28px/1 "Inter"; color: #d9d2f5; background: rgba(15, 11, 30, 0.78); border: 1px solid rgba(124, 92, 252, 0.6); border-radius: 99px; padding: 13px 22px; display: block; }
+      #captions { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+      #cap-pill { position: absolute; left: 0; right: 0; margin: 0 auto; bottom: 44px; width: 600px; height: 76px; border-radius: 38px; opacity: 0; background: rgba(15, 11, 30, 0.8); border: 1px solid rgba(124, 92, 252, 0.55); box-shadow: 0 12px 44px rgba(8, 5, 18, 0.55); }
+      #cap-light { position: absolute; left: 960px; bottom: 43px; width: 0; height: 3px; opacity: 0; }
+      #cap-light::before { content: ""; position: absolute; left: -26px; width: 52px; height: 3px; border-radius: 3px; background: #c8f135; box-shadow: 0 0 16px 3px rgba(200, 241, 53, 0.65); }
+      .cap { position: absolute; left: 0; width: 1920px; bottom: 44px; height: 76px; text-align: center; font: 600 40px/76px "Inter"; letter-spacing: -0.01em; color: #fff; white-space: nowrap; }
+      .cap .row { display: inline-block; }
+      .cap .w { display: inline-block; overflow: hidden; height: 76px; vertical-align: top; }
+      .cap .w > span { display: inline-block; color: #a9a1cc; }
+      #shade { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(ellipse at 50% 52%, transparent 58%, rgba(8, 5, 18, 0.62) 100%); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="{{TOTAL}}" data-width="1920" data-height="1080">
+      <canvas id="stage" width="1920" height="1080"></canvas>
+      <div id="shade"></div>
+      {{TITLES}}
+      <div id="captions" data-track-kind="captions">
+      <div id="cap-pill"></div>
+      {{CAPTIONS}}
+      <div id="cap-light"></div>
+      </div>
+      {{AUDIO}}
+    </div>
+    <script src="timing.js"></script>
+    <script type="module" src="film.js"></script>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      document.querySelectorAll(".title").forEach((el) => {
+        const s = +el.dataset.start, d = +el.dataset.duration, last = el.classList.contains("end");
+        const lines = el.querySelectorAll(".ln > span"), p = el.querySelector("p");
+        tl.fromTo(lines, { yPercent: 108 }, { yPercent: 0, duration: 0.7, stagger: 0.09, ease: "power4.out" }, s);
+        if (p) tl.fromTo(p, { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out" }, s + 0.12);
+        if (!last) tl.to(el.querySelector(".in"), { opacity: 0, y: -26, duration: 0.24, ease: "power2.in" }, s + d - 0.26);
+      });
+      tl.fromTo("#demo-label span", { opacity: 0 }, { opacity: 1, duration: 0.3 }, +document.getElementById("demo-label").dataset.start);
+      tl.set({}, {}, {{TOTAL}});
+      // Subtitles: words rise like the titles, turn lime while spoken, and a small light travels under them.
+      // Built once the font is loaded, because the pill and the light follow the real word widths.
+      window.__hf = window.__hf || {}; window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady.captions = document.fonts.load('600 40px "Inter"').then(() => {
+        const pill = "#cap-pill", light = "#cap-light", caps = [...document.querySelectorAll(".cap")];
+        caps.forEach((el, i) => {
+          const s = +el.dataset.start, e = s + +el.dataset.duration, row = el.querySelector(".row");
+          const words = [...el.querySelectorAll(".w > span")], width = row.offsetWidth + 84;
+          const prevWidth = i ? caps[i - 1].querySelector(".row").offsetWidth + 84 : 0;
+          const prev = caps[i - 1], next = caps[i + 1];
+          const opens = !prev || s - (+prev.dataset.start + +prev.dataset.duration) > 0.01, closes = !next || +next.dataset.start - e > 0.01;
+          const mid = (w) => w.parentNode.offsetLeft + w.parentNode.offsetWidth / 2 - 960;
+          if (opens) {
+            tl.fromTo(pill, { opacity: 0, y: 26, width: width * 0.82 }, { opacity: 1, y: 0, width, duration: 0.45, ease: "power3.out", immediateRender: false }, s);
+            tl.fromTo(light, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, s + 0.08);
+            tl.set(light, { x: mid(words[0]) }, s);
+          } else tl.to(pill, { width, duration: 0.36, ease: "power2.inOut" }, width > prevWidth ? s - 0.32 : s - 0.12); // grow before the longer line arrives
+          tl.fromTo(words, { yPercent: 108 }, { yPercent: 0, duration: 0.42, stagger: 0.02, ease: "power4.out" }, s);
+          words.forEach((w, k) => {
+            const a = +w.dataset.t, b = Math.max(a + 0.16, +w.dataset.e);
+            tl.to(w, { color: "#c8f135", duration: 0.12, ease: "power1.out" }, a - 0.04);
+            tl.to(w, { color: "#ffffff", duration: 0.3, ease: "power1.inOut" }, b);
+            if (k || !opens) { const d = Math.min(0.24, k ? a - +words[k - 1].dataset.t : 0.24); tl.to(light, { x: mid(w), duration: d, ease: "sine.inOut" }, a - d); } // each hop lands as the word starts, so hops never overlap
+          });
+          tl.to(row, { opacity: 0, y: -14, duration: 0.15, ease: "power2.in" }, e - 0.16);
+          if (closes) { tl.to(pill, { opacity: 0, y: 14, duration: 0.24, ease: "power2.in" }, e - 0.24); tl.to(light, { opacity: 0, duration: 0.18, ease: "power2.in" }, e - 0.24); }
+        });
+        window.__timelines["main"] = tl;
+        window.__capReady = true;
+      });
+    </script>
+  </body>
+</html>

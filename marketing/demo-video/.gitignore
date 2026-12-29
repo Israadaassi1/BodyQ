@@ -1,0 +1,6 @@
+__pycache__/
+film/.cues.json
+film/renders/
+film/snapshots/
+film/.hyperframes/
+film/assets/audio/music.mp3

@@ -1,0 +1,187 @@
+1
+00:00:00,900 --> 00:00:02,359
+Your health doesn't live on one screen.
+
+2
+00:00:03,000 --> 00:00:04,179
+So your coach shouldn't either.
+
+3
+00:00:04,839 --> 00:00:10,800
+This is BodyQ: one AI-powered ecosystem, across your laptop, your phone, and your wrist.
+
+4
+00:00:11,300 --> 00:00:13,810
+And this is Alexi, your guide through it all.
+
+5
+00:00:15,009 --> 00:00:15,910
+It starts on the web.
+
+6
+00:00:16,669 --> 00:00:23,629
+The BodyQ site introduces the platform: posture analysis, smart nutrition, and workout plans that adapt to you.
+
+7
+00:00:24,390 --> 00:00:26,155
+One click, and you're in.
+
+8
+00:00:27,556 --> 00:00:29,376
+Behind it sits the admin dashboard.
+
+9
+00:00:30,036 --> 00:00:33,036
+Users, activity, and revenue, all at a glance.
+
+10
+00:00:33,916 --> 00:00:36,596
+Growth charts show how the platform is doing over time.
+
+11
+00:00:37,415 --> 00:00:39,435
+User management keeps every account in order.
+
+12
+00:00:40,055 --> 00:00:42,835
+The AI engine page tracks how the models perform.
+
+13
+00:00:42,835 --> 00:00:46,503
+And prompt controls shape how the AI coaches.
+
+14
+00:00:47,703 --> 00:00:48,862
+Now, into your pocket.
+
+15
+00:00:49,503 --> 00:00:58,338
+The mobile app learns your goals when you sign up, then gathers your whole day on one screen: calories, macros, steps, sleep, and water.
+
+16
+00:00:59,137 --> 00:01:02,777
+Logging a meal is as easy as scanning a barcode, or taking a photo.
+
+17
+00:01:03,557 --> 00:01:07,171
+The app estimates what's on your plate, and your daily targets update.
+
+18
+00:01:07,871 --> 00:01:12,795
+When it's time to train, BodyQ builds a plan around your goals and your equipment.
+
+19
+00:01:13,694 --> 00:01:15,114
+Then the camera becomes your coach.
+
+20
+00:01:15,834 --> 00:01:19,134
+It tracks thirty-three points on your body, and checks your form as you move.
+
+21
+00:01:19,774 --> 00:01:22,774
+When something's off, you see it in red, with a cue to fix it.
+
+22
+00:01:23,155 --> 00:01:25,304
+Correct it, and you're back in the green.
+
+23
+00:01:26,105 --> 00:01:29,225
+Afterwards, a recovery map shows which muscles need rest.
+
+24
+00:01:29,965 --> 00:01:32,525
+Insights connect your sleep, food, and training.
+
+25
+00:01:33,145 --> 00:01:37,528
+Points and levels keep you going, and your streak unlocks reports you can export.
+
+26
+00:01:38,328 --> 00:01:44,009
+And whenever you need help, just ask Alexi: in the chat, or out loud, mid-workout.
+
+27
+00:01:44,128 --> 00:01:50,913
+Alexi remembers what matters to you, answers from your own data, and can even log your water or sleep for you.
+
+28
+00:01:52,013 --> 00:01:53,113
+Then, there's your wrist.
+
+29
+00:01:53,833 --> 00:01:57,313
+The watch app keeps your calories, steps, and sleep a glance away.
+
+30
+00:01:58,054 --> 00:02:00,113
+Muscle status shows what still needs rest.
+
+31
+00:02:00,853 --> 00:02:01,914
+Open your latest workouts.
+
+32
+00:02:02,554 --> 00:02:03,893
+Check your macros for the day.
+
+33
+00:02:04,373 --> 00:02:08,036
+And follow your streak, with a health score that sums it all up.
+
+34
+00:02:09,436 --> 00:02:12,396
+Tap once to log water here, and it counts on your phone, too.
+
+35
+00:02:13,216 --> 00:02:13,475
+Same data.
+
+36
+00:02:13,936 --> 00:02:14,456
+Same progress.
+
+37
+00:02:14,896 --> 00:02:15,752
+Everywhere.
+
+38
+00:02:17,252 --> 00:02:18,332
+And that's the real change.
+
+39
+00:02:18,951 --> 00:02:21,192
+A beginner can train with guidance from day one.
+
+40
+00:02:21,792 --> 00:02:24,231
+A busy parent can see the whole picture at a glance.
+
+41
+00:02:24,972 --> 00:02:26,632
+No more guessing whether your form is right.
+
+42
+00:02:27,391 --> 00:02:29,992
+No more scattered apps, or starting over every Monday.
+
+43
+00:02:30,912 --> 00:02:34,667
+Just small, better choices, made easier, every day.
+
+44
+00:02:35,567 --> 00:02:36,007
+BodyQ.
+
+45
+00:02:36,347 --> 00:02:37,067
+Train smarter.
+
+46
+00:02:37,387 --> 00:02:37,787
+Move better.
+
+47
+00:02:38,167 --> 00:02:39,143
+Live longer.
