@@ -16,18 +16,20 @@ import { searchFoodLibrary } from "../../services/foodScannerApi";
 import { lightTap, successTap } from "../../lib/haptics";
 import { useNutrition } from "../../hooks/useNutrition";
 import { error as logError } from '../../lib/logger';
+import { getEmoji, getPortions } from "../../data/foodMeta";
+import { useTheme } from '../../context/ThemeContext';
 
-const C = {
-  bg: "#0F0B1E",
+const STATIC_C = {
+  bg: '#0F0B1E',
   card: "#181430",
   cardAlt: "#1B1637",
   border: "#251E42",
-  purple: "#7C5CFC",
-  lime: "#C8F135",
+  purple: '#7C5CFC',
+  lime: '#C8F135',
   sub: "#8C80B1",
-  dim: "#6B5F8A",
-  text: "#fff",
-  accent: "#9D85F5",
+  dim: '#6B5F8A',
+  text: '#FFFFFF',
+  accent: '#9D85F5',
 };
 
 function calcTotals(added) {
@@ -58,6 +60,7 @@ function scaleFood(food, quantity) {
 }
 
 export default function MealLogger() {
+  const { isDark, colors: C } = useTheme();
   const navigation = useNavigation();
   const route = useRoute();
   const { mealSlot = { id: "lunch", label: "Lunch", icon: "🌤️" } } = route.params || {};
@@ -162,13 +165,13 @@ export default function MealLogger() {
   };
 
   return (
-    <View style={s.root}>
+    <View style={[s.root, { backgroundColor: C.bg }]}>
       <View style={s.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={s.iconBtn}>
           <Ionicons name="chevron-back" size={20} color={C.text} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={s.title}>{mealSlot.icon} {mealSlot.label}</Text>
+          <Text style={[s.title, { color: C.text }]}>{mealSlot.icon} {mealSlot.label}</Text>
           <Text style={s.subtitle}>Build this meal from the food library</Text>
         </View>
         <TouchableOpacity style={[s.saveBtn, (!added.length || saving) && s.saveBtnOff]} onPress={handleSave} disabled={!added.length || saving}>
@@ -256,6 +259,7 @@ export default function MealLogger() {
                 const isAdded = added.some((addedItem) => addedItem.foodId === item.id);
                 return (
                   <View style={[s.foodRow, isAdded && s.foodRowAdded]}>
+                    <Text style={s.foodEmoji}>{getEmoji(item)}</Text>
                     <View style={{ flex: 1 }}>
                       <Text style={s.foodName}>{item.name}</Text>
                       <Text style={s.foodMeta}>
@@ -281,26 +285,49 @@ export default function MealLogger() {
               <Text style={s.emptySub}>Search your saved foods and build this meal piece by piece.</Text>
             </View>
           ) : (
-            added.map((item) => (
-              <View key={item.foodId} style={s.addedRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.foodName}>{item.foodName}</Text>
-                  <Text style={s.foodMeta}>{item.calories} kcal • {item.protein}g P • {item.carbs}g C • {item.fat}g F</Text>
+            added.map((item) => {
+              const sourceFood = foods.find((f) => f.id === item.foodId);
+              const portions = getPortions(sourceFood || { id: item.foodId, name: item.foodName });
+              return (
+                <View key={item.foodId} style={s.addedRow}>
+                  <View style={s.addedRowTop}>
+                    <Text style={s.foodEmoji}>{getEmoji(sourceFood || { id: item.foodId, name: item.foodName })}</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.foodName}>{item.foodName}</Text>
+                      <Text style={s.foodMeta}>{item.calories} kcal • {item.protein}g P • {item.carbs}g C • {item.fat}g F</Text>
+                    </View>
+                    <View style={s.qtyControl}>
+                      <TouchableOpacity style={s.qtyBtn} onPress={() => updateQty(item.foodId, item.quantity - 25)}>
+                        <Ionicons name="remove" size={14} color={C.accent} />
+                      </TouchableOpacity>
+                      <Text style={s.qtyVal}>{item.quantity}g</Text>
+                      <TouchableOpacity style={s.qtyBtn} onPress={() => updateQty(item.foodId, item.quantity + 25)}>
+                        <Ionicons name="add" size={14} color={C.accent} />
+                      </TouchableOpacity>
+                    </View>
+                    <TouchableOpacity onPress={() => removeFood(item.foodId)} style={s.deleteBtn}>
+                      <Ionicons name="trash-outline" size={16} color={C.sub} />
+                    </TouchableOpacity>
+                  </View>
+                  {portions.length > 1 && (
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.portionRow}>
+                      {portions.map((p) => {
+                        const active = item.quantity === p.grams;
+                        return (
+                          <TouchableOpacity
+                            key={p.label}
+                            style={[s.portionChip, active && s.portionChipActive]}
+                            onPress={() => { updateQty(item.foodId, p.grams); lightTap(); }}
+                          >
+                            <Text style={[s.portionTxt, active && s.portionTxtActive]}>{p.label}</Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </ScrollView>
+                  )}
                 </View>
-                <View style={s.qtyControl}>
-                  <TouchableOpacity style={s.qtyBtn} onPress={() => updateQty(item.foodId, item.quantity - 25)}>
-                    <Ionicons name="remove" size={14} color={C.accent} />
-                  </TouchableOpacity>
-                  <Text style={s.qtyVal}>{item.quantity}g</Text>
-                  <TouchableOpacity style={s.qtyBtn} onPress={() => updateQty(item.foodId, item.quantity + 25)}>
-                    <Ionicons name="add" size={14} color={C.accent} />
-                  </TouchableOpacity>
-                </View>
-                <TouchableOpacity onPress={() => removeFood(item.foodId)} style={s.deleteBtn}>
-                  <Ionicons name="trash-outline" size={16} color={C.sub} />
-                </TouchableOpacity>
-              </View>
-            ))
+              );
+            })
           )}
         </ScrollView>
       )}
@@ -309,7 +336,7 @@ export default function MealLogger() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
+  root: { flex: 1, backgroundColor: STATIC_C.bg },
   centered: { flex: 1, alignItems: "center", justifyContent: "center" },
   header: {
     flexDirection: "row",
@@ -319,21 +346,21 @@ const s = StyleSheet.create({
     paddingTop: 54,
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: C.border,
+    borderBottomColor: STATIC_C.border,
   },
   iconBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: C.cardAlt,
+    backgroundColor: STATIC_C.cardAlt,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     alignItems: "center",
     justifyContent: "center",
   },
-  title: { color: C.text, fontSize: FS.sectionTitle, fontWeight: "800" },
-  subtitle: { color: C.sub, fontSize: FS.btnSecondary, marginTop: 3 },
-  saveBtn: { backgroundColor: C.purple, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10 },
+  title: { color: STATIC_C.text, fontSize: FS.sectionTitle, fontWeight: "800" },
+  subtitle: { color: STATIC_C.sub, fontSize: FS.btnSecondary, marginTop: 3 },
+  saveBtn: { backgroundColor: STATIC_C.purple, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10 },
   saveBtnOff: { opacity: 0.45 },
   saveTxt: { color: "#fff", fontSize: FS.body, fontWeight: "800" },
   suggestionRow: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 12, paddingHorizontal: 8 },
@@ -345,33 +372,33 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: C.border,
+    borderBottomColor: STATIC_C.border,
   },
   totalItem: {
     flex: 1,
     alignItems: "center",
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     borderRadius: 14,
     paddingVertical: 10,
     marginHorizontal: 4,
   },
-  totalVal: { color: C.text, fontSize: FS.bodyLarge, fontWeight: "800" },
-  totalLbl: { color: C.sub, fontSize: FS.sub, marginTop: 3 },
+  totalVal: { color: STATIC_C.text, fontSize: FS.bodyLarge, fontWeight: "800" },
+  totalLbl: { color: STATIC_C.sub, fontSize: FS.sub, marginTop: 3 },
   tabs: { flexDirection: "row", paddingHorizontal: 16, paddingTop: 14, gap: 10 },
   tab: {
     flex: 1,
     alignItems: "center",
     paddingVertical: 11,
     borderRadius: 14,
-    backgroundColor: C.cardAlt,
+    backgroundColor: STATIC_C.cardAlt,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
   },
-  tabActive: { backgroundColor: `${C.purple}20`, borderColor: `${C.purple}35` },
-  tabTxt: { color: C.sub, fontSize: FS.body, fontWeight: "700" },
-  tabTxtActive: { color: C.text },
+  tabActive: { backgroundColor: `${STATIC_C.purple}20`, borderColor: `${STATIC_C.purple}35` },
+  tabTxt: { color: STATIC_C.sub, fontSize: FS.body, fontWeight: "700" },
+  tabTxtActive: { color: STATIC_C.text },
   searchWrap: {
     flexDirection: "row",
     alignItems: "center",
@@ -379,72 +406,87 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderRadius: 16,
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     gap: 8,
   },
-  searchInput: { flex: 1, color: C.text, fontSize: FS.bodyLarge },
+  searchInput: { flex: 1, color: STATIC_C.text, fontSize: FS.bodyLarge },
   searchError: { color: "#FF8787", fontSize: FS.btnSecondary, marginHorizontal: 16, marginTop: 8 },
   customMealBanner: {
     flexDirection: "row", alignItems: "center", gap: 8,
     marginHorizontal: 16, marginTop: 14, marginBottom: 4,
     paddingHorizontal: 16, paddingVertical: 12,
-    backgroundColor: `${C.lime}10`, borderRadius: 14,
-    borderWidth: 1, borderColor: `${C.lime}30`,
+    backgroundColor: `${STATIC_C.lime}10`, borderRadius: 14,
+    borderWidth: 1, borderColor: `${STATIC_C.lime}30`,
   },
-  customMealBannerTxt: { flex: 1, color: C.lime, fontSize: FS.body, fontWeight: "700" },
-  loadingTxt: { color: C.sub, fontSize: FS.body, marginTop: 10 },
+  customMealBannerTxt: { flex: 1, color: STATIC_C.lime, fontSize: FS.body, fontWeight: "700" },
+  loadingTxt: { color: STATIC_C.sub, fontSize: FS.body, marginTop: 10 },
   emptyState: { alignItems: "center", paddingTop: 48, paddingHorizontal: 24 },
-  emptyTitle: { color: C.text, fontSize: FS.cardTitle, fontWeight: "700", textAlign: "center" },
-  emptySub: { color: C.sub, fontSize: FS.body, lineHeight: 19, marginTop: 6, textAlign: "center" },
+  emptyTitle: { color: STATIC_C.text, fontSize: FS.cardTitle, fontWeight: "700", textAlign: "center" },
+  emptySub: { color: STATIC_C.sub, fontSize: FS.body, lineHeight: 19, marginTop: 6, textAlign: "center" },
+  foodEmoji: { fontSize: 28, marginRight: 2 },
   foodRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     borderRadius: 16,
     padding: 14,
     marginBottom: 10,
   },
-  foodRowAdded: { borderColor: `${C.purple}40`, backgroundColor: `${C.purple}10` },
-  foodName: { color: C.text, fontSize: FS.btnPrimary, fontWeight: "700" },
-  foodMeta: { color: C.sub, fontSize: FS.sub, marginTop: 4, lineHeight: 16 },
+  foodRowAdded: { borderColor: `${STATIC_C.purple}40`, backgroundColor: `${STATIC_C.purple}10` },
+  foodName: { color: STATIC_C.text, fontSize: FS.btnPrimary, fontWeight: "700" },
+  foodMeta: { color: STATIC_C.sub, fontSize: FS.sub, marginTop: 4, lineHeight: 16 },
   addBtn: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: C.purple,
+    backgroundColor: STATIC_C.purple,
     alignItems: "center",
     justifyContent: "center",
   },
-  addBtnDone: { backgroundColor: C.lime },
+  addBtnDone: { backgroundColor: STATIC_C.lime },
   addBtnTxt: { color: "#fff", fontSize: FS.cardTitle, fontWeight: "800" },
   addedScroll: { padding: 16 },
   addedRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     borderRadius: 16,
     padding: 14,
     marginBottom: 10,
   },
+  addedRowTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  portionRow: { paddingTop: 10, gap: 6 },
+  portionChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: STATIC_C.cardAlt,
+    borderWidth: 1,
+    borderColor: STATIC_C.border,
+  },
+  portionChipActive: { backgroundColor: `${STATIC_C.purple}25`, borderColor: `${STATIC_C.purple}50` },
+  portionTxt: { color: STATIC_C.sub, fontSize: FS.sub, fontWeight: "600" },
+  portionTxtActive: { color: STATIC_C.text },
   qtyControl: { flexDirection: "row", alignItems: "center", gap: 8 },
   qtyBtn: {
     width: 28,
     height: 28,
     borderRadius: 8,
-    backgroundColor: C.cardAlt,
+    backgroundColor: STATIC_C.cardAlt,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
     alignItems: "center",
     justifyContent: "center",
   },
-  qtyVal: { color: C.text, fontSize: FS.body, fontWeight: "700", minWidth: 46, textAlign: "center" },
+  qtyVal: { color: STATIC_C.text, fontSize: FS.body, fontWeight: "700", minWidth: 46, textAlign: "center" },
   deleteBtn: { padding: 4 },
 });

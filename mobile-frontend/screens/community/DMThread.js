@@ -22,6 +22,7 @@ import {
 } from '../../services/dmService';
 import { supabase } from '../../lib/supabase';
 import { AVATAR_BUCKET } from '../../lib/avatar';
+import { useTheme } from '../../context/ThemeContext';
 
 async function resolveDmAvatarUri(value) {
   if (!value || typeof value !== 'string') return null;
@@ -46,6 +47,7 @@ function formatTime(iso) {
 }
 
 export default function DMThread({ navigation, route }) {
+  const { isDark, colors: TC } = useTheme();
   const { user } = useAuth();
   const ownerId = user?.id;
   const {
@@ -194,13 +196,13 @@ export default function DMThread({ navigation, route }) {
 
   return (
     <KeyboardAvoidingView
-      style={styles.root}
+      style={[styles.root, { backgroundColor: TC.bg }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 16 : 0}
     >
       <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backBtn} accessibilityRole="button" accessibilityLabel="Go back">
-          <Ionicons name="arrow-back" size={20} color="#fff" />
+          <Ionicons name="arrow-back" size={20} color={TC.text} />
         </Pressable>
         <View style={styles.headerMid}>
           {resolvedPeerAvatarUri ? (
@@ -216,7 +218,7 @@ export default function DMThread({ navigation, route }) {
               </Text>
             </View>
           )}
-          <Text style={styles.title}>{title}</Text>
+          <Text style={[styles.title, { color: TC.text }]}>{title}</Text>
           <Text style={styles.handle}>{peerHandle}</Text>
         </View>
         <View style={styles.backBtnGhost} />

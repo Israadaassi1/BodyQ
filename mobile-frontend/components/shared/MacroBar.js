@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
+import { useTheme } from '../../context/ThemeContext';
 
 /**
  * MacroBar
@@ -19,6 +20,8 @@ export default function MacroBar({
   showGoal = true,
   trigger,
 }) {
+  const { isDark, colors: TC } = useTheme();
+  const styles = getStyles(TC);
   const anim = useRef(new Animated.Value(0)).current;
   const pct = Math.min(eaten / (goal || 1), 1);
 
@@ -52,7 +55,7 @@ export default function MacroBar({
         <Animated.View
           style={[
             styles.fill,
-            { width, backgroundColor: over ? "#FF6B6B" : color },
+            { width, backgroundColor: over ? TC.errorLight : color },
           ]}
         />
       </View>
@@ -60,22 +63,15 @@ export default function MacroBar({
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { marginBottom: 12 },
-  labelRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 5,
-  },
-  label: { color: "#9D85F5", fontSize: 12, fontWeight: "600" },
-  value: { fontSize: 12, fontWeight: "700", color: "#fff" },
-  valueOver: { color: "#FF6B6B" },
-  valueSub: { color: "#6B5F8A", fontWeight: "400" },
-  track: {
-    height: 6,
-    backgroundColor: "#251E42",
-    borderRadius: 3,
-    overflow: "hidden",
-  },
-  fill: { height: 6, borderRadius: 3 },
-});
+function getStyles(TC) {
+  return StyleSheet.create({
+    wrap: { marginBottom: 12 },
+    labelRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 5 },
+    label: { color: TC.accent, fontSize: 12, fontWeight: "600" },
+    value: { fontSize: 12, fontWeight: "700", color: TC.text },
+    valueOver: { color: TC.errorLight },
+    valueSub: { color: TC.sub, fontWeight: "400" },
+    track: { height: 6, backgroundColor: TC.barBg, borderRadius: 3, overflow: "hidden" },
+    fill: { height: 6, borderRadius: 3 },
+  });
+}

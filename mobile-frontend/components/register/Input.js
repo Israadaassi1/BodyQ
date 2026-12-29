@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { View, TextInput, StyleSheet, Text } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { Eye, EyeOff } from 'lucide-react-native';
+import { useTheme } from '../../context/ThemeContext';
 
 const Input = ({
     label,
@@ -13,11 +14,12 @@ const Input = ({
     error,
     icon: Icon
 }) => {
+  const { isDark, colors: TC } = useTheme();
     const [isSecure, setIsSecure] = useState(secureTextEntry);
     const [isFocused, setIsFocused] = useState(false);
 
     return (
-        <View style={styles.container}>
+        <View style={[styles.container, { backgroundColor: TC.bg }]}>
             {label && <Text style={styles.label}>{label}</Text>}
             <View style={[
                 styles.inputContainer,

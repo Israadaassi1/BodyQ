@@ -67,7 +67,10 @@ Return ONLY a raw JSON array — no markdown fences, no explanation — with exa
     })
 
     const groqData = await groqRes.json()
-    if (!groqRes.ok) throw new Error(`Groq error: ${JSON.stringify(groqData?.error)}`)
+    if (!groqRes.ok) {
+      console.error('[yara-insights] Groq error:', groqData?.error)
+      throw new Error('Insight generation temporarily unavailable')
+    }
 
     const content    = groqData.choices?.[0]?.message?.content ?? '[]'
     const jsonMatch  = content.match(/\[[\s\S]*\]/)

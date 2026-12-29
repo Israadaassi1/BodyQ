@@ -7,14 +7,15 @@ import {
 } from 'react-native';
 import { DEFAULT_TARGETS } from '../../constants/targets';
 import { error as logError } from '../../lib/logger';
+import { useTheme } from '../../context/ThemeContext';
 
-const C = {
+const STATIC_C = {
     bg: '#0E0C15', surface: '#18152A', card: '#201C35', border: '#2D2850',
     text: '#F4F0FF', sub: '#8B82AD', muted: '#3D3560',
     purple: '#7B61FF', lime: '#B8F566', green: '#2ECC71', orange: '#F5A623',
 };
 
-function StatPill({ label, value, color = C.purple }) {
+function StatPill({ label, value, color = STATIC_C.purple }) {
     return (
         <View style={[s.pill, { borderColor: color + '40', backgroundColor: color + '12' }]}>
             <Text style={[s.pillVal, { color }]}>{value}</Text>
@@ -24,6 +25,7 @@ function StatPill({ label, value, color = C.purple }) {
 }
 
 export default function OnboardingDone({ plan = {}, profile = {}, onComplete }) {
+  const { isDark, colors: C } = useTheme();
     const [saving, setSaving] = useState(false);
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const slideAnim = useRef(new Animated.Value(30)).current;
@@ -54,7 +56,7 @@ export default function OnboardingDone({ plan = {}, profile = {}, onComplete }) 
     const workoutMins = plan.workoutDuration || 45;
 
     return (
-        <View style={s.root}>
+        <View style={[s.root, { backgroundColor: C.bg }]}>
             <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
 
                 <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
@@ -62,7 +64,7 @@ export default function OnboardingDone({ plan = {}, profile = {}, onComplete }) 
                     {/* Trophy */}
                     <View style={s.trophyWrap}>
                         <Text style={s.trophy}>✨</Text>
-                        <Text style={s.title}>Your Plan is Ready!</Text>
+                        <Text style={[s.title, { color: C.text }]}>Your Plan is Ready!</Text>
                         <Text style={s.sub}>
                             Built specifically for{' '}
                             <Text style={{ color: C.purple }}>{profile.name || 'you'}</Text>.
@@ -81,7 +83,7 @@ export default function OnboardingDone({ plan = {}, profile = {}, onComplete }) 
                     <Text style={s.sectionLabel}>MACRO TARGETS</Text>
                     <View style={s.pillRow}>
                         <StatPill label="Protein" value={`${proteinG}g`} color={C.purple} />
-                        <StatPill label="Carbs" value={`${carbsG}g`} color="#9D85F5" />
+                        <StatPill label="Carbs" value={`${carbsG}g`} color={C.accent} />
                         <StatPill label="Fat" value={`${fatG}g`} color={C.lime} />
                     </View>
 
@@ -133,40 +135,40 @@ export default function OnboardingDone({ plan = {}, profile = {}, onComplete }) 
 }
 
 const s = StyleSheet.create({
-    root: { flex: 1, backgroundColor: C.bg },
+    root: { flex: 1, backgroundColor: STATIC_C.bg },
     scroll: { paddingHorizontal: 24, paddingTop: 60, paddingBottom: 48 },
 
     trophyWrap: { alignItems: 'center', marginBottom: 32 },
     trophy: { fontSize: 64, marginBottom: 16 },
-    title: { color: C.text, fontSize: 28, fontWeight: '900', textAlign: 'center', letterSpacing: -0.5 },
-    sub: { color: C.sub, fontSize: 15, textAlign: 'center', lineHeight: 24, marginTop: 10 },
+    title: { color: STATIC_C.text, fontSize: 28, fontWeight: '900', textAlign: 'center', letterSpacing: -0.5 },
+    sub: { color: STATIC_C.sub, fontSize: 15, textAlign: 'center', lineHeight: 24, marginTop: 10 },
 
-    card: { backgroundColor: C.card, borderRadius: 20, padding: 20, marginBottom: 20, borderWidth: 1, borderColor: C.border },
-    highlightCard: { alignItems: 'center', borderColor: C.purple + '40', backgroundColor: C.purple + '0A' },
-    cardLabel: { color: C.sub, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, marginBottom: 12 },
-    bigNum: { color: C.lime, fontSize: 56, fontWeight: '900', letterSpacing: -2 },
-    bigUnit: { color: C.sub, fontSize: 14, marginTop: 4 },
+    card: { backgroundColor: STATIC_C.card, borderRadius: 20, padding: 20, marginBottom: 20, borderWidth: 1, borderColor: STATIC_C.border },
+    highlightCard: { alignItems: 'center', borderColor: STATIC_C.purple + '40', backgroundColor: STATIC_C.purple + '0A' },
+    cardLabel: { color: STATIC_C.sub, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, marginBottom: 12 },
+    bigNum: { color: STATIC_C.lime, fontSize: 56, fontWeight: '900', letterSpacing: -2 },
+    bigUnit: { color: STATIC_C.sub, fontSize: 14, marginTop: 4 },
 
-    sectionLabel: { color: C.sub, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, marginBottom: 12 },
+    sectionLabel: { color: STATIC_C.sub, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, marginBottom: 12 },
     pillRow: { flexDirection: 'row', gap: 10, marginBottom: 24 },
     pill: { flex: 1, alignItems: 'center', borderRadius: 14, paddingVertical: 14, borderWidth: 1.5 },
     pillVal: { fontSize: 20, fontWeight: '900' },
-    pillLbl: { color: C.sub, fontSize: 10, fontWeight: '700', marginTop: 4, letterSpacing: 0.5 },
+    pillLbl: { color: STATIC_C.sub, fontSize: 10, fontWeight: '700', marginTop: 4, letterSpacing: 0.5 },
 
-    trainingCard: { backgroundColor: C.card, borderRadius: 20, padding: 18, marginBottom: 24, borderWidth: 1, borderColor: C.border },
+    trainingCard: { backgroundColor: STATIC_C.card, borderRadius: 20, padding: 18, marginBottom: 24, borderWidth: 1, borderColor: STATIC_C.border },
     trainingRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
     trainingIcon: { fontSize: 28 },
-    trainingVal: { color: C.text, fontSize: 16, fontWeight: '800' },
-    trainingSub: { color: C.sub, fontSize: 12, marginTop: 2 },
+    trainingVal: { color: STATIC_C.text, fontSize: 16, fontWeight: '800' },
+    trainingSub: { color: STATIC_C.sub, fontSize: 12, marginTop: 2 },
 
-    yaraCard: { flexDirection: 'row', gap: 12, backgroundColor: C.card, borderRadius: 18, padding: 16, marginBottom: 28, borderWidth: 1, borderColor: C.purple + '22' },
+    yaraCard: { flexDirection: 'row', gap: 12, backgroundColor: STATIC_C.card, borderRadius: 18, padding: 16, marginBottom: 28, borderWidth: 1, borderColor: STATIC_C.purple + '22' },
     yaraEmoji: { fontSize: 24, marginTop: 2 },
-    yaraTxt: { flex: 1, color: C.sub, fontSize: 13, lineHeight: 21 },
+    yaraTxt: { flex: 1, color: STATIC_C.sub, fontSize: 13, lineHeight: 21 },
 
     startBtn: {
-        backgroundColor: C.lime, borderRadius: 16,
+        backgroundColor: STATIC_C.lime, borderRadius: 16,
         paddingVertical: 18, alignItems: 'center', marginBottom: 16,
     },
     startTxt: { color: '#0D0D0D', fontSize: 16, fontWeight: '900' },
-    disclaimer: { color: C.muted, fontSize: 11, textAlign: 'center', lineHeight: 18 },
+    disclaimer: { color: STATIC_C.muted, fontSize: 11, textAlign: 'center', lineHeight: 18 },
 });

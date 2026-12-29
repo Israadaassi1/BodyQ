@@ -28,20 +28,57 @@ const STATIC_SEGMENTS: Segment[] = [
 
 async function getSegmentCounts() {
   const supabase = createClient();
-  const { data } = await supabase.from('profiles').select('plan, status, created_at').limit(1000);
-
-  if (!data) return STATIC_SEGMENTS;
-
   const now = Date.now();
-  const sevenDays  = 7  * 24 * 60 * 60 * 1000;
+  const sevenDaysAgo = new Date(now - 7 * 86400000).toISOString();
+  const fourteenDaysAgo = new Date(now - 14 * 86400000).toISOString();
+  const thirtyDaysAgo = new Date(now - 30 * 86400000).toISOString();
+
+  const { data: profiles } = await supabase
+    .from('profiles')
+    .select('id, plan, created_at, last_active')
+    .limit(5000);
+
+  if (!profiles) return STATIC_SEGMENTS;
+
+  const proUsers = profiles.filter((u) => ['pro', 'elite'].includes(u.plan ?? '')).length;
+  const freeUsers = profiles.filter((u) => !u.plan || u.plan === 'free').length;
+  const newUsers = profiles.filter((u) => u.created_at && u.created_at >= sevenDaysAgo).length;
+  const atRisk = profiles.filter(
+    (u) => ['pro', 'elite'].includes(u.plan ?? '') && u.last_active && u.last_active < fourteenDaysAgo
+  ).length;
+
+  const { data: workoutCounts } = await supabase
+    .from('workout_sessions')
+    .select('user_id')
+    .gte('started_at', thirtyDaysAgo);
+
+  const userSessionMap: Record<string, number> = {};
+  (workoutCounts ?? []).forEach((w) => {
+    userSessionMap[w.user_id] = (userSessionMap[w.user_id] ?? 0) + 1;
+  });
+  const powerUsers = Object.values(userSessionMap).filter((c) => c >= 7).length;
+
+  const { data: aiCounts } = await supabase
+    .from('ai_sessions')
+    .select('user_id')
+    .gte('created_at', thirtyDaysAgo);
+
+  const userAiMap: Record<string, number> = {};
+  (aiCounts ?? []).forEach((a) => {
+    userAiMap[a.user_id] = (userAiMap[a.user_id] ?? 0) + 1;
+  });
+  const aiHeavy = Object.values(userAiMap).filter((c) => c >= 10).length;
 
   const counts: Record<string, number> = {
-    'pro-users':  data.filter((u) => ['pro', 'elite'].includes(u.plan ?? '')).length,
-    'free-users': data.filter((u) => !u.plan || u.plan === 'free').length,
-    'new-users':  data.filter((u) => u.created_at && now - new Date(u.created_at).getTime() < sevenDays).length,
+    'power-users': powerUsers,
+    'at-risk': atRisk,
+    'pro-users': proUsers,
+    'free-users': freeUsers,
+    'new-users': newUsers,
+    'ai-heavy': aiHeavy,
   };
 
-  return STATIC_SEGMENTS.map((s) => ({ ...s, count: counts[s.id] ?? Math.floor(Math.random() * 60 + 10) }));
+  return STATIC_SEGMENTS.map((s) => ({ ...s, count: counts[s.id] ?? 0 }));
 }
 
 export default async function SegmentsPage() {

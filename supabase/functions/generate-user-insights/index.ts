@@ -4,6 +4,25 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { corsHeaders } from '../_shared/cors.ts'
 
+async function getAuthenticatedUserId(req: Request): Promise<string | null> {
+  const authHeader = req.headers.get('Authorization')
+  if (!authHeader?.startsWith('Bearer ')) return null
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+  const token = authHeader.slice(7)
+  if (token === anonKey) return null
+  try {
+    const url = Deno.env.get('SUPABASE_URL') ?? ''
+    const client = createClient(url, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+    })
+    const { data: { user }, error } = await client.auth.getUser()
+    if (error || !user) return null
+    return user.id
+  } catch {
+    return null
+  }
+}
+
 const TYPE_META: Record<string, { icon: string; color: string }> = {
   Activity: { icon: '🏃', color: '#7B61FF' },
   Nutrition: { icon: '🥗', color: '#CDF27E' },
@@ -111,7 +130,10 @@ async function callGroq(prompt: string): Promise<Array<{ type: string; message: 
   })
 
   const data = await groqRes.json().catch(() => ({}))
-  if (!groqRes.ok) throw new Error(`Groq error: ${JSON.stringify(data?.error)}`)
+  if (!groqRes.ok) {
+    console.error('[generate-user-insights] Groq error:', data?.error)
+    throw new Error('Insight generation temporarily unavailable')
+  }
 
   const content = data.choices?.[0]?.message?.content ?? '[]'
   const jsonMatch = content.match(/\[[\s\S]*\]/)
@@ -204,11 +226,16 @@ Deno.serve(async (req) => {
       return response({ success: true, processed, total: ids.length })
     }
 
-    if (!userId) {
-      return response({ error: 'userId is required' }, 400)
+    const authenticatedUserId = await getAuthenticatedUserId(req)
+    const resolvedUserId = authenticatedUserId ?? userId
+    if (!resolvedUserId) {
+      return response({ error: 'Authentication required' }, 401)
+    }
+    if (userId && authenticatedUserId && userId !== authenticatedUserId) {
+      return response({ error: 'userId mismatch' }, 403)
     }
 
-    const rows = await generateInsightsForUser(userId)
+    const rows = await generateInsightsForUser(resolvedUserId)
     const cards = rows.map((r) => ({
       insight_type: r.insight_type,
       message: r.message,

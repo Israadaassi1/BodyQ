@@ -1,6 +1,6 @@
 /**
  * YaraAssistant.js
- * Floating AI coach — uses callYaraCoach from groqAPI (Groq/Llama).
+ * Floating AI coach — routes all AI calls through Supabase Edge Functions.
  * Schedule: detects weekly plan requests, shows preview card, navigates to ScheduleScreen.
  */
 import {
@@ -16,7 +16,6 @@ import * as Speech from 'expo-speech';
 import { registerTourRef } from './onBoarding/tourRefs';
 import { useProfile } from '../hooks/useProfile';
 import { useToday } from '../context/TodayContext';
-import { callYaraCoach } from '../lib/groqAPI';
 import { error as logError } from '../lib/logger';
 import { scheduleStore } from '../store/scheduleStore';
 import {
@@ -24,6 +23,7 @@ import {
   invokeAiAssistant,
   sanitizeAiAssistantText,
 } from '../services/aiAssistantService';
+import { useTheme } from '../context/ThemeContext';
 
 const SIDEBAR_W   = 272;
 const STORAGE_KEY = '@yara_conversations';
@@ -288,6 +288,7 @@ const getGreeting = (profile, name) => profile
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function YaraAssistant({ onOpenSchedule }) {
+  const { isDark, colors: TC } = useTheme();
   const { profile, name, userId, targets } = useProfile();
   const {
     goals,
@@ -583,18 +584,14 @@ export default function YaraAssistant({ onOpenSchedule }) {
     const historyToSend = [...history, { role: 'user', content: queryForApi }];
 
     try {
-      // ✅ Pass isSchedule as 4th arg — groqAPI handles model/tokens/json_object
       let reply = '';
-      if (isSchedule) {
-        reply = await callYaraCoach(historyToSend, profile, targets, true);
-      } else {
-        const payload = await invokeAiAssistant({
-          userId,
-          query: msg,
-          clientContext: aiClientContext,
-        });
-        reply = sanitizeAiAssistantText(payload?.response || '');
-      }
+      const payload = await invokeAiAssistant({
+        userId,
+        query: isSchedule ? queryForApi : msg,
+        clientContext: aiClientContext,
+        scheduleMode: isSchedule,
+      });
+      reply = sanitizeAiAssistantText(payload?.response || '');
 
       // Save to history using original message
       apiHistoryRef.current[activeConvId] = [
@@ -778,7 +775,7 @@ export default function YaraAssistant({ onOpenSchedule }) {
             value={input}
             onChangeText={setInput}
             placeholder="Ask Alexi anything…"
-            placeholderTextColor="#8B82AD"
+            placeholderTextColor={TC.subMid}
             returnKeyType="send"
             onSubmitEditing={() => send()}
             multiline

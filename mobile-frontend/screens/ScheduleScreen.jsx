@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { scheduleStore } from '../store/scheduleStore';
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -174,6 +175,7 @@ function EmptyState() {
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 export default function ScheduleScreen() {
+  const { isDark, colors: TC } = useTheme();
   const insets     = useSafeAreaInsets();
   const navigation = useNavigation();
   const { user }   = useAuth();

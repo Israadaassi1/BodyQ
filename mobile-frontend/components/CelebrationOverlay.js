@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppEvents, on } from '../lib/eventBus';
+import { useTheme } from '../context/ThemeContext';
 
 // How long the card stays visible before auto-dismissing
 const AUTO_DISMISS_MS = 4000;
 
 export default function CelebrationOverlay() {
+  const { isDark, colors: TC } = useTheme();
   const [queue, setQueue] = useState([]);
   const [current, setCurrent] = useState(null);
   const opacity = useRef(new Animated.Value(0)).current;
@@ -86,9 +88,9 @@ export default function CelebrationOverlay() {
           <Ionicons
             name={isStreak ? 'flame' : 'trophy'}
             size={13}
-            color={isStreak ? '#FF9500' : '#C8F135'}
+            color={isStreak ? TC.orange : TC.lime}
           />
-          <Text style={[s.labelTxt, isStreak && { color: '#FF9500' }]}>
+          <Text style={[s.labelTxt, isStreak && { color: TC.orange }]}>
             {isStreak ? 'STREAK MILESTONE' : 'ACHIEVEMENT UNLOCKED'}
           </Text>
         </View>
@@ -101,7 +103,7 @@ export default function CelebrationOverlay() {
             <Ionicons
               name={current.icon || 'trophy-outline'}
               size={38}
-              color="#7C5CFC"
+              color={TC.purple}
             />
           )}
         </View>
@@ -127,7 +129,7 @@ export default function CelebrationOverlay() {
         {/* XP pill */}
         {current.xp > 0 && (
           <View style={s.xpPill}>
-            <Ionicons name="flash" size={12} color="#0F0B1E" />
+            <Ionicons name="flash" size={12} color={TC.bg} />
             <Text style={s.xpTxt}>+{current.xp} XP</Text>
           </View>
         )}

@@ -22,11 +22,12 @@ import { useNutrition } from "../../hooks/useNutrition";
 import { useProfile } from "../../hooks/useProfile";
 import FoodResultSheet from "./FoodResultSheet";
 import { useFoodScanner } from "./useFoodScanner";
+import { useTheme } from '../../context/ThemeContext';
 
 const { width: W } = Dimensions.get("window");
 const SCAN_BOX = W * 0.72;
-const PURPLE = "#7C5CFC";
-const LIME = "#C8F135";
+const PURPLE = '#7C5CFC';
+const LIME = '#C8F135';
 
 function ScanFrame({ active }) {
   const pulse = useRef(new Animated.Value(1)).current;
@@ -107,7 +108,7 @@ function ActionCard({ icon, title, subtitle, active, onPress }) {
   return (
     <TouchableOpacity style={[s.actionCard, active && s.actionCardActive]} onPress={onPress} activeOpacity={0.88}>
       <View style={[s.actionIcon, active && s.actionIconActive]}>
-        <Ionicons name={icon} size={18} color={active ? "#0D0D0D" : "#fff"} />
+        <Ionicons name={icon} size={18} color={active ? "#0D0D0D" : TC.text} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={s.actionTitle}>{title}</Text>
@@ -118,6 +119,7 @@ function ActionCard({ icon, title, subtitle, active, onPress }) {
 }
 
 export default function FoodScannerScreen() {
+  const { isDark, colors: TC } = useTheme();
   const route = useRoute();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
@@ -193,7 +195,7 @@ export default function FoodScannerScreen() {
     if (success) navigation.goBack();
   };
 
-  if (!permission) return <View style={s.root} />;
+  if (!permission) return <View style={[s.root, { backgroundColor: TC.bg }]} />;
 
   if (!permission.granted) {
     return (
@@ -234,7 +236,7 @@ export default function FoodScannerScreen() {
 
           <View style={[s.header, { paddingTop: Math.max(insets.top + 8, Platform.OS === "ios" ? 58 : 38) }]}>
             <TouchableOpacity style={s.iconBtn} onPress={() => navigation.goBack()} activeOpacity={0.8}>
-              <Ionicons name="chevron-back" size={22} color="#fff" />
+              <Ionicons name="chevron-back" size={22} color={TC.text} />
             </TouchableOpacity>
             <View style={{ alignItems: "center" }}>
               <Text style={s.headerTitle}>Scan food</Text>
@@ -243,7 +245,7 @@ export default function FoodScannerScreen() {
               </Text>
             </View>
             <TouchableOpacity style={s.iconBtn} onPress={handlePhotoLibrary} activeOpacity={0.8}>
-              <Ionicons name="images-outline" size={20} color="#fff" />
+              <Ionicons name="images-outline" size={20} color={TC.text} />
             </TouchableOpacity>
           </View>
 
@@ -270,7 +272,7 @@ export default function FoodScannerScreen() {
           {error && !loading && (
             <View style={s.errorWrap}>
               <View style={s.errorCard}>
-                <Ionicons name="alert-circle-outline" size={16} color="#FF6B6B" />
+                <Ionicons name="alert-circle-outline" size={16} color={TC.errorLight} />
                 <Text style={s.errorTxt}>{error}</Text>
               </View>
             </View>
@@ -303,12 +305,12 @@ export default function FoodScannerScreen() {
             {mode === "photo" && (
               <View style={s.photoActions}>
                 <TouchableOpacity style={s.photoLibraryBtn} onPress={handlePhotoLibrary} activeOpacity={0.85}>
-                  <Ionicons name="images-outline" size={18} color="#fff" />
+                  <Ionicons name="images-outline" size={18} color={TC.text} />
                   <Text style={s.photoLibraryTxt}>Choose from gallery</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={s.captureRing} onPress={onCapture} activeOpacity={0.85}>
-                  <LinearGradient colors={[PURPLE, "#9D85F5"]} style={s.captureBtn}>
-                    <Ionicons name="camera" size={25} color="#fff" />
+                  <LinearGradient colors={[PURPLE, TC.accent]} style={s.captureBtn}>
+                    <Ionicons name="camera" size={25} color={TC.text} />
                   </LinearGradient>
                 </TouchableOpacity>
                 <Text style={s.photoHint}>Take a meal photo or import one for AI analysis.</Text>

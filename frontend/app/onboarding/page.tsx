@@ -368,7 +368,7 @@ export default function OnboardingPage() {
       if (!profile?.goal) { setStep(0); return; }
       if (!profile?.gender || !profile?.date_of_birth || !profile?.height_cm || !profile?.weight_kg || !profile?.activity_level) { setStep(1); return; }
       if (!profile?.experience) { setStep(2); return; }
-      if (!profile?.equipment) { setStep(4); return; }
+      if (!profile?.equipment) { setStep(3); return; }
       if (!profile?.sleep_quality || !profile?.stress_level || !profile?.diet_pref) { setStep(5); return; }
     }
     checkResume();

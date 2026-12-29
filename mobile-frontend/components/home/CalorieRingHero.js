@@ -15,6 +15,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle, G } from 'react-native-svg';
+import { useTheme } from '../../context/ThemeContext';
 
 // ─── Ring geometry ───────────────────────────────────────────────────────────
 const RING_SIZE    = 200;
@@ -25,7 +26,7 @@ const CX           = RING_SIZE / 2;
 const CY           = RING_SIZE / 2;
 
 // ─── Colors — taken verbatim from Home.js C object + tokens.ts macros ───────
-const C = {
+const STATIC_C = {
   bg:      '#0F0B1E',
   card:    '#161230',
   border:  '#1E1A35',
@@ -79,6 +80,7 @@ export default function CalorieRingHero({
   name          = '',
   loading       = false,
 }) {
+  const { isDark, colors: C } = useTheme();
   const pct          = calorieGoal > 0 ? Math.min(caloriesEaten / calorieGoal, 1) : 0;
   const calRemaining = Math.max(calorieGoal - caloriesEaten, 0);
   const targetOffset = CIRCUMF * (1 - pct);
@@ -101,7 +103,7 @@ export default function CalorieRingHero({
   // ── Skeleton while loading ────────────────────────────────────────────────
   if (loading) {
     return (
-      <View style={s.root}>
+      <View style={[s.root, { backgroundColor: C.bg }]}>
         <View style={s.greetingPlaceholder} />
         <View style={s.ringWrap}>
           <Svg width={RING_SIZE} height={RING_SIZE}>
@@ -188,7 +190,7 @@ const s = StyleSheet.create({
     paddingBottom: 4,
   },
   greeting: {
-    color: C.text,
+    color: STATIC_C.text,
     fontSize: 20,
     fontWeight: '800',
     letterSpacing: -0.3,
@@ -199,7 +201,7 @@ const s = StyleSheet.create({
     width: 180,
     height: 22,
     borderRadius: 6,
-    backgroundColor: C.border,
+    backgroundColor: STATIC_C.border,
     marginBottom: 20,
     alignSelf: 'flex-start',
   },
@@ -217,14 +219,14 @@ const s = StyleSheet.create({
     alignItems: 'center',
   },
   calNum: {
-    color: C.text,
+    color: STATIC_C.text,
     fontSize: 44,
     fontWeight: '900',
     letterSpacing: -2,
     lineHeight: 50,
   },
   calLbl: {
-    color: C.sub,
+    color: STATIC_C.sub,
     fontSize: 13,
     fontWeight: '500',
     marginTop: 2,
@@ -233,13 +235,13 @@ const s = StyleSheet.create({
     width: 80,
     height: 44,
     borderRadius: 8,
-    backgroundColor: C.border,
+    backgroundColor: STATIC_C.border,
   },
   lblPlaceholder: {
     width: 56,
     height: 12,
     borderRadius: 4,
-    backgroundColor: C.border,
+    backgroundColor: STATIC_C.border,
     marginTop: 6,
   },
 
@@ -254,11 +256,11 @@ const s = StyleSheet.create({
 const p = StyleSheet.create({
   pill: {
     flex: 1,
-    backgroundColor: C.card,
+    backgroundColor: STATIC_C.card,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: STATIC_C.border,
   },
   pillTop: {
     flexDirection: 'row',
@@ -272,7 +274,7 @@ const p = StyleSheet.create({
     borderRadius: 4,
   },
   pillLabel: {
-    color: C.sub,
+    color: STATIC_C.sub,
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 0.4,
@@ -285,13 +287,13 @@ const p = StyleSheet.create({
     fontWeight: '800',
   },
   pillGoal: {
-    color: C.sub,
+    color: STATIC_C.sub,
     fontSize: 11,
     fontWeight: '500',
   },
   barBg: {
     height: 3,
-    backgroundColor: C.border,
+    backgroundColor: STATIC_C.border,
     borderRadius: 2,
     overflow: 'hidden',
   },

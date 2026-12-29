@@ -4,6 +4,7 @@ import { WebView } from 'react-native-webview'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Camera } from 'expo-camera'
+import { useTheme } from '../../context/ThemeContext'
 
 const GAME_HTML = `<!DOCTYPE html>
 <html>
@@ -133,6 +134,7 @@ waitForPose(function(){
 </html>`
 
 export default function FlappyBirdGame({ navigation }) {
+  const { isDark, colors: TC } = useTheme();
   const insets = useSafeAreaInsets()
   const webRef = useRef(null)
   const [ready, setReady] = useState(false)

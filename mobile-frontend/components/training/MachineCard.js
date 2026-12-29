@@ -3,21 +3,23 @@ import { TouchableOpacity, Image, View, Text, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { C } from '../../data/trainingData';
+import { useTheme } from '../../context/ThemeContext';
 
 export default function MachineCard({ machine, onPress }) {
+  const { isDark, colors: TC } = useTheme();
   return (
-    <TouchableOpacity style={s.card} onPress={() => onPress(machine)} activeOpacity={0.82}>
+    <TouchableOpacity style={[s.card, { backgroundColor: TC.card, borderColor: TC.border }]} onPress={() => onPress(machine)} activeOpacity={0.82}>
       {machine.imageUrl ? (
         <Image source={{ uri: machine.imageUrl }} style={s.bg} resizeMode="cover" />
       ) : (
-        <LinearGradient colors={['#1A1535', '#0F0B1E']} style={s.bg} />
+        <LinearGradient colors={['#1A1535', TC.bg]} style={s.bg} />
       )}
       <LinearGradient
         colors={['rgba(0,0,0,0.05)', 'rgba(8,4,24,0.92)']}
         style={[s.bg, { position: 'absolute' }]}
       />
       <View style={[s.badge, machine.isHome ? s.badgeHome : s.badgeGym]}>
-        <Ionicons name={machine.isHome ? 'home-outline' : 'barbell-outline'} size={9} color="#fff" />
+        <Ionicons name={machine.isHome ? 'home-outline' : 'barbell-outline'} size={9} color={TC.text} />
         <Text style={s.badgeTxt}>{machine.isHome ? 'HOME' : 'GYM'}</Text>
       </View>
       <View style={s.iconWrap}>

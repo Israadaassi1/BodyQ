@@ -1,6 +1,7 @@
 import { useAppTour }  from '../../hooks/useAppTour';
 import { STEPS }       from '../../constants/tourSteps';
 import { Animated, Dimensions, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 
 const { width: W } = Dimensions.get('window');
 const BUBBLE_W = 220;
@@ -11,6 +12,7 @@ const cBase    = { position: 'absolute', width: CORNER, height: CORNER };
 export { resetTour } from '../../services/tourService';
 
 export default function AppTour({ activeTab, onTabPress, showOnMount = false }) {
+  const { isDark, colors: TC } = useTheme();
   const {
     visible, computed, stepIdx,
     overlayOp, sL, sT, sW, sH, sR,
@@ -77,7 +79,7 @@ export default function AppTour({ activeTab, onTabPress, showOnMount = false }) 
               </TouchableOpacity>
             </View>
 
-            <Text style={s.title}>{step.title}</Text>
+            <Text style={[s.title, { color: TC.text }]}>{step.title}</Text>
             <Text style={s.body}>{step.body}</Text>
 
             <View style={s.dots}>

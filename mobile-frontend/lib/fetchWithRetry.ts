@@ -7,12 +7,17 @@ type RetryOptions = {
   silent?: boolean;
 };
 
+const NON_RETRYABLE_STATUSES = new Set([401, 403, 404, 422]);
+
+function isNonRetryable(err: unknown): boolean {
+  if (err && typeof err === 'object' && 'status' in err) {
+    return NON_RETRYABLE_STATUSES.has((err as { status: number }).status);
+  }
+  return false;
+}
+
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/**
- * Wraps an async function with exponential-backoff retry logic.
- * On final failure, routes through handleError.
- */
 export async function fetchWithRetry<T>(
   fn: () => Promise<T>,
   opts?: RetryOptions,
@@ -27,6 +32,7 @@ export async function fetchWithRetry<T>(
       return await fn();
     } catch (err) {
       lastError = err;
+      if (isNonRetryable(err)) break;
       if (attempt < maxRetries) {
         await wait(baseDelay * Math.pow(2, attempt));
       }

@@ -23,8 +23,9 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { TodayProvider } from './context/TodayContext';
 import { MilestoneProvider, useMilestones } from './context/MilestoneContext';
 import { NetworkProvider } from './context/NetworkContext';
+import { ThemeProvider, useTheme } from './context/ThemeContext';
 
-// ✅ Custom splash screen
+// Custom splash screen
 import CustomSplashScreen from './components/CustomSplashScreen';
 
 // Screens - Auth & Onboarding
@@ -161,7 +162,7 @@ function ConditionalAppTour({ activeTab, onTabPress }) {
 
 export default function App() {
   const [appIsReady, setAppIsReady] = useState(false);
-  const [splashDone, setSplashDone] = useState(false); // ✅ NEW
+  const [splashDone, setSplashDone] = useState(false);
   const [activeTab, setActiveTab] = useState('Home');
   const [activeRoute, setActiveRoute] = useState(null);
   const showYaraAssistant = YARA_ALLOWED_ROUTES.has(activeRoute);
@@ -195,7 +196,7 @@ export default function App() {
   // Fonts still loading — show nothing
   if (!appIsReady) return null;
 
-  // ✅ Fonts ready → show custom splash
+  // Fonts ready → show custom splash
   if (!splashDone) {
     return (
       <View style={{ flex: 1 }} onLayout={onLayoutRootView}>
@@ -205,41 +206,58 @@ export default function App() {
     );
   }
 
-  // ✅ Splash finished → show the real app
+  // Splash finished → show the real app
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ErrorBoundary>
-      <NetworkProvider>
-      <SafeAreaProvider>
-        <AuthProvider>
-          <TodayProvider>
-            <MilestoneProvider>
-              <View style={styles.container} onLayout={onLayoutRootView}>
-                <StatusBar style="light" />
-                <NavigationContainer
-                  ref={navigationRef}
-                  linking={linking}
-                  onStateChange={(state) => setActiveRoute(getActiveRouteName(state))}
-                >
-                  <Navigation />
-                </NavigationContainer>
-                <DirectMessageNotifications activeRoute={activeRoute} />
-                {showYaraAssistant && (
-                  <YaraAssistant
-                    onOpenSchedule={() => navigationRef.current?.navigate('Schedule')}
-                  />
-                )}
-                <ConditionalAppTour activeTab={activeTab} onTabPress={setActiveTab} />
-                <CelebrationOverlay />
-                <MilestoneCelebrationOverlay />
-              </View>
-            </MilestoneProvider>
-          </TodayProvider>
-        </AuthProvider>
-      </SafeAreaProvider>
-      </NetworkProvider>
+        <NetworkProvider>
+          <SafeAreaProvider>
+            <ThemeProvider>
+              <AuthProvider>
+                <TodayProvider>
+                  <MilestoneProvider>
+                    <ThemedApp
+                      onLayoutRootView={onLayoutRootView}
+                      navigationRef={navigationRef}
+                      setActiveRoute={setActiveRoute}
+                      showYaraAssistant={showYaraAssistant}
+                      activeTab={activeTab}
+                      setActiveTab={setActiveTab}
+                      activeRoute={activeRoute}
+                    />
+                  </MilestoneProvider>
+                </TodayProvider>
+              </AuthProvider>
+            </ThemeProvider>
+          </SafeAreaProvider>
+        </NetworkProvider>
       </ErrorBoundary>
     </GestureHandlerRootView>
+  );
+}
+
+function ThemedApp({ onLayoutRootView, navigationRef, setActiveRoute, showYaraAssistant, activeTab, setActiveTab, activeRoute }) {
+  const { isDark, colors } = useTheme();
+  return (
+    <View style={[styles.container, { backgroundColor: colors.bg }]} onLayout={onLayoutRootView}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <NavigationContainer
+        ref={navigationRef}
+        linking={linking}
+        onStateChange={(state) => setActiveRoute(getActiveRouteName(state))}
+      >
+        <Navigation />
+      </NavigationContainer>
+      <DirectMessageNotifications activeRoute={activeRoute} />
+      {showYaraAssistant && (
+        <YaraAssistant
+          onOpenSchedule={() => navigationRef.current?.navigate('Schedule')}
+        />
+      )}
+      <ConditionalAppTour activeTab={activeTab} onTabPress={setActiveTab} />
+      <CelebrationOverlay />
+      <MilestoneCelebrationOverlay />
+    </View>
   );
 }
 

@@ -1,6 +1,8 @@
 import { TouchableOpacity, Text, StyleSheet } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 
 export default function PillButton({ label, selected, onPress, color, T }) {
+  const { isDark, colors: TC } = useTheme();
   const c = color || T.purple;
   return (
     <TouchableOpacity

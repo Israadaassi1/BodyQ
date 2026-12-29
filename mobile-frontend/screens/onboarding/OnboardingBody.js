@@ -1,6 +1,7 @@
 // src/components/navigation/NavBar.js
 import { Ionicons } from '@expo/vector-icons';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 
 const TABS = [
     { key: 'Home', label: 'Home', icon: 'home', iconActive: 'home' },
@@ -11,6 +12,7 @@ const TABS = [
 ];
 
 export default function NavBar({ activeTab, onTabPress }) {
+  const { isDark, colors: TC } = useTheme();
     return (
         <View style={s.bar}>
             {TABS.map(tab => {
@@ -27,7 +29,7 @@ export default function NavBar({ activeTab, onTabPress }) {
                             <Ionicons
                                 name={active ? tab.iconActive : tab.icon}
                                 size={22}
-                                color={active ? '#0D0D0D' : '#6B5F8A'}
+                                color={active ? '#0D0D0D' : TC.sub}
                             />
                         </View>
                         <Text style={[s.label, active && s.labelActive]}>{tab.label}</Text>

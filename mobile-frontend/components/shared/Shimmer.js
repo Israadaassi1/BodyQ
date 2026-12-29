@@ -8,12 +8,14 @@
  */
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 
 const BASE  = '#1E1A35';
 const SHINE = '#2A2550';
 
 // ── Single shimmer block ──────────────────────────────────────
 function ShimmerBlock({ width = '100%', height = 16, radius = 8, style }) {
+  const { isDark, colors: TC } = useTheme();
   const opacity = useRef(new Animated.Value(0.4)).current;
 
   useEffect(() => {

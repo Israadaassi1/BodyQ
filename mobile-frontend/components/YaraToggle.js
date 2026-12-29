@@ -4,6 +4,7 @@ import {
   TouchableOpacity, View, Text,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useTheme } from '../context/ThemeContext';
 
 const SIZE      = 78;   // mascot image size
 const GLOW_MID  = SIZE + 16;
@@ -32,6 +33,7 @@ function YaraFallback() {
 }
 
 export default function YaraToggle() {
+  const { isDark, colors: TC } = useTheme();
   const navigation = useNavigation();
   const [imgError, setImgError] = useState(false);
 

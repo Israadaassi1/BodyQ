@@ -1,6 +1,8 @@
 import { TouchableOpacity, View, Text, StyleSheet } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 
 export default function SelectCard({ emoji, title, sub, selected, onPress, T }) {
+  const { isDark, colors: TC } = useTheme();
   return (
     <TouchableOpacity
       style={[s.card, { backgroundColor: T.card, borderColor: selected ? T.purple : T.border },
@@ -14,7 +16,7 @@ export default function SelectCard({ emoji, title, sub, selected, onPress, T }) 
       </View>
       <View style={[s.check, { borderColor: selected ? T.purple : T.border },
         selected && { backgroundColor: T.purple }]}>
-        {selected && <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>✓</Text>}
+        {selected && <Text style={{ color: TC.text, fontSize: 11, fontWeight: '800' }}>✓</Text>}
       </View>
     </TouchableOpacity>
   );

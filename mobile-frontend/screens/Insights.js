@@ -19,7 +19,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FS } from '../constants/typography';
 import { Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
+import { useTheme } from '../context/ThemeContext';
 import { useInsights } from '../hooks/useInsights';
 import { useMilestones } from '../context/MilestoneContext';
 import { generateAndCacheInsights } from '../services/yaraInsightsService';
@@ -32,19 +34,19 @@ import MilestonePath from '../components/reports/MilestonePath';
 
 const PERIODS = ['Week', 'Month', '3 Months'];
 
-function Skeleton({ width, height, style }) {
+function Skeleton({ width, height, style, color }) {
   return (
-    <View style={[{ width, height, backgroundColor: '#2D2252', borderRadius: 8, opacity: 0.6 }, style]} />
+    <View style={[{ width, height, backgroundColor: color || '#2D2252', borderRadius: 8, opacity: 0.6 }, style]} />
   );
 }
 
 // ─── Macro bar ────────────────────────────────────────────────────────────────
-function MacroBar({ label, grams, color, total }) {
+function MacroBar({ label, grams, color, total, TC }) {
   const pct = total > 0 ? Math.min((grams / total) * 100, 100) : 0;
   return (
     <View style={st.macroRow}>
-      <Text style={st.macroLabel}>{label}</Text>
-      <View style={st.macroBarBg}>
+      <Text style={[st.macroLabel, { color: TC.sub }]}>{label}</Text>
+      <View style={[st.macroBarBg, { backgroundColor: TC.barBg }]}>
         <View style={[st.macroBarFill, { width: `${pct}%`, backgroundColor: color }]} />
       </View>
       <Text style={[st.macroVal, { color }]}>{grams}g</Text>
@@ -53,15 +55,15 @@ function MacroBar({ label, grams, color, total }) {
 }
 
 // ─── Muscle fatigue row ───────────────────────────────────────────────────────
-function FatigueRow({ muscle }) {
-  const color = muscle.fatigue_pct >= 70 ? '#A38DF2'
-    : muscle.fatigue_pct >= 40            ? '#FF9500'
-    : '#CDF27E';
+function FatigueRow({ muscle, TC }) {
+  const color = muscle.fatigue_pct >= 70 ? TC.accent
+    : muscle.fatigue_pct >= 40            ? TC.orange
+    : TC.lime;
   return (
     <View style={st.fatigueRow}>
       <View style={[st.fatigueDot, { backgroundColor: color }]} />
-      <Text style={st.fatigueName}>{muscle.muscle_name}</Text>
-      <View style={st.fatigueBarBg}>
+      <Text style={[st.fatigueName, { color: TC.textSecondary }]}>{muscle.muscle_name}</Text>
+      <View style={[st.fatigueBarBg, { backgroundColor: TC.barBg }]}>
         <View style={[st.fatigueBarFill, { width: `${muscle.fatigue_pct}%`, backgroundColor: color }]} />
       </View>
       <Text style={[st.fatiguePct, { color }]}>{muscle.fatigue_pct}%</Text>
@@ -72,6 +74,7 @@ function FatigueRow({ muscle }) {
 
 // ─── Main screen ──────────────────────────────────────────────────────────────
 export default function Insights() {
+  const { isDark, colors: TC } = useTheme();
   const [period, setPeriod] = useState('Week');
 
   const {
@@ -179,28 +182,28 @@ export default function Insights() {
   thisMonday.setDate(today.getDate() - daysToMon);
 
   function heatColor(intensity) {
-    if (intensity >= 4) return '#9D85F5';
-    if (intensity === 3) return '#6F4BF2';
-    if (intensity === 2) return '#4A2F8A';
-    if (intensity === 1) return '#2D1F5E';
-    return '#1A1432';
+    if (intensity >= 4) return TC.accent;
+    if (intensity === 3) return TC.highlight;
+    if (intensity === 2) return isDark ? '#4A2F8A' : '#C4B5F0';
+    if (intensity === 1) return isDark ? '#2D1F5E' : '#DDD5F2';
+    return isDark ? '#1A1432' : '#EDE8FA';
   }
 
   if (error) {
     return (
-      <View style={[st.root, { justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={{ color: '#FF6464', fontSize: 14, textAlign: 'center', padding: 20 }}>
+      <LinearGradient colors={TC.gradient} style={[st.root, { justifyContent: 'center', alignItems: 'center' }]}>
+        <Text style={{ color: TC.errorLight, fontSize: 14, textAlign: 'center', padding: 20 }}>
           Failed to load insights.{'\n'}Check your connection and try again.
         </Text>
-      </View>
+      </LinearGradient>
     );
   }
 
   if (isLoading) {
     return (
-      <View style={[st.root, { justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={{ color: '#7A6AAA', fontSize: 14 }}>Loading your insights...</Text>
-      </View>
+      <LinearGradient colors={TC.gradient} style={[st.root, { justifyContent: 'center', alignItems: 'center' }]}>
+        <Text style={{ color: TC.sub, fontSize: 14 }}>Loading your insights...</Text>
+      </LinearGradient>
     );
   }
 
@@ -208,63 +211,76 @@ export default function Insights() {
                      (nutritionSummary?.avgCarbs   ?? 0) +
                      (nutritionSummary?.avgFat     ?? 0);
 
+  const cardStyle = [st.card, { backgroundColor: TC.card, borderColor: TC.border, shadowColor: TC.shadowCard, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 1, shadowRadius: 20, elevation: 6 }];
+  const legendColors = [
+    { c: TC.lime, l: 'Fresh' },
+    { c: TC.orange, l: 'Sore' },
+    { c: TC.accent, l: 'Fatigued' },
+  ];
+  const heatLegendColors = [
+    isDark ? '#1A1432' : '#EDE8FA',
+    isDark ? '#2D1F5E' : '#DDD5F2',
+    isDark ? '#4A2F8A' : '#C4B5F0',
+    TC.highlight,
+  ];
+
   return (
-    <View style={st.root}>
+    <LinearGradient colors={TC.gradient} style={st.root}>
       <ScrollView
         contentContainerStyle={st.scroll}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#C8F135" colors={['#C8F135']} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={TC.lime} colors={[TC.lime]} />
         }
       >
 
         {/* ── Header ── */}
         <View style={st.header}>
-          <Text style={st.title}>Insights</Text>
+          <Text style={[st.title, { color: TC.text }]}>Insights</Text>
         </View>
 
         {/* ── Period selector ── */}
-        <View style={st.periodRow}>
+        <View style={[st.periodRow, { backgroundColor: TC.cardAlt, borderColor: TC.borderHard }]}>
           {PERIODS.map(p => (
             <TouchableOpacity
               key={p}
-              style={[st.periodBtn, period === p && st.periodBtnActive]}
+              style={[st.periodBtn, period === p && [st.periodBtnActive, { backgroundColor: TC.highlight }]]}
               onPress={() => setPeriod(p)}
             >
-              <Text style={[st.periodLabel, period === p && st.periodLabelActive]}>{p}</Text>
+              <Text style={[st.periodLabel, { color: TC.sub }, period === p && { color: TC.text }]}>{p}</Text>
             </TouchableOpacity>
           ))}
         </View>
 
         {/* ── Health Score Trend ── */}
-        <View style={st.card}>
-          <Text style={st.cardTitle}>Health Score Trend</Text>
-          <Text style={st.cardSub}>Workout · Steps · Food · Sleep · Water</Text>
+        <View style={cardStyle}>
+          <Text style={[st.cardTitle, { color: TC.text }]}>Health Score Trend</Text>
+          <Text style={[st.cardSub, { color: TC.sub }]}>Workout · Steps · Food · Sleep · Water</Text>
           <View style={st.lineChart}>
             {data.map((val, i) => {
               const barH   = max > 0 ? (val / max) * 100 : 0;
               const isLast = i === data.length - 1;
               return (
                 <View key={i} style={st.lineBarCol}>
-                  {isLast && <Text style={st.lineBarTip}>{val}</Text>}
-                  <View style={[st.lineBar, { height: barH }, isLast && st.lineBarActive]} />
+                  {isLast && <Text style={[st.lineBarTip, { color: TC.lime }]}>{val}</Text>}
+                  <View style={[st.lineBar, { height: barH, backgroundColor: TC.borderHard }, isLast && { backgroundColor: TC.highlight }]} />
                 </View>
               );
             })}
           </View>
           <View style={st.chartFooter}>
-            <Text style={st.chartFooterLabel}>Low: {Math.min(...data)}</Text>
-            <Text style={st.chartFooterLabel}>Avg: {Math.round(data.reduce((a, b) => a + b, 0) / data.length)}</Text>
-            <Text style={st.chartFooterLabel}>Peak: {max}</Text>
+            <Text style={[st.chartFooterLabel, { color: TC.sub }]}>Low: {Math.min(...data)}</Text>
+            <Text style={[st.chartFooterLabel, { color: TC.sub }]}>Avg: {Math.round(data.reduce((a, b) => a + b, 0) / data.length)}</Text>
+            <Text style={[st.chartFooterLabel, { color: TC.sub }]}>Peak: {max}</Text>
           </View>
         </View>
 
         {/* ── Summary Metrics Grid ── */}
         <View style={st.metricsGrid}>
           {(metrics ?? []).map(m => (
-            <View key={m.label} style={st.metricCard}>
-              <Text style={st.metricValue}>{m.value}</Text>
-              <Text style={st.metricLabel}>{m.label}</Text>
+            <View key={m.label} style={[st.metricCard, { backgroundColor: TC.card, borderColor: TC.border, shadowColor: TC.shadowCard, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 1, shadowRadius: 12, elevation: 3 }]}>
+              <Text style={[st.metricValue, { color: TC.text }]}>{m.value}</Text>
+              <Text style={[st.metricLabel, { color: TC.sub }]}>{m.label}</Text>
               <View style={[st.deltaBadge, m.up ? st.deltaUp : st.deltaDown]}>
                 <Text style={[st.deltaText, m.up ? st.deltaTextUp : st.deltaTextDown]}>
                   {m.up ? '↑' : '↓'} {m.delta}
@@ -275,63 +291,63 @@ export default function Insights() {
         </View>
 
         {/* ── Nutrition Overview ── */}
-        <Text style={st.sectionTitle}>Nutrition Overview</Text>
-        <View style={st.card}>
+        <Text style={[st.sectionTitle, { color: TC.text }]}>Nutrition Overview</Text>
+        <View style={cardStyle}>
           {nutritionSummary ? (
             <>
               <View style={st.nutritionHeader}>
                 <View>
-                  <Text style={st.nutritionCal}>{nutritionSummary.avgCal}</Text>
-                  <Text style={st.nutritionCalLabel}>avg kcal / day</Text>
+                  <Text style={[st.nutritionCal, { color: TC.text }]}>{nutritionSummary.avgCal}</Text>
+                  <Text style={[st.nutritionCalLabel, { color: TC.sub }]}>avg kcal / day</Text>
                 </View>
-                <View style={st.nutritionBadge}>
-                  <Text style={st.nutritionBadgeTxt}>
+                <View style={[st.nutritionBadge, { backgroundColor: TC.highlight + '20', borderColor: TC.borderHard }]}>
+                  <Text style={[st.nutritionBadgeTxt, { color: TC.accent }]}>
                     {nutritionSummary.loggedDays} day{nutritionSummary.loggedDays !== 1 ? 's' : ''} logged
                   </Text>
                 </View>
               </View>
-              <MacroBar label="Protein" grams={nutritionSummary.avgProtein} color="#A38DF2" total={macroTotal} />
-              <MacroBar label="Carbs"   grams={nutritionSummary.avgCarbs}   color="#CDF27E" total={macroTotal} />
-              <MacroBar label="Fat"     grams={nutritionSummary.avgFat}     color="#FF9500" total={macroTotal} />
+              <MacroBar label="Protein" grams={nutritionSummary.avgProtein} color={TC.accent} total={macroTotal} TC={TC} />
+              <MacroBar label="Carbs"   grams={nutritionSummary.avgCarbs}   color={TC.lime} total={macroTotal} TC={TC} />
+              <MacroBar label="Fat"     grams={nutritionSummary.avgFat}     color={TC.orange} total={macroTotal} TC={TC} />
             </>
           ) : (
-            <Text style={st.emptyTxt}>No food logged yet this {period.toLowerCase()}.</Text>
+            <Text style={[st.emptyTxt, { color: TC.sub }]}>No food logged yet this {period.toLowerCase()}.</Text>
           )}
         </View>
 
         {/* ── Workout Breakdown ── */}
-        <Text style={st.sectionTitle}>Workout Breakdown</Text>
-        <View style={[st.card, st.workoutRow]}>
+        <Text style={[st.sectionTitle, { color: TC.text }]}>Workout Breakdown</Text>
+        <View style={[cardStyle, st.workoutRow]}>
           <View style={st.workoutStat}>
-            <Text style={st.workoutStatVal}>{workoutSummary?.count ?? 0}</Text>
-            <Text style={st.workoutStatLabel}>Sessions</Text>
+            <Text style={[st.workoutStatVal, { color: TC.text }]}>{workoutSummary?.count ?? 0}</Text>
+            <Text style={[st.workoutStatLabel, { color: TC.sub }]}>Sessions</Text>
           </View>
-          <View style={st.workoutDivider} />
+          <View style={[st.workoutDivider, { backgroundColor: TC.borderHard }]} />
           <View style={st.workoutStat}>
-            <Text style={st.workoutStatVal}>{workoutSummary?.avgDurationMin ?? 0}</Text>
-            <Text style={st.workoutStatLabel}>Avg min</Text>
+            <Text style={[st.workoutStatVal, { color: TC.text }]}>{workoutSummary?.avgDurationMin ?? 0}</Text>
+            <Text style={[st.workoutStatLabel, { color: TC.sub }]}>Avg min</Text>
           </View>
-          <View style={st.workoutDivider} />
+          <View style={[st.workoutDivider, { backgroundColor: TC.borderHard }]} />
           <View style={st.workoutStat}>
-            <Text style={st.workoutStatVal}>{workoutSummary?.totalCal ?? 0}</Text>
-            <Text style={st.workoutStatLabel}>kcal burned</Text>
+            <Text style={[st.workoutStatVal, { color: TC.text }]}>{workoutSummary?.totalCal ?? 0}</Text>
+            <Text style={[st.workoutStatLabel, { color: TC.sub }]}>kcal burned</Text>
           </View>
         </View>
 
         {/* ── Recovery Status ── */}
         {muscleFatigue?.length > 0 && (
           <>
-            <Text style={st.sectionTitle}>Recovery Status</Text>
-            <View style={st.card}>
-              <Text style={st.cardSub}>From your last training sessions</Text>
+            <Text style={[st.sectionTitle, { color: TC.text }]}>Recovery Status</Text>
+            <View style={cardStyle}>
+              <Text style={[st.cardSub, { color: TC.sub }]}>From your last training sessions</Text>
               {muscleFatigue.slice(0, 5).map(m => (
-                <FatigueRow key={m.muscle_name} muscle={m} />
+                <FatigueRow key={m.muscle_name} muscle={m} TC={TC} />
               ))}
               <View style={st.fatigueLegend}>
-                {[{ c: '#CDF27E', l: 'Fresh' }, { c: '#FF9500', l: 'Sore' }, { c: '#A38DF2', l: 'Fatigued' }].map(({ c, l }) => (
+                {legendColors.map(({ c, l }) => (
                   <View key={l} style={st.fatigueLegendItem}>
                     <View style={[st.fatigueDot, { backgroundColor: c }]} />
-                    <Text style={st.fatigueLegendTxt}>{l}</Text>
+                    <Text style={[st.fatigueLegendTxt, { color: TC.sub }]}>{l}</Text>
                   </View>
                 ))}
               </View>
@@ -340,47 +356,47 @@ export default function Insights() {
         )}
 
         {/* ── AI Discoveries ── */}
-        <Text style={st.sectionTitle}>AI Discoveries</Text>
+        <Text style={[st.sectionTitle, { color: TC.text }]}>AI Discoveries</Text>
         {insightsLoading
           ? Array.from({ length: 4 }).map((_, i) => (
-              <View key={i} style={[st.insightCard, { borderLeftColor: '#3D2F7A' }]}>
+              <View key={i} style={[st.insightCard, { backgroundColor: TC.cardAlt, borderColor: TC.borderHard, borderLeftColor: TC.borderHard }]}>
                 <View style={st.insightHeader}>
-                  <Skeleton width={32} height={32} style={{ borderRadius: 6 }} />
+                  <Skeleton width={32} height={32} style={{ borderRadius: 6 }} color={TC.barBg} />
                   <View style={st.insightMeta}>
-                    <Skeleton width={70}  height={11} style={{ marginBottom: 6 }} />
-                    <Skeleton width={140} height={14} />
+                    <Skeleton width={70}  height={11} style={{ marginBottom: 6 }} color={TC.barBg} />
+                    <Skeleton width={140} height={14} color={TC.barBg} />
                   </View>
                 </View>
-                <Skeleton width="100%" height={38} style={{ marginTop: 4 }} />
+                <Skeleton width="100%" height={38} style={{ marginTop: 4 }} color={TC.barBg} />
               </View>
             ))
           : aiInsights.length > 0
             ? aiInsights.map((ins, i) => (
-                <View key={i} style={[st.insightCard, { borderLeftColor: ins.color }]}>
+                <View key={i} style={[st.insightCard, { backgroundColor: TC.cardAlt, borderColor: TC.borderHard, borderLeftColor: ins.color }]}>
                   <View style={st.insightHeader}>
                     <Text style={st.insightIcon}>{ins.icon}</Text>
                     <View style={st.insightMeta}>
                       <Text style={[st.insightTag, { color: ins.color }]}>{ins.tag}</Text>
-                      <Text style={st.insightTitle}>{ins.title}</Text>
+                      <Text style={[st.insightTitle, { color: TC.text }]}>{ins.title}</Text>
                     </View>
                   </View>
-                  <Text style={st.insightText}>{ins.text}</Text>
+                  <Text style={[st.insightText, { color: TC.textSecondary }]}>{ins.text}</Text>
                 </View>
               ))
             : (
-                <View style={[st.card, { alignItems: 'center', paddingVertical: 24 }]}>
+                <View style={[cardStyle, { alignItems: 'center', paddingVertical: 24 }]}>
                   <Text style={{ fontSize: 32, marginBottom: 8 }}>🤖</Text>
-                  <Text style={st.emptyTxt}>Not enough data yet.{'\n'}Keep logging to unlock AI insights!</Text>
+                  <Text style={[st.emptyTxt, { color: TC.sub }]}>Not enough data yet.{'\n'}Keep logging to unlock AI insights!</Text>
                 </View>
               )
         }
 
         {/* ── Activity Heatmap ── */}
-        <Text style={st.sectionTitle}>Activity Heatmap</Text>
-        <View style={st.card}>
+        <Text style={[st.sectionTitle, { color: TC.text }]}>Activity Heatmap</Text>
+        <View style={cardStyle}>
           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, di) => (
             <View key={day} style={st.heatRow}>
-              <Text style={st.heatDay}>{day}</Text>
+              <Text style={[st.heatDay, { color: TC.sub }]}>{day}</Text>
               {Array.from({ length: 6 }).map((_, hi) => {
                 const cellDate = new Date(thisMonday);
                 cellDate.setDate(thisMonday.getDate() - (5 - hi) * 7 + di);
@@ -391,19 +407,19 @@ export default function Insights() {
             </View>
           ))}
           <View style={st.heatLegend}>
-            <Text style={st.heatLegendLabel}>Less</Text>
-            {['#1A1432', '#2D1F5E', '#4A2F8A', '#6F4BF2'].map(c => (
-              <View key={c} style={[st.heatCell, { backgroundColor: c }]} />
+            <Text style={[st.heatLegendLabel, { color: TC.sub }]}>Less</Text>
+            {heatLegendColors.map((c, i) => (
+              <View key={i} style={[st.heatCell, { backgroundColor: c }]} />
             ))}
-            <Text style={st.heatLegendLabel}>More</Text>
+            <Text style={[st.heatLegendLabel, { color: TC.sub }]}>More</Text>
           </View>
         </View>
 
         {/* ── Performance Reports ── */}
-        <Text style={st.sectionTitle}>Performance Reports</Text>
+        <Text style={[st.sectionTitle, { color: TC.text }]}>Performance Reports</Text>
         <MilestonePath progress={milestoneProgress} currentStreak={currentStreak} />
-        <View style={st.card}>
-          <Text style={st.cardSub}>Unlock reports by maintaining your daily streak</Text>
+        <View style={cardStyle}>
+          <Text style={[st.cardSub, { color: TC.sub }]}>Unlock reports by maintaining your daily streak</Text>
           {['weekly', 'monthly', 'quarterly', 'biannual', 'yearly'].map(type => {
             const unlocked = isUnlocked(type);
             const state = unlocked ? 'available' : 'not_available';
@@ -422,16 +438,16 @@ export default function Insights() {
         {/* ── Recent AI Coaching ── */}
         {aiHistory?.length > 0 && (
           <>
-            <Text style={st.sectionTitle}>Recent AI Coaching</Text>
+            <Text style={[st.sectionTitle, { color: TC.text }]}>Recent AI Coaching</Text>
             {aiHistory.slice(0, 5).map((item, i) => (
-              <View key={i} style={st.coachCard}>
+              <View key={i} style={[st.coachCard, { backgroundColor: TC.cardAlt, borderColor: TC.borderHard, borderLeftColor: TC.highlight }]}>
                 <View style={st.coachHeader}>
-                  <Text style={st.coachType}>{item.insight_type?.toUpperCase()}</Text>
-                  <Text style={st.coachDate}>
+                  <Text style={[st.coachType, { color: TC.highlight }]}>{item.insight_type?.toUpperCase()}</Text>
+                  <Text style={[st.coachDate, { color: TC.sub }]}>
                     {new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                   </Text>
                 </View>
-                <Text style={st.coachText}>{item.message}</Text>
+                <Text style={[st.coachText, { color: TC.textSecondary }]}>{item.message}</Text>
               </View>
             ))}
           </>
@@ -445,40 +461,39 @@ export default function Insights() {
         html={reportHtml}
         onClose={() => { setReportVisible(false); setReportHtml(null); }}
       />
-    </View>
+    </LinearGradient>
   );
 }
 
 
 const st = StyleSheet.create({
-  root:   { flex: 1, backgroundColor: '#241C40' },
+  root:   { flex: 1 },
   scroll: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 20 },
 
   header:      { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 },
-  title:       { color: '#fff', fontSize: FS.screenTitle, fontWeight: '800' },
+  title:       { fontSize: FS.screenTitle, fontWeight: '800' },
 
-  periodRow:         { flexDirection: 'row', backgroundColor: '#1A1432', borderRadius: 12, padding: 4, marginBottom: 20, borderWidth: 1, borderColor: '#3D2F7A' },
+  periodRow:         { flexDirection: 'row', borderRadius: 12, padding: 4, marginBottom: 20, borderWidth: 1 },
   periodBtn:         { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 10 },
-  periodBtnActive:   { backgroundColor: '#6F4BF2' },
-  periodLabel:       { color: '#7A6AAA', fontSize: FS.body, fontWeight: '600' },
-  periodLabelActive: { color: '#fff' },
+  periodBtnActive:   {},
+  periodLabel:       { fontSize: FS.body, fontWeight: '600' },
 
-  card:             { backgroundColor: '#1A1432', borderRadius: 20, padding: 18, marginBottom: 20, borderWidth: 1, borderColor: '#3D2F7A' },
-  cardTitle:        { color: '#fff', fontSize: FS.btnPrimary, fontWeight: '700', marginBottom: 4 },
-  cardSub:          { color: '#7A6AAA', fontSize: FS.sub, marginBottom: 14 },
+  card:             { borderRadius: 20, padding: 18, marginBottom: 20, borderWidth: 1 },
+  cardTitle:        { fontSize: FS.btnPrimary, fontWeight: '700', marginBottom: 4 },
+  cardSub:          { fontSize: FS.sub, marginBottom: 14 },
 
   lineChart:        { flexDirection: 'row', alignItems: 'flex-end', height: 110, gap: 4, marginBottom: 12 },
   lineBarCol:       { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
-  lineBarTip:       { color: '#CDF27E', fontSize: FS.label, fontWeight: '700', marginBottom: 3 },
-  lineBar:          { width: '80%', backgroundColor: '#3D2F7A', borderRadius: 4 },
-  lineBarActive:    { backgroundColor: '#6F4BF2' },
+  lineBarTip:       { fontSize: FS.label, fontWeight: '700', marginBottom: 3 },
+  lineBar:          { width: '80%', borderRadius: 4 },
+  lineBarActive:    {},
   chartFooter:      { flexDirection: 'row', justifyContent: 'space-between' },
-  chartFooterLabel: { color: '#7A6AAA', fontSize: FS.sub },
+  chartFooterLabel: { fontSize: FS.sub },
 
   metricsGrid:   { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 24 },
-  metricCard:    { backgroundColor: '#1A1432', borderRadius: 16, padding: 16, width: '47%', borderWidth: 1, borderColor: '#3D2F7A', alignItems: 'flex-start' },
-  metricValue:   { color: '#fff', fontSize: FS.screenTitle, fontWeight: '800' },
-  metricLabel:   { color: '#7A6AAA', fontSize: FS.btnSecondary, marginTop: 2, marginBottom: 8 },
+  metricCard:    { borderRadius: 16, padding: 16, width: '47%', borderWidth: 1, alignItems: 'flex-start' },
+  metricValue:   { fontSize: FS.screenTitle, fontWeight: '800' },
+  metricLabel:   { fontSize: FS.btnSecondary, marginTop: 2, marginBottom: 8 },
   deltaBadge:    { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
   deltaUp:       { backgroundColor: 'rgba(205,242,126,0.15)' },
   deltaDown:     { backgroundColor: 'rgba(255,100,100,0.15)' },
@@ -486,59 +501,59 @@ const st = StyleSheet.create({
   deltaTextUp:   { color: '#CDF27E' },
   deltaTextDown: { color: '#FF6464' },
 
-  sectionTitle: { color: '#fff', fontSize: FS.sectionTitle, fontWeight: '700', marginBottom: 12 },
-  emptyTxt:     { color: '#7A6AAA', fontSize: FS.body, textAlign: 'center', lineHeight: 20 },
+  sectionTitle: { fontSize: FS.sectionTitle, fontWeight: '700', marginBottom: 12 },
+  emptyTxt:     { fontSize: FS.body, textAlign: 'center', lineHeight: 20 },
 
   // Nutrition
   nutritionHeader:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 },
-  nutritionCal:       { color: '#fff', fontSize: FS.hero, fontWeight: '800', letterSpacing: -1 },
-  nutritionCalLabel:  { color: '#7A6AAA', fontSize: FS.sub, marginTop: 2 },
-  nutritionBadge:     { backgroundColor: 'rgba(111,75,242,0.2)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: '#3D2F7A' },
-  nutritionBadgeTxt:  { color: '#A38DF2', fontSize: FS.sub, fontWeight: '700' },
+  nutritionCal:       { fontSize: FS.hero, fontWeight: '800', letterSpacing: -1 },
+  nutritionCalLabel:  { fontSize: FS.sub, marginTop: 2 },
+  nutritionBadge:     { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1 },
+  nutritionBadgeTxt:  { fontSize: FS.sub, fontWeight: '700' },
   macroRow:           { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
-  macroLabel:         { color: '#7A6AAA', fontSize: FS.btnSecondary, width: 48 },
-  macroBarBg:         { flex: 1, height: 6, backgroundColor: '#2D1F5E', borderRadius: 3, overflow: 'hidden' },
+  macroLabel:         { fontSize: FS.btnSecondary, width: 48 },
+  macroBarBg:         { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
   macroBarFill:       { height: 6, borderRadius: 3 },
   macroVal:           { fontSize: FS.btnSecondary, fontWeight: '700', width: 36, textAlign: 'right' },
 
   // Workout breakdown
   workoutRow:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
   workoutStat:     { alignItems: 'center', flex: 1 },
-  workoutStatVal:  { color: '#fff', fontSize: FS.screenTitle, fontWeight: '800' },
-  workoutStatLabel:{ color: '#7A6AAA', fontSize: FS.sub, marginTop: 4 },
-  workoutDivider:  { width: 1, height: 40, backgroundColor: '#3D2F7A' },
+  workoutStatVal:  { fontSize: FS.screenTitle, fontWeight: '800' },
+  workoutStatLabel:{ fontSize: FS.sub, marginTop: 4 },
+  workoutDivider:  { width: 1, height: 40 },
 
   // Recovery / muscle fatigue
   fatigueRow:        { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
   fatigueDot:        { width: 8, height: 8, borderRadius: 4 },
-  fatigueName:       { color: '#C8BFEE', fontSize: FS.btnSecondary, fontWeight: '600', width: 80 },
-  fatigueBarBg:      { flex: 1, height: 5, backgroundColor: '#2D1F5E', borderRadius: 3, overflow: 'hidden' },
+  fatigueName:       { fontSize: FS.btnSecondary, fontWeight: '600', width: 80 },
+  fatigueBarBg:      { flex: 1, height: 5, borderRadius: 3, overflow: 'hidden' },
   fatigueBarFill:    { height: 5, borderRadius: 3 },
   fatiguePct:        { fontSize: FS.sub, fontWeight: '800', width: 34, textAlign: 'right' },
   fatigueLegend:     { flexDirection: 'row', gap: 12, marginTop: 8, justifyContent: 'flex-end' },
   fatigueLegendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  fatigueLegendTxt:  { color: '#7A6AAA', fontSize: FS.label },
+  fatigueLegendTxt:  { fontSize: FS.label },
 
   // AI cards
-  insightCard:   { backgroundColor: '#1A1432', borderRadius: 16, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: '#3D2F7A', borderLeftWidth: 4 },
+  insightCard:   { borderRadius: 16, padding: 16, marginBottom: 12, borderWidth: 1, borderLeftWidth: 4 },
   insightHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
   insightIcon:   { fontSize: 28 },
   insightMeta:   { flex: 1 },
   insightTag:    { fontSize: FS.label, fontWeight: '700', letterSpacing: 1, marginBottom: 2 },
-  insightTitle:  { color: '#fff', fontSize: FS.btnPrimary, fontWeight: '700' },
-  insightText:   { color: '#C8BFEE', fontSize: FS.body, lineHeight: 19 },
+  insightTitle:  { fontSize: FS.btnPrimary, fontWeight: '700' },
+  insightText:   { fontSize: FS.body, lineHeight: 19 },
 
   // Heatmap
   heatRow:          { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
-  heatDay:          { color: '#7A6AAA', fontSize: FS.label, width: 28 },
+  heatDay:          { fontSize: FS.label, width: 28 },
   heatCell:         { width: 28, height: 28, borderRadius: 6 },
   heatLegend:       { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, justifyContent: 'flex-end' },
-  heatLegendLabel:  { color: '#7A6AAA', fontSize: FS.label },
+  heatLegendLabel:  { fontSize: FS.label },
 
   // AI coaching history
-  coachCard:   { backgroundColor: '#1A1432', borderRadius: 16, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: '#3D2F7A', borderLeftWidth: 4, borderLeftColor: '#6F4BF2' },
+  coachCard:   { borderRadius: 16, padding: 14, marginBottom: 10, borderWidth: 1, borderLeftWidth: 4 },
   coachHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
-  coachType:   { color: '#6F4BF2', fontSize: FS.label, fontWeight: '800', letterSpacing: 1 },
-  coachDate:   { color: '#7A6AAA', fontSize: FS.label },
-  coachText:   { color: '#C8BFEE', fontSize: FS.body, lineHeight: 19 },
+  coachType:   { fontSize: FS.label, fontWeight: '800', letterSpacing: 1 },
+  coachDate:   { fontSize: FS.label },
+  coachText:   { fontSize: FS.body, lineHeight: 19 },
 });

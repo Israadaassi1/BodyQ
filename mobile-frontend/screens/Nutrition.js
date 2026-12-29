@@ -26,20 +26,10 @@ import {
   sanitizeAiAssistantText,
 } from "../services/aiAssistantService";
 import { getLocalDateKey } from "../utils/dateUtils";
+import { getEmoji } from "../data/foodMeta";
+import { useTheme } from '../context/ThemeContext';
 
-const C = {
-  bg: "#0F0B1E",
-  card: "#161230",
-  cardAlt: "#1B1637",
-  border: "#241E45",
-  purple: "#7C5CFC",
-  lime: "#C8F135",
-  accent: "#9D85F5",
-  text: "#FFFFFF",
-  sub: "#8C80B1",
-  dim: "#6B5F8A",
-  blue: "#56B8FF",
-};
+// Colors now come from useTheme() — see `C` in the component.
 
 function MacroPill({ label, value, color }) {
   return (
@@ -170,6 +160,7 @@ function buildClientNutritionContext({ goals, eaten, protein, carbs, fat, waterM
 }
 
 export default function Nutrition({ navigation }) {
+  const { isDark, colors: C } = useTheme();
   const { userId } = useProfile();
   const {
     loading,
@@ -286,27 +277,29 @@ export default function Nutrition({ navigation }) {
     navigation.navigate("MealLogger", { mealSlot: meal, onSavedAt: Date.now() });
   };
 
+  const s = getStyles(C);
+
   if (loading) {
     return (
-      <View style={[s.root, s.centered]}>
+      <LinearGradient colors={C.gradient} style={[s.root, s.centered]}>
         <ActivityIndicator size="large" color={C.purple} />
         <Text style={s.loadingTxt}>Loading today's nutrition...</Text>
-      </View>
+      </LinearGradient>
     );
   }
 
   return (
-    <View style={s.root}>
+    <LinearGradient colors={C.gradient} style={s.root}>
       <ScrollView
         contentContainerStyle={s.scroll}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#C8F135" colors={['#C8F135']} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.lime} colors={[C.lime]} />
         }
       >
         <View style={s.header}>
           <View style={{ flex: 1 }}>
-            <Text style={s.title}>Food diary</Text>
+            <Text style={[s.title, { color: C.text }]}>Food diary</Text>
             <Text style={s.date}>
               {new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
             </Text>
@@ -322,14 +315,14 @@ export default function Nutrition({ navigation }) {
         </View>
 
         <TouchableOpacity activeOpacity={0.9} onPress={() => openScanner("snack")} style={s.heroWrap}>
-          <LinearGradient colors={["#7C5CFC", "#9D85F5"]} style={s.heroCard}>
+          <LinearGradient colors={[C.purple, C.accent]} style={s.heroCard}>
             <View style={{ flex: 1 }}>
               <Text style={s.heroEyebrow}>Food Scanner</Text>
               <Text style={s.heroTitle}>Scan a barcode or let AI estimate your meal</Text>
               <Text style={s.heroSub}>Then choose exactly where it belongs in today's diary.</Text>
             </View>
             <View style={s.heroIcon}>
-              <Ionicons name="scan-outline" size={26} color="#fff" />
+              <Ionicons name="scan-outline" size={26} color={C.text} />
             </View>
           </LinearGradient>
         </TouchableOpacity>
@@ -346,7 +339,7 @@ export default function Nutrition({ navigation }) {
               </Text>
             </View>
             <View style={s.summaryRingWrap}>
-              <RingProgress size={116} stroke={10} progress={calPct} color={eaten > adjustedGoal ? "#FF6B6B" : C.lime}>
+              <RingProgress size={116} stroke={10} progress={calPct} color={eaten > adjustedGoal ? C.errorLight : C.lime}>
                 <View style={s.ringContent}>
                   <Text style={s.ringValue}>{eaten}</Text>
                   <Text style={s.ringLabel}>eaten</Text>
@@ -445,6 +438,7 @@ export default function Nutrition({ navigation }) {
                 <View style={s.foodList}>
                   {meal.items.map((item) => (
                     <View key={item.id} style={s.foodRow}>
+                      <Text style={s.foodEmoji}>{getEmoji({ name: item.name })}</Text>
                       <View style={{ flex: 1 }}>
                         <Text style={s.foodName}>{item.name}</Text>
                         <Text style={s.foodMeta}>
@@ -456,7 +450,7 @@ export default function Nutrition({ navigation }) {
                         const ok = await confirmAction({ message: `Remove ${item.name} from your log?` });
                         if (ok) deleteFoodLog(item.id);
                       }} style={s.deleteBtn}>
-                        <Ionicons name="trash-outline" size={16} color="#FF6B6B" />
+                        <Ionicons name="trash-outline" size={16} color={C.errorLight} />
                       </TouchableOpacity>
                     </View>
                   ))}
@@ -470,7 +464,7 @@ export default function Nutrition({ navigation }) {
 
             <View style={s.mealActions}>
               <TouchableOpacity style={s.mealPrimaryBtn} onPress={() => openScanner(meal.id)}>
-                <Ionicons name="camera-outline" size={15} color="#fff" />
+                <Ionicons name="camera-outline" size={15} color={C.text} />
                 <Text style={s.mealPrimaryTxt}>Scan to {meal.label}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={s.mealSecondaryBtn} onPress={() => openMealLogger(meal)}>
@@ -500,7 +494,7 @@ export default function Nutrition({ navigation }) {
               </TouchableOpacity>
             ))}
             <TouchableOpacity style={[s.waterBtn, s.waterUndo]} onPress={() => logWater(-250)}>
-              <Text style={[s.waterBtnTxt, { color: "#FF6B6B" }]}>Undo</Text>
+              <Text style={[s.waterBtnTxt, { color: C.errorLight }]}>Undo</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -515,245 +509,150 @@ export default function Nutrition({ navigation }) {
           </Text>
         </View>
       </ScrollView>
-    </View>
+    </LinearGradient>
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
-  centered: { justifyContent: "center", alignItems: "center" },
-  loadingTxt: { color: C.sub, marginTop: 12, fontSize: FS.sub },
-  scroll: { paddingHorizontal: 16, paddingTop: 52, paddingBottom: 24 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 18 },
-  title: { color: C.text, fontSize: FS.screenTitle, fontWeight: "800", letterSpacing: -0.8 },
-  date: { color: C.sub, fontSize: FS.btnSecondary, marginTop: 2 },
-  headerMascot: { width: 72, height: 72 },
-  refreshBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: C.card,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: C.border,
-  },
-  heroWrap: { marginBottom: 14 },
-  heroCard: {
-    borderRadius: 24,
-    padding: 18,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 16,
-  },
-  heroEyebrow: { color: "rgba(255,255,255,0.7)", fontSize: FS.badge, fontWeight: "800", letterSpacing: 1.2 },
-  heroTitle: { color: "#fff", fontSize: FS.sectionTitle, fontWeight: "800", lineHeight: 29, marginTop: 6 },
-  heroSub: { color: "rgba(255,255,255,0.75)", fontSize: FS.btnSecondary, lineHeight: 20, marginTop: 8 },
-  heroIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.14)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  summaryCard: {
-    backgroundColor: C.card,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: C.border,
-    padding: 18,
-    marginBottom: 20,
-  },
-  summaryTop: { flexDirection: "row", justifyContent: "space-between", gap: 12, alignItems: "center" },
-  summaryCopy: {
-    flex: 1,
-    minWidth: 0,
-    paddingRight: 4,
-  },
-  summaryRingWrap: {
-    flexShrink: 0,
-    width: 122,
-    alignItems: "flex-start",
-    marginLeft: -6,
-  },
-  cardLabel: { color: C.sub, fontSize: FS.badge, fontWeight: "800", letterSpacing: 1.1 },
-  cardTitle: { color: C.text, fontSize: FS.sectionTitle, fontWeight: "800", marginTop: 6 },
-  cardSub: { color: C.dim, fontSize: FS.btnSecondary, lineHeight: 20, marginTop: 6 },
-  ringContent: {
-    width: 70,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 4,
-  },
-  ringValue: {
-    color: C.text,
-    fontSize: FS.sectionTitle,
-    fontWeight: "900",
-    textAlign: "center",
-    includeFontPadding: false,
-  },
-  ringLabel: { color: C.sub, fontSize: FS.badge, textAlign: "center" },
-  summaryStats: {
-    flexDirection: "row",
-    marginTop: 18,
-    backgroundColor: C.cardAlt,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: C.border,
-    paddingVertical: 14,
-  },
-  summaryStat: { flex: 1, alignItems: "center" },
-  summaryValue: { color: C.text, fontSize: FS.cardTitle, fontWeight: "800" },
-  summaryLabel: { color: C.sub, fontSize: FS.badge, marginTop: 4 },
-  summaryDivider: { width: 1, backgroundColor: C.border },
-  macroSection: { marginTop: 18 },
-  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
-  sectionHeaderTight: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  sectionTitle: { color: C.text, fontSize: FS.sectionTitle, fontWeight: "800" },
-  sectionSub: { color: C.sub, fontSize: FS.btnSecondary, marginTop: 2 },
-  scanMiniBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: `${C.purple}18`,
-    borderWidth: 1,
-    borderColor: `${C.purple}35`,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  scanMiniTxt: { color: C.purple, fontSize: FS.badge, fontWeight: "700" },
-  mealCard: {
-    backgroundColor: C.card,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: C.border,
-    padding: 16,
-    marginBottom: 12,
-  },
-  mealHead: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
-  mealTitleRow: { flexDirection: "row", gap: 12, flex: 1 },
-  mealIconWrap: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  mealEmoji: { fontSize: 20 },
-  mealName: { color: C.text, fontSize: FS.cardTitle, fontWeight: "700" },
-  mealSub: { color: C.sub, fontSize: FS.sub, marginTop: 3 },
-  mealCalories: { color: C.lime, fontSize: FS.bodyLarge, fontWeight: "800" },
-  pillRow: { flexDirection: "row", gap: 8, marginTop: 14 },
-  macroPill: { flex: 1, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 10, borderWidth: 1 },
-  macroPillValue: { fontSize: FS.btnSecondary, fontWeight: "800" },
-  macroPillLabel: { color: C.sub, fontSize: FS.label, marginTop: 2 },
-  foodList: { marginTop: 14, gap: 8 },
-  foodRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    backgroundColor: C.cardAlt,
-    borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    gap: 10,
-  },
-  foodName: { color: C.text, fontSize: FS.body, fontWeight: "700" },
-  foodMeta: { color: C.sub, fontSize: FS.badge, marginTop: 2 },
-  foodCals: { color: C.accent, fontSize: FS.btnSecondary, fontWeight: "700" },
-  deleteBtn: { padding: 6 },
-  emptyMeal: {
-    marginTop: 14,
-    paddingVertical: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.border,
-    backgroundColor: C.cardAlt,
-    alignItems: "center",
-  },
-  emptyMealTxt: { color: C.sub, fontSize: FS.sub },
-  mealActions: { flexDirection: "row", gap: 10, marginTop: 14 },
-  mealPrimaryBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    backgroundColor: C.purple,
-    borderRadius: 14,
-    paddingVertical: 13,
-  },
-  mealPrimaryTxt: { color: "#fff", fontSize: FS.sub, fontWeight: "800" },
-  mealSecondaryBtn: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 14,
-    paddingVertical: 13,
-    backgroundColor: C.cardAlt,
-    borderWidth: 1,
-    borderColor: C.border,
-  },
-  mealSecondaryTxt: { color: C.text, fontSize: FS.sub, fontWeight: "700" },
-  waterCard: {
-    backgroundColor: C.card,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: C.border,
-    padding: 18,
-    marginTop: 8,
-  },
-  waterStat: { color: C.blue, fontSize: FS.btnSecondary, fontWeight: "700" },
-  waterBar: { height: 10, borderRadius: 5, backgroundColor: `${C.blue}18`, marginTop: 14, overflow: "hidden" },
-  waterFill: { height: "100%", backgroundColor: C.blue, borderRadius: 5 },
-  waterBtns: { flexDirection: "row", gap: 8, marginTop: 16 },
-  waterBtn: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 12,
-    borderRadius: 14,
-    backgroundColor: `${C.blue}12`,
-    borderWidth: 1,
-    borderColor: `${C.blue}30`,
-  },
-  waterUndo: { backgroundColor: "rgba(255,107,107,0.08)", borderColor: "rgba(255,107,107,0.25)" },
-  waterBtnTxt: { color: C.blue, fontSize: FS.sub, fontWeight: "700" },
-  yaraCard: {
-    backgroundColor: C.card,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: C.border,
-    padding: 18,
-    marginTop: 14,
-  },
-  planCard: {
-    backgroundColor: C.card,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: C.border,
-    padding: 18,
-    marginBottom: 18,
-  },
-  planHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  planRefreshBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(200,241,53,0.10)",
-    borderColor: "rgba(200,241,53,0.24)",
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  planRefreshTxt: { color: C.lime, fontSize: FS.badge, fontWeight: "800" },
-  planLoading: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 16 },
-  planLoadingTxt: { color: C.sub, fontSize: FS.sub, flex: 1, lineHeight: 19 },
-  planBody: { color: C.text, fontSize: FS.btnSecondary, lineHeight: 22, marginTop: 16 },
-  planEmpty: { color: C.sub, fontSize: FS.sub, lineHeight: 20, marginTop: 16 },
-  planError: { color: "#FF6B6B", fontSize: FS.sub, lineHeight: 20, marginTop: 16 },
-});
+function getStyles(C) {
+  return StyleSheet.create({
+    root: { flex: 1, backgroundColor: C.bg },
+    centered: { justifyContent: "center", alignItems: "center" },
+    loadingTxt: { color: C.sub, marginTop: 12, fontSize: FS.sub },
+    scroll: { paddingHorizontal: 16, paddingTop: 52, paddingBottom: 24 },
+    header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 18 },
+    title: { color: C.text, fontSize: FS.screenTitle, fontWeight: "800", letterSpacing: -0.8 },
+    date: { color: C.sub, fontSize: FS.btnSecondary, marginTop: 2 },
+    headerMascot: { width: 72, height: 72 },
+    refreshBtn: {
+      width: 38, height: 38, borderRadius: 19, backgroundColor: C.card,
+      alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: C.border,
+    },
+    heroWrap: { marginBottom: 14 },
+    heroCard: { borderRadius: 24, padding: 18, flexDirection: "row", alignItems: "center", gap: 16 },
+    heroEyebrow: { color: "rgba(255,255,255,0.7)", fontSize: FS.badge, fontWeight: "800", letterSpacing: 1.2 },
+    heroTitle: { color: "#fff", fontSize: FS.sectionTitle, fontWeight: "800", lineHeight: 29, marginTop: 6 },
+    heroSub: { color: "rgba(255,255,255,0.75)", fontSize: FS.btnSecondary, lineHeight: 20, marginTop: 8 },
+    heroIcon: {
+      width: 56, height: 56, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.14)",
+      alignItems: "center", justifyContent: "center",
+    },
+    summaryCard: {
+      backgroundColor: C.card, borderRadius: 24, borderWidth: 1, borderColor: C.border,
+      padding: 18, marginBottom: 20,
+      shadowColor: C.shadowCard, shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 1, shadowRadius: 20, elevation: 6,
+    },
+    summaryTop: { flexDirection: "row", justifyContent: "space-between", gap: 12, alignItems: "center" },
+    summaryCopy: { flex: 1, minWidth: 0, paddingRight: 4 },
+    summaryRingWrap: { flexShrink: 0, width: 122, alignItems: "flex-start", marginLeft: -6 },
+    cardLabel: { color: C.sub, fontSize: FS.badge, fontWeight: "800", letterSpacing: 1.1 },
+    cardTitle: { color: C.text, fontSize: FS.sectionTitle, fontWeight: "800", marginTop: 6 },
+    cardSub: { color: C.sub, fontSize: FS.btnSecondary, lineHeight: 20, marginTop: 6 },
+    ringContent: { width: 70, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+    ringValue: { color: C.text, fontSize: FS.sectionTitle, fontWeight: "900", textAlign: "center", includeFontPadding: false },
+    ringLabel: { color: C.sub, fontSize: FS.badge, textAlign: "center" },
+    summaryStats: {
+      flexDirection: "row", marginTop: 18, backgroundColor: C.cardAlt,
+      borderRadius: 18, borderWidth: 1, borderColor: C.border, paddingVertical: 14,
+    },
+    summaryStat: { flex: 1, alignItems: "center" },
+    summaryValue: { color: C.text, fontSize: FS.cardTitle, fontWeight: "800" },
+    summaryLabel: { color: C.sub, fontSize: FS.badge, marginTop: 4 },
+    summaryDivider: { width: 1, backgroundColor: C.border },
+    macroSection: { marginTop: 18 },
+    sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
+    sectionHeaderTight: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+    sectionTitle: { color: C.text, fontSize: FS.sectionTitle, fontWeight: "800" },
+    sectionSub: { color: C.sub, fontSize: FS.btnSecondary, marginTop: 2 },
+    scanMiniBtn: {
+      flexDirection: "row", alignItems: "center", gap: 4,
+      backgroundColor: C.purple + '18', borderWidth: 1, borderColor: C.purple + '35',
+      borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8,
+    },
+    scanMiniTxt: { color: C.purple, fontSize: FS.badge, fontWeight: "700" },
+    mealCard: {
+      backgroundColor: C.card, borderRadius: 22, borderWidth: 1, borderColor: C.border,
+      padding: 16, marginBottom: 12,
+      shadowColor: C.shadowCard, shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 1, shadowRadius: 16, elevation: 4,
+    },
+    mealHead: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
+    mealTitleRow: { flexDirection: "row", gap: 12, flex: 1 },
+    mealIconWrap: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+    mealEmoji: { fontSize: 20 },
+    mealName: { color: C.text, fontSize: FS.cardTitle, fontWeight: "700" },
+    mealSub: { color: C.sub, fontSize: FS.sub, marginTop: 3 },
+    mealCalories: { color: C.lime, fontSize: FS.bodyLarge, fontWeight: "800" },
+    pillRow: { flexDirection: "row", gap: 8, marginTop: 14 },
+    macroPill: { flex: 1, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 10, borderWidth: 1 },
+    macroPillValue: { fontSize: FS.btnSecondary, fontWeight: "800" },
+    macroPillLabel: { color: C.sub, fontSize: FS.label, marginTop: 2 },
+    foodList: { marginTop: 14, gap: 8 },
+    foodRow: {
+      flexDirection: "row", justifyContent: "space-between", alignItems: "center",
+      backgroundColor: C.cardAlt, borderWidth: 1, borderColor: C.border,
+      borderRadius: 14, paddingHorizontal: 12, paddingVertical: 11, gap: 10,
+    },
+    foodEmoji: { fontSize: 22, marginRight: 4 },
+    foodName: { color: C.text, fontSize: FS.body, fontWeight: "700" },
+    foodMeta: { color: C.sub, fontSize: FS.badge, marginTop: 2 },
+    foodCals: { color: C.accent, fontSize: FS.btnSecondary, fontWeight: "700" },
+    deleteBtn: { padding: 6 },
+    emptyMeal: {
+      marginTop: 14, paddingVertical: 16, borderRadius: 16, borderWidth: 1,
+      borderColor: C.border, backgroundColor: C.cardAlt, alignItems: "center",
+    },
+    emptyMealTxt: { color: C.sub, fontSize: FS.sub },
+    mealActions: { flexDirection: "row", gap: 10, marginTop: 14 },
+    mealPrimaryBtn: {
+      flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center",
+      gap: 8, backgroundColor: C.purple, borderRadius: 14, paddingVertical: 13,
+    },
+    mealPrimaryTxt: { color: "#fff", fontSize: FS.sub, fontWeight: "800" },
+    mealSecondaryBtn: {
+      flex: 1, alignItems: "center", justifyContent: "center", borderRadius: 14,
+      paddingVertical: 13, backgroundColor: C.cardAlt, borderWidth: 1, borderColor: C.border,
+    },
+    mealSecondaryTxt: { color: C.text, fontSize: FS.sub, fontWeight: "700" },
+    waterCard: {
+      backgroundColor: C.card, borderRadius: 22, borderWidth: 1, borderColor: C.border,
+      padding: 18, marginTop: 8,
+      shadowColor: C.shadowCard, shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 1, shadowRadius: 16, elevation: 4,
+    },
+    waterStat: { color: C.blue, fontSize: FS.btnSecondary, fontWeight: "700" },
+    waterBar: { height: 10, borderRadius: 5, backgroundColor: C.blue + '18', marginTop: 14, overflow: "hidden" },
+    waterFill: { height: "100%", backgroundColor: C.blue, borderRadius: 5 },
+    waterBtns: { flexDirection: "row", gap: 8, marginTop: 16 },
+    waterBtn: {
+      flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 12,
+      borderRadius: 14, backgroundColor: C.blue + '12', borderWidth: 1, borderColor: C.blue + '30',
+    },
+    waterUndo: { backgroundColor: "rgba(255,107,107,0.08)", borderColor: "rgba(255,107,107,0.25)" },
+    waterBtnTxt: { color: C.blue, fontSize: FS.sub, fontWeight: "700" },
+    yaraCard: {
+      backgroundColor: C.card, borderRadius: 22, borderWidth: 1, borderColor: C.border,
+      padding: 18, marginTop: 14,
+      shadowColor: C.shadowCard, shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 1, shadowRadius: 16, elevation: 4,
+    },
+    planCard: {
+      backgroundColor: C.card, borderRadius: 22, borderWidth: 1, borderColor: C.border,
+      padding: 18, marginBottom: 18,
+      shadowColor: C.shadowCard, shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 1, shadowRadius: 16, elevation: 4,
+    },
+    planHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+    planRefreshBtn: {
+      flexDirection: "row", alignItems: "center", gap: 6,
+      backgroundColor: C.lime + '1A', borderColor: C.lime + '3D', borderWidth: 1,
+      borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8,
+    },
+    planRefreshTxt: { color: C.lime, fontSize: FS.badge, fontWeight: "800" },
+    planLoading: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 16 },
+    planLoadingTxt: { color: C.sub, fontSize: FS.sub, flex: 1, lineHeight: 19 },
+    planBody: { color: C.text, fontSize: FS.btnSecondary, lineHeight: 22, marginTop: 16 },
+    planEmpty: { color: C.sub, fontSize: FS.sub, lineHeight: 20, marginTop: 16 },
+    planError: { color: C.errorLight, fontSize: FS.sub, lineHeight: 20, marginTop: 16 },
+  });
+}

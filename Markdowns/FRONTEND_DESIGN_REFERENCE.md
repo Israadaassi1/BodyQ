@@ -8,7 +8,12 @@
 
 ## 1. Design Philosophy
 
-BodyQ's web frontend follows a **dark-mode premium fitness tech** aesthetic. The visual language pairs deep black/purple backgrounds with electric lime accents, glassmorphism card surfaces, and bold uppercase typography. Every interactive element has micro-animations. The dashboard uses a data-dense layout with semantic color coding, while the marketing site favors cinematic scroll-driven reveals.
+BodyQ's web frontend follows a **dark-mode premium fitness tech** aesthetic. 
+The visual language pairs deep black/purple backgrounds with electric lime accents, 
+glassmorphism card surfaces, and bold uppercase typography. 
+Every interactive element has micro-animations. The dashboard uses a data-dense 
+layout with semantic color coding, while the marketing site favors cinematic 
+scroll-driven reveals.
 
 ---
 
@@ -36,7 +41,8 @@ BodyQ's web frontend follows a **dark-mode premium fitness tech** aesthetic. The
 
 ## 3. Color System
 
-All colors are defined as CSS custom properties in `globals.css` on `:root`. Components reference them via `var(--token)`.
+All colors are defined as CSS custom properties in `globals.css` on `:root`. 
+Components reference them via `var(--token)`.
 
 ### 3.1 Brand Colors
 

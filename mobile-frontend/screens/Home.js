@@ -13,7 +13,7 @@ import useNotification from '../hooks/useNotification';
 import { useUnreadMessageSummary } from '../hooks/useNotification';
 import { useDashboard } from '../hooks/useDashboard';
 import WaterTracker from '../components/home/WaterTracker';
-import { COLORS } from '../constants/colors';
+import { useTheme } from '../context/ThemeContext';
 import { FS } from '../constants/typography';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -21,16 +21,22 @@ const NOTIFICATION_PREFS_KEY = 'bodyq_notification_prefs';
 
 // ─── Level 5 Bento Components ───────────────────────────────────────────────
 
-const BentoCard = ({ children, style, delay = 0 }) => (
-  <Animated.View
-    entering={FadeInDown.delay(delay).springify().damping(15)}
-    style={[styles.cardBase, style]}
-  >
-    {children}
-  </Animated.View>
-);
+function BentoCard({ children, style, delay = 0, cardStyle }) {
+  const { colors: TC } = useTheme();
+  const styles = getStyles(TC);
+  return (
+    <Animated.View
+      entering={FadeInDown.delay(delay).springify().damping(15)}
+      style={[styles.cardBase, cardStyle, style]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
 
 export default function Home({ navigation }) {
+  const { isDark, colors: TC } = useTheme();
+  const styles = getStyles(TC);
   const {
     isLoading,
     error,
@@ -156,31 +162,31 @@ export default function Home({ navigation }) {
 
   if (error) {
     return (
-      <View style={styles.loadingRoot}>
-        <Text style={{ color: COLORS.error, marginBottom: 12 }}>Error: {error}</Text>
+      <LinearGradient colors={TC.gradient} style={styles.loadingRoot}>
+        <Text style={{ color: TC.error, marginBottom: 12 }}>Error: {error}</Text>
         <Pressable style={styles.retryBtn} onPress={refresh}>
           <Text style={styles.retryBtnTxt}>Retry</Text>
         </Pressable>
-      </View>
+      </LinearGradient>
     );
   }
 
   if (isLoading || !stats) {
     return (
-      <View style={styles.loadingRoot}>
-        <ActivityIndicator color={COLORS.lime} size="large" />
-        <Text style={{ color: COLORS.sub, marginTop: 10 }}>Loading BodyQ...</Text>
-      </View>
+      <LinearGradient colors={TC.gradient} style={styles.loadingRoot}>
+        <ActivityIndicator color={TC.lime} size="large" />
+        <Text style={{ color: TC.sub, marginTop: 10 }}>Loading BodyQ...</Text>
+      </LinearGradient>
     );
   }
 
   return (
-    <View style={styles.root}>
+    <LinearGradient colors={TC.gradient} style={styles.root}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#C8F135" colors={['#C8F135']} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={TC.lime} colors={[TC.lime]} />
         }
       >
         {/* 1. TOP HEADER SECTION */}
@@ -192,7 +198,7 @@ export default function Home({ navigation }) {
             </Text>
           </View>
           <Pressable style={styles.communityBtn} onPress={() => navigation.navigate('Community')}>
-            <Ionicons name="people" size={20} color="#0F0B1E" />
+            <Ionicons name="people" size={20} color={TC.bg} />
             {unreadCount > 0 && (
               <View style={styles.communityBadge}>
                 <Text style={styles.communityBadgeTxt}>
@@ -206,7 +212,7 @@ export default function Home({ navigation }) {
         {/* 2. DAILY MOTIVATIONAL QUOTE (Glow Card) */}
         <BentoCard delay={100}>
           <LinearGradient
-            colors={['#7C5CFC', '#4A2FC8']}
+            colors={[TC.purple, TC.purpleDark]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.aiCard}
@@ -256,7 +262,7 @@ export default function Home({ navigation }) {
           {/* Macro Block (Right side) */}
           <View style={styles.macroColumn}>
             <BentoCard style={styles.macroSmallCard} delay={300}>
-              <Text style={[styles.macroLabel, { color: COLORS.lime }]}>PROTEIN</Text>
+              <Text style={[styles.macroLabel, { color: TC.lime }]}>PROTEIN</Text>
               <Text style={styles.macroVal}>
                 {Number(stats.macros.protein.current).toFixed(1)} / {stats.macros.protein.target}g
               </Text>
@@ -266,7 +272,7 @@ export default function Home({ navigation }) {
                     styles.barFill,
                     {
                       width: `${(stats.macros.protein.current / stats.macros.protein.target) * 100}%`,
-                      backgroundColor: COLORS.lime,
+                      backgroundColor: TC.lime,
                     },
                   ]}
                 />
@@ -274,7 +280,7 @@ export default function Home({ navigation }) {
             </BentoCard>
 
             <BentoCard style={styles.macroSmallCard} delay={400}>
-              <Text style={[styles.macroLabel, { color: '#378ADD' }]}>CARBS</Text>
+              <Text style={[styles.macroLabel, { color: TC.info }]}>CARBS</Text>
               <Text style={styles.macroVal}>{Number(stats.macros.carbs.current).toFixed(1)}g</Text>
               <View style={styles.barContainer}>
                 <View
@@ -282,7 +288,7 @@ export default function Home({ navigation }) {
                     styles.barFill,
                     {
                       width: `${(stats.macros.carbs.current / stats.macros.carbs.target) * 100}%`,
-                      backgroundColor: '#378ADD',
+                      backgroundColor: TC.info,
                     },
                   ]}
                 />
@@ -302,7 +308,7 @@ export default function Home({ navigation }) {
                   styles.miniBarFill,
                   {
                     width: `${Math.min((totalSteps / (stats.stepsTarget || 10000)) * 100, 100)}%`,
-                    backgroundColor: COLORS.lime,
+                    backgroundColor: TC.lime,
                   },
                 ]}
               />
@@ -350,12 +356,12 @@ export default function Home({ navigation }) {
                 <View
                   style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}
                 >
-                  <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '700' }}>
+                  <Text style={{ color: TC.text, fontSize: 12, fontWeight: '700' }}>
                     {m.muscle_name}
                   </Text>
                   <Text
                     style={{
-                      color: m.fatigue_pct >= 70 ? '#FF9500' : '#C8F135',
+                      color: m.fatigue_pct >= 70 ? TC.orange : TC.lime,
                       fontSize: 12,
                       fontWeight: '800',
                     }}
@@ -369,7 +375,7 @@ export default function Home({ navigation }) {
                       styles.barFill,
                       {
                         width: `${m.fatigue_pct}%`,
-                        backgroundColor: m.fatigue_pct >= 70 ? '#FF9500' : '#C8F135',
+                        backgroundColor: m.fatigue_pct >= 70 ? TC.orange : TC.lime,
                       },
                     ]}
                   />
@@ -420,27 +426,27 @@ export default function Home({ navigation }) {
 
         <View style={{ height: 100 }} />
       </ScrollView>
-    </View>
+    </LinearGradient>
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0F0B1E' },
+function getStyles(TC) { return StyleSheet.create({
+  root: { flex: 1, backgroundColor: TC.bg },
   scroll: { paddingHorizontal: 16, paddingTop: 60 },
   loadingRoot: {
     flex: 1,
-    backgroundColor: '#0F0B1E',
+    backgroundColor: TC.bg,
     justifyContent: 'center',
     alignItems: 'center',
   },
   retryBtn: {
-    backgroundColor: '#7C5CFC',
+    backgroundColor: TC.purple,
     borderRadius: 12,
     paddingVertical: 10,
     paddingHorizontal: 24,
     marginTop: 8,
   },
-  retryBtnTxt: { color: '#FFF', fontSize: FS.btnPrimary, fontWeight: '700' },
+  retryBtnTxt: { color: TC.text, fontSize: FS.btnPrimary, fontWeight: '700' },
 
   header: {
     flexDirection: 'row',
@@ -448,18 +454,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 24,
   },
-  greeting: { color: '#FFF', fontSize: FS.screenTitle, fontWeight: '900' },
-  subGreeting: { color: '#6B5F8A', fontSize: FS.body, marginTop: 4 },
+  greeting: { color: TC.text, fontSize: FS.screenTitle, fontWeight: '900' },
+  subGreeting: { color: TC.sub, fontSize: FS.body, marginTop: 4 },
   communityBtn: {
     position: 'relative',
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#C8F135',
+    backgroundColor: TC.lime,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#E6FF7A',
+    borderColor: TC.limeDark,
   },
   communityBadge: {
     position: 'absolute',
@@ -469,9 +475,9 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 9,
     paddingHorizontal: 4,
-    backgroundColor: '#FF4D4D',
+    backgroundColor: TC.error,
     borderWidth: 1,
-    borderColor: '#0F0B1E',
+    borderColor: TC.bg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -483,12 +489,17 @@ const styles = StyleSheet.create({
   },
 
   cardBase: {
-    backgroundColor: '#161230',
+    backgroundColor: TC.card,
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#1E1A35',
+    borderColor: TC.border,
     marginBottom: 12,
+    shadowColor: TC.shadowCard,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 20,
+    elevation: 6,
   },
 
   aiCard: { borderRadius: 24, padding: 20 },
@@ -499,7 +510,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   aiTitle: {
-    color: 'rgba(255,255,255,0.6)',
+    color: TC.subMid,
     fontSize: FS.label,
     fontWeight: '900',
     letterSpacing: 1,
@@ -508,12 +519,12 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#C8F135',
-    shadowColor: '#C8F135',
+    backgroundColor: TC.lime,
+    shadowColor: TC.lime,
     shadowRadius: 10,
     shadowOpacity: 1,
   },
-  aiText: { color: '#FFF', fontSize: FS.bodyLarge, lineHeight: 22, fontWeight: '500' },
+  aiText: { color: TC.text, fontSize: FS.bodyLarge, lineHeight: 22, fontWeight: '500' },
 
   bentoGrid: { flexDirection: 'row', gap: 12, marginBottom: 12 },
   mainCalorieCard: { flex: 1.2, marginBottom: 0, justifyContent: 'center' },
@@ -521,20 +532,20 @@ const styles = StyleSheet.create({
   macroSmallCard: { marginBottom: 0, padding: 15 },
 
   cardLabel: {
-    color: '#6B5F8A',
+    color: TC.sub,
     fontSize: FS.label,
     fontWeight: '900',
     letterSpacing: 1,
     marginBottom: 8,
   },
-  bigCal: { color: '#C8F135', fontSize: FS.hero, fontWeight: '900', marginVertical: 4 },
+  bigCal: { color: TC.lime, fontSize: FS.hero, fontWeight: '900', marginVertical: 4 },
   calRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  calBurned: { color: '#C8F135', fontSize: FS.sub, fontWeight: '800', marginTop: 6 },
-  calSub: { color: '#6B5F8A', fontSize: FS.sub },
-  dividerV: { width: 1, height: 10, backgroundColor: '#1E1A35' },
+  calBurned: { color: TC.lime, fontSize: FS.sub, fontWeight: '800', marginTop: 6 },
+  calSub: { color: TC.sub, fontSize: FS.sub },
+  dividerV: { width: 1, height: 10, backgroundColor: TC.border },
 
   logBtn: {
-    backgroundColor: '#7C5CFC',
+    backgroundColor: TC.purple,
     borderRadius: 12,
     paddingVertical: 10,
     alignItems: 'center',
@@ -543,10 +554,10 @@ const styles = StyleSheet.create({
   logBtnTxt: { color: '#FFF', fontSize: FS.body, fontWeight: '700' },
 
   macroLabel: { fontSize: 9, fontWeight: '900', marginBottom: 4 },
-  macroVal: { color: '#FFF', fontSize: FS.bodyLarge, fontWeight: '700' },
+  macroVal: { color: TC.text, fontSize: FS.bodyLarge, fontWeight: '700' },
   barContainer: {
     height: 4,
-    backgroundColor: '#0F0B1E',
+    backgroundColor: TC.border,
     borderRadius: 2,
     marginTop: 8,
     overflow: 'hidden',
@@ -555,37 +566,37 @@ const styles = StyleSheet.create({
 
   twoColumn: { flexDirection: 'row', gap: 12 },
   halfCard: { flex: 1, alignItems: 'center' },
-  statNum: { color: '#FFF', fontSize: FS.sectionTitle, fontWeight: '900' },
-  statUnit: { color: '#6B5F8A', fontSize: FS.btnSecondary, fontWeight: '500' },
+  statNum: { color: TC.text, fontSize: FS.sectionTitle, fontWeight: '900' },
+  statUnit: { color: TC.sub, fontSize: FS.btnSecondary, fontWeight: '500' },
   miniAdd: {
-    backgroundColor: '#1E1A35',
+    backgroundColor: TC.border,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 6,
     marginTop: 10,
   },
-  miniAddTxt: { color: '#C8F135', fontSize: FS.sub, fontWeight: '700' },
+  miniAddTxt: { color: TC.lime, fontSize: FS.sub, fontWeight: '700' },
   miniBarBg: {
     width: '100%',
     height: 4,
-    backgroundColor: '#1E1A35',
+    backgroundColor: TC.border,
     borderRadius: 2,
     overflow: 'hidden',
     marginTop: 8,
   },
   miniBarFill: { height: 4, borderRadius: 2 },
-  smallSub: { color: '#6B5F8A', fontSize: FS.badge, marginTop: 5 },
+  smallSub: { color: TC.sub, fontSize: FS.badge, marginTop: 5 },
 
   workoutCard: { padding: 15 },
   workoutContent: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  workoutTitle: { color: '#FFF', fontSize: FS.cardTitle, fontWeight: '800' },
-  workoutSub: { color: '#6B5F8A', fontSize: FS.body, marginTop: 4 },
+  workoutTitle: { color: TC.text, fontSize: FS.cardTitle, fontWeight: '800' },
+  workoutSub: { color: TC.sub, fontSize: FS.body, marginTop: 4 },
   playBtn: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#C8F135',
+    backgroundColor: TC.lime,
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}); }

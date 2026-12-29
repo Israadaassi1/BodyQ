@@ -1,10 +1,12 @@
 import React from 'react';
 import Svg, { Ellipse, Rect, Circle, Path } from 'react-native-svg';
 import { BODY_SPOTS, C, fatigueColor } from '../../data/trainingData';
+import { useTheme } from '../../context/ThemeContext';
 
 const UNTRAINED = 'rgba(255,255,255,0.07)';
 
 export default function BodySilhouette({ fatigueMap, selectedMuscle, onMusclePress }) {
+  const { isDark, colors: TC } = useTheme();
   const colorOf = (muscleId) => {
     if (selectedMuscle && muscleId !== selectedMuscle) return 'rgba(255,255,255,0.04)';
     const entry = fatigueMap[muscleId];

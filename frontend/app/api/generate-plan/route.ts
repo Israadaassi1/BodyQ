@@ -3,8 +3,8 @@ import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 
 function buildPrompt(a: Record<string, unknown>): string {
-  const injList = (a.injuries as string[] | undefined)?.filter((x) => x !== 'none').join(', ') || 'none';
-  const focusList = (a.focus as string[] | undefined)?.join(', ') || 'balanced';
+  const injList = (a.injuries as string[] | undefined)?.filter((x) => x !== 'none').map(sanitizeString).join(', ') || 'none';
+  const focusList = (a.focus as string[] | undefined)?.map(sanitizeString).join(', ') || 'balanced';
   const goalLabel: Record<string, string> = {
     lose_fat: 'lose body fat', gain_muscle: 'build muscle',
     maintain: 'stay healthy', gain_weight: 'healthy weight gain', build_habits: 'build consistent habits',
@@ -54,6 +54,38 @@ Be specific, practical, and genuinely tailored. Do NOT give generic advice. Refe
 CRITICAL: Respond with ONLY a JSON object. No markdown. No code fences. No explanation. Start your response with { and end with }.
 Use this exact structure:
 {"intro":"string","days":[{"name":"string","focus":"string","exercises":[{"name":"string","sets":3,"reps":"string","rest":"string"}],"coachTip":"string"}],"nutritionNote":"string","recoveryNote":"string","motivationNote":"string"}`;
+}
+
+const VALID_GOALS = ['lose_fat', 'gain_muscle', 'maintain', 'gain_weight', 'build_habits'];
+const VALID_EXPERIENCE = ['beginner', 'intermediate', 'advanced'];
+const MAX_STRING_LEN = 200;
+
+function sanitizeString(val: unknown): string {
+  return String(val ?? '').slice(0, MAX_STRING_LEN).replace(/[<>{}]/g, '');
+}
+
+function validatePlanInput(a: Record<string, unknown>): string | null {
+  if (!a.goal || !VALID_GOALS.includes(String(a.goal))) return 'Invalid goal';
+  if (!a.gender || !['male', 'female', 'other'].includes(String(a.gender))) return 'Invalid gender';
+
+  const days = Number(a.days);
+  if (!Number.isInteger(days) || days < 1 || days > 7) return 'days must be 1-7';
+
+  const duration = Number(a.duration);
+  if (!Number.isInteger(duration) || duration < 10 || duration > 180) return 'duration must be 10-180 minutes';
+
+  const weight = Number(a.weight);
+  if (isNaN(weight) || weight < 20 || weight > 400) return 'weight must be 20-400 kg';
+
+  const height = Number(a.height);
+  if (isNaN(height) || height < 50 || height > 280) return 'height must be 50-280 cm';
+
+  if (a.experience && !VALID_EXPERIENCE.includes(String(a.experience))) return 'Invalid experience level';
+
+  if (a.injuries && !Array.isArray(a.injuries)) return 'injuries must be an array';
+  if (a.focus && !Array.isArray(a.focus)) return 'focus must be an array';
+
+  return null;
 }
 
 function parseGroqResponse(text: string): unknown {
@@ -110,6 +142,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
 
+  const validationError = validatePlanInput(answers);
+  if (validationError) {
+    return NextResponse.json({ error: validationError }, { status: 400 });
+  }
+
   try {
     const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
@@ -127,7 +164,8 @@ export async function POST(request: NextRequest) {
 
     const data = await res.json();
     if (!res.ok) {
-      return NextResponse.json({ error: data?.error ?? 'Groq API error' }, { status: 500 });
+      console.error('[generate-plan] Groq error:', data?.error);
+      return NextResponse.json({ error: 'Plan generation service unavailable' }, { status: 503 });
     }
 
     const text: string = data.choices?.[0]?.message?.content ?? '';

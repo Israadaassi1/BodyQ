@@ -23,6 +23,7 @@ import {
 } from '../../services/communityService';
 import { getProfile } from '../../services/profileService';
 import { useUnreadMessageSummary } from '../../hooks/useNotification';
+import { useTheme } from '../../context/ThemeContext';
 
 function formatDate(iso) {
   const d = new Date(iso);
@@ -41,6 +42,7 @@ function buildFriendInviteLink(userId) {
 }
 
 export default function CommunityCenter({ navigation }) {
+  const { isDark, colors: TC } = useTheme();
   const { user } = useAuth();
   const { unreadCount } = useUnreadMessageSummary(user?.id);
   const [posts, setPosts] = useState([]);
@@ -418,7 +420,7 @@ export default function CommunityCenter({ navigation }) {
           ) : (
             <View style={styles.avatarFrame}>
               <View style={styles.avatarFallback}>
-                <Ionicons name="person" size={16} color="#C8F135" />
+                <Ionicons name="person" size={16} color={TC.lime} />
               </View>
             </View>
           )}
@@ -446,7 +448,7 @@ export default function CommunityCenter({ navigation }) {
               <Ionicons
                 name={item.likedByMe ? 'heart' : 'heart-outline'}
                 size={14}
-                color={item.likedByMe ? '#130E25' : '#C8F135'}
+                color={item.likedByMe ? '#130E25' : TC.lime}
               />
               <Text style={[styles.likeBtnTxt, item.likedByMe && styles.likeBtnTxtActive]}>
                 {item.likesCount || 0}
@@ -458,7 +460,7 @@ export default function CommunityCenter({ navigation }) {
               onPress={() => handleToggleComments(item.id)}
               disabled={!!commentsLoadingByPostId[item.id]}
             >
-              <Ionicons name="chatbubble-outline" size={14} color="#C8F135" />
+              <Ionicons name="chatbubble-outline" size={14} color={TC.lime} />
               <Text style={styles.commentBtnTxt}>{item.commentsCount || 0}</Text>
             </Pressable>
           </View>
@@ -477,7 +479,7 @@ export default function CommunityCenter({ navigation }) {
                 })
               }
             >
-              <Fontisto name="paper-plane" size={14} color="#C8F135" />
+              <Fontisto name="paper-plane" size={14} color={TC.lime} />
               <Text style={styles.messageBtnTxt}>Message</Text>
             </Pressable>
           )}
@@ -496,7 +498,7 @@ export default function CommunityCenter({ navigation }) {
                       <Image source={{ uri: commentAvatarUri }} style={styles.commentAvatarImage} />
                     ) : (
                       <View style={styles.commentAvatarFallback}>
-                        <Ionicons name="person" size={10} color="#C8F135" />
+                        <Ionicons name="person" size={10} color={TC.lime} />
                       </View>
                     )}
 
@@ -540,18 +542,18 @@ export default function CommunityCenter({ navigation }) {
   };
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: TC.bg }]}>
       <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={20} color="#fff" />
+          <Ionicons name="arrow-back" size={20} color={TC.text} />
         </Pressable>
-        <Text style={styles.title}>Community</Text>
+        <Text style={[styles.title, { color: TC.text }]}>Community</Text>
         <View style={styles.headerRightRow}>
           <Pressable onPress={handleShareInvite} style={styles.backBtn}>
-            <Ionicons name="person-add-outline" size={18} color="#C8F135" />
+            <Ionicons name="person-add-outline" size={18} color={TC.lime} />
           </Pressable>
           <Pressable onPress={() => navigation.navigate('Messages')} style={styles.backBtn}>
-            <Ionicons name="chatbubble-ellipses-outline" size={18} color="#C8F135" />
+            <Ionicons name="chatbubble-ellipses-outline" size={18} color={TC.lime} />
             {unreadCount > 0 && (
               <View style={styles.messageBadge}>
                 <Text style={styles.messageBadgeTxt}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
@@ -584,19 +586,19 @@ export default function CommunityCenter({ navigation }) {
                 setPickedImageAsset(null);
               }}
             >
-              <Ionicons name="close" size={14} color="#0F0B1E" />
+              <Ionicons name="close" size={14} color={TC.bg} />
             </Pressable>
           </View>
         )}
 
         <View style={styles.actionsRow}>
           <Pressable style={styles.attachBtn} onPress={pickPhoto}>
-            <Ionicons name="image-outline" size={16} color="#C8F135" />
+            <Ionicons name="image-outline" size={16} color={TC.lime} />
             <Text style={styles.attachTxt}>Gallery</Text>
           </Pressable>
 
           <Pressable style={styles.attachBtn} onPress={takePhoto}>
-            <Ionicons name="camera-outline" size={16} color="#C8F135" />
+            <Ionicons name="camera-outline" size={16} color={TC.lime} />
             <Text style={styles.attachTxt}>Camera</Text>
           </Pressable>
 

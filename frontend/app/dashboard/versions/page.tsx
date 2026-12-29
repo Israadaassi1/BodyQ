@@ -13,29 +13,18 @@ interface AppVersion {
 
 const VERSIONS: AppVersion[] = [
   {
-    version: '2.4.1', build: 241, platform: 'Both', status: 'live',
-    releaseDate: 'Mar 28, 2026', forceUpdate: false, adoptionPct: 62,
-    changelog: ['Fixed posture analysis crash on iPhone 15 Pro', 'Improved Yara response latency by 40%', 'Dark mode polish in onboarding flow'],
-  },
-  {
-    version: '2.4.0', build: 240, platform: 'Both', status: 'live',
-    releaseDate: 'Mar 15, 2026', forceUpdate: false, adoptionPct: 28,
-    changelog: ['RAG-powered AI coaching (Mode B)', 'Muscle heatmap visualisation', 'Supabase workout session persistence'],
-  },
-  {
-    version: '2.3.5', build: 235, platform: 'Android', status: 'deprecated',
-    releaseDate: 'Feb 20, 2026', forceUpdate: false, adoptionPct: 7,
-    changelog: ['Hotfix: payment webhook signature check', 'Dependency security patches'],
-  },
-  {
-    version: '2.3.4', build: 234, platform: 'iOS', status: 'deprecated',
-    releaseDate: 'Feb 14, 2026', forceUpdate: false, adoptionPct: 2,
-    changelog: ['App Store compliance update', 'Privacy manifest additions'],
-  },
-  {
-    version: '2.5.0', build: 250, platform: 'Both', status: 'draft',
-    releaseDate: 'Scheduled Apr 10, 2026', forceUpdate: false, adoptionPct: 0,
-    changelog: ['Social leaderboard beta', 'Video form analysis v1', 'Push notification overhaul'],
+    version: '1.0', build: 1, platform: 'Both', status: 'live',
+    releaseDate: 'May 2026', forceUpdate: false, adoptionPct: 100,
+    changelog: [
+      'Initial release',
+      'AI-powered posture analysis',
+      'Yara AI coaching assistant',
+      'Nutrition tracking with barcode & photo scanning',
+      'Workout session logging & scheduling',
+      'Sleep & water tracking',
+      'Community feed & direct messaging',
+      'Dark / Light mode support',
+    ],
   },
 ];
 

@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 
 /**
  * StatCard
@@ -13,6 +14,7 @@ import { StyleSheet, Text, View } from 'react-native';
  *   style   object  — extra container styles
  */
 export default function StatCard({ icon, label, value, sub, delta, up, color = '#7C5CFC', style }) {
+  const { isDark, colors: TC } = useTheme();
   return (
     <View style={[styles.card, style]}>
       <View style={[styles.iconWrap, { backgroundColor: color + '20' }]}>

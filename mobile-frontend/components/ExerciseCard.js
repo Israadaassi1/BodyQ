@@ -1,20 +1,10 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useMemo } from "react";
 import { View, Text, Image, StyleSheet, Pressable, Animated } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { BASE_IMG } from "../services/exerciseService";
+import { useTheme } from '../context/ThemeContext';
 
-const C = {
-  card:   "#161230",
-  border: "#1E1A35",
-  text:   "#FFFFFF",
-  sub:    "#6B5F8A",
-  accent: "#9D85F5",
-  purple: "#7C5CFC",
-  lime:   "#C8F135",
-  dark:   "#0F0B1E",
-  red:    "#FF3B30",
-};
 
 // ─── Supabase-hosted MP4 URLs ─────────────────────────────────────────────────
 const FORM_VIDEOS = {
@@ -98,6 +88,8 @@ const v = StyleSheet.create({
 
 // ─── Main ExerciseCard ────────────────────────────────────────────────────────
 export default function ExerciseCard({ navigation, exercise, personalBest }) {
+  const { colors: C } = useTheme();
+  const s = useMemo(() => getStyles(C), [C]);
   const imagePath      = exercise.images?.[0];
   const primaryMuscles = exercise.primaryMuscles?.join(", ") || "N/A";
   const videoUrl       = getFormVideoUrl(exercise.name);
@@ -205,12 +197,12 @@ export default function ExerciseCard({ navigation, exercise, personalBest }) {
         )
       )}
 
-      
+
     </View>
   );
 }
 
-const s = StyleSheet.create({
+const getStyles = (C) => StyleSheet.create({
   card:        { backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.border, padding: 14, marginBottom: 12 },
   cardHeader:  { flexDirection: "row", alignItems: "flex-start", gap: 10, marginBottom: 8 },
   name:        { color: C.text, fontSize: 18, fontWeight: "700" },
@@ -221,14 +213,14 @@ const s = StyleSheet.create({
   postureBadge:{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.purple + '22', borderRadius: 10, borderWidth: 1, borderColor: C.purple + '55', paddingHorizontal: 8, paddingVertical: 5 },
   postureIcon: { fontSize: 12 },
   postureTxt:  { color: C.accent, fontSize: 11, fontWeight: '700' },
-  description: { color: "#C9C2DF", fontSize: 14, lineHeight: 20, marginTop: 2 },
+  description: { color: C.sub, fontSize: 14, lineHeight: 20, marginTop: 2 },
   seeMoreBtn:  { alignSelf: "flex-start", marginTop: 6, paddingVertical: 4 },
   seeMoreText: { color: C.accent, fontSize: 13, fontWeight: "600" },
   muscles:     { color: C.accent, fontSize: 12, marginTop: 8, marginBottom: 10 },
   mediaSection:   { gap: 8, marginBottom: 4 },
   mediaHeader:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   mediaHeaderTxt: { color: C.text, fontSize: 12, fontWeight: '700' },
-  toggleBtn:   { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: C.dark, borderRadius: 8, borderWidth: 1, borderColor: C.border, paddingHorizontal: 10, paddingVertical: 5 },
+  toggleBtn:   { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: C.bg, borderRadius: 8, borderWidth: 1, borderColor: C.border, paddingHorizontal: 10, paddingVertical: 5 },
   toggleTxt:   { color: C.accent, fontSize: 11, fontWeight: '700' },
   image:       { width: "100%", height: 170, borderRadius: 12, backgroundColor: C.border },
   postureCtaBtn:  { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, padding: 12, backgroundColor: C.purple + '14', borderRadius: 12, borderWidth: 1, borderColor: C.purple + '33' },

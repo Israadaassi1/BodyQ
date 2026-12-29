@@ -1,21 +1,14 @@
-const ALLOWED_ORIGINS = [
-  'http://localhost:8081',
-  'http://localhost:19006',
-  'exp://localhost:8081',
-]
+const ALLOWED_RAW = Deno.env.get('ALLOWED_ORIGINS') ?? 'http://localhost:3000,http://localhost:8081,http://localhost:19006'
+const ALLOWED = ALLOWED_RAW.split(',').map((s) => s.trim())
 
-export function getCorsHeaders(req?: Request) {
-  const origin = req?.headers?.get('Origin') ?? ''
-  const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0]
+export function makeCorsHeaders(origin: string | null): Record<string, string> {
+  const allowed = origin && ALLOWED.includes(origin) ? origin : ALLOWED[0]
   return {
-    'Access-Control-Allow-Origin': allowedOrigin,
+    'Access-Control-Allow-Origin': allowed,
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Vary': 'Origin',
   }
 }
 
-export const corsHeaders = {
-  'Access-Control-Allow-Origin': ALLOWED_ORIGINS[0],
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
+export const corsHeaders = makeCorsHeaders(null)

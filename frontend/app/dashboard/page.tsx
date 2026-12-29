@@ -32,13 +32,14 @@ function AccuracyBadge({ v }: { v: number | null }) {
 export default async function AdminDashboardPage() {
   noStore();
 
+  const errors: string[] = [];
   const [kpi, growth, revenue, topUsers, aiSessions, auditEntries] = await Promise.all([
-    getKPISummary().catch(() => null),
-    getUserGrowth(30).catch(() => []),
-    getRevenueBreakdown().catch(() => []),
-    getTopActiveUsers(6).catch(() => []),
-    getRecentAISessions(8).catch(() => []),
-    getAuditLog(12).catch(() => []),
+    getKPISummary().catch(() => { errors.push('KPI summary'); return null; }),
+    getUserGrowth(30).catch(() => { errors.push('user growth'); return []; }),
+    getRevenueBreakdown().catch(() => { errors.push('revenue'); return []; }),
+    getTopActiveUsers(6).catch(() => { errors.push('active users'); return []; }),
+    getRecentAISessions(8).catch(() => { errors.push('AI sessions'); return []; }),
+    getAuditLog(12).catch(() => { errors.push('audit log'); return []; }),
   ]);
 
   const sparkBase = Array.from({ length: 7 }, (_, i) => ({ day: i, v: Math.floor(60 + Math.random() * 40) }));
@@ -49,6 +50,20 @@ export default async function AdminDashboardPage() {
         title="Overview"
         description="Real-time platform snapshot"
       />
+
+      {errors.length > 0 && (
+        <div style={{
+          background: 'rgba(239,68,68,0.1)',
+          border: '1px solid rgba(239,68,68,0.3)',
+          borderRadius: 10,
+          padding: '12px 16px',
+          fontFamily: 'var(--font-inter)',
+          fontSize: 13,
+          color: '#fca5a5',
+        }}>
+          Failed to load: {errors.join(', ')}. Some data may be incomplete.
+        </div>
+      )}
 
       {/* ── Row 1: KPI Cards ── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 16 }}>

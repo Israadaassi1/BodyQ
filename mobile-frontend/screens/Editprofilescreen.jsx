@@ -11,8 +11,9 @@ import { supabase } from '../lib/supabase';
 import { AppEvents, emit } from '../lib/eventBus';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { useTheme } from '../context/ThemeContext';
 
-const C = {
+const STATIC_C = {
   bg: '#0F0B1E', card: '#161230', border: '#1E1A35',
   purple: '#7C5CFC', lime: '#C8F135', accent: '#9D85F5',
   text: '#FFFFFF', sub: '#6B5F8A', red: '#FF3B30',
@@ -46,6 +47,7 @@ function Field({ label, children }) {
 }
 
 export default function EditProfileScreen() {
+  const { isDark, colors: C } = useTheme();
   const navigation = useNavigation();
   const { user: authUser } = useAuth();
 
@@ -168,7 +170,7 @@ export default function EditProfileScreen() {
   }
 
   return (
-    <View style={s.root}>
+    <View style={[s.root, { backgroundColor: C.bg }]}>
 
       {/* ── Header ── */}
       <View style={s.header}>
@@ -201,7 +203,7 @@ export default function EditProfileScreen() {
 
           {/* ── Personal Info ── */}
           <SectionHeader title="PERSONAL INFO" />
-          <View style={s.card}>
+          <View style={[s.card, { backgroundColor: C.card, borderColor: C.border }]}>
 
             <Field label="Display Name">
               <TextInput
@@ -285,7 +287,7 @@ export default function EditProfileScreen() {
 
           {/* ── Location ── */}
           <SectionHeader title="LOCATION" />
-          <View style={s.card}>
+          <View style={[s.card, { backgroundColor: C.card, borderColor: C.border }]}>
 
             <Field label="City">
               <TextInput
@@ -317,7 +319,7 @@ export default function EditProfileScreen() {
 
           {/* ── Security ── */}
           <SectionHeader title="SECURITY" />
-          <View style={s.card}>
+          <View style={[s.card, { backgroundColor: C.card, borderColor: C.border }]}>
 
             <Field label="New Password">
               <View style={s.pwRow}>
@@ -411,40 +413,40 @@ export default function EditProfileScreen() {
 }
 
 const s = StyleSheet.create({
-  root:   { flex: 1, backgroundColor: C.bg },
+  root:   { flex: 1, backgroundColor: STATIC_C.bg },
   scroll: { paddingHorizontal: 16, paddingBottom: 40 },
 
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingTop: 56, paddingBottom: 16, paddingHorizontal: 16,
-    borderBottomWidth: 1, borderBottomColor: C.border,
+    borderBottomWidth: 1, borderBottomColor: STATIC_C.border,
   },
   backBtn:     { padding: 4 },
-  headerTitle: { color: C.text, fontSize: 18, fontWeight: '800', fontFamily: 'Outfit-Bold' },
-  saveBtn:     { backgroundColor: C.lime, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8, minWidth: 60, alignItems: 'center' },
-  saveBtnTxt:  { color: C.bg, fontSize: 14, fontWeight: '800', fontFamily: 'Outfit-Bold' },
+  headerTitle: { color: STATIC_C.text, fontSize: 18, fontWeight: '800', fontFamily: 'Outfit-Bold' },
+  saveBtn:     { backgroundColor: STATIC_C.lime, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8, minWidth: 60, alignItems: 'center' },
+  saveBtnTxt:  { color: STATIC_C.bg, fontSize: 14, fontWeight: '800', fontFamily: 'Outfit-Bold' },
 
   sectionHeader: {
-    color: C.sub, fontSize: 10, fontWeight: '800', letterSpacing: 1.4,
+    color: STATIC_C.sub, fontSize: 10, fontWeight: '800', letterSpacing: 1.4,
     marginTop: 24, marginBottom: 10, fontFamily: 'Outfit-Bold',
     paddingHorizontal: 4,
   },
 
-  card:    { backgroundColor: C.card, borderRadius: 20, borderWidth: 1, borderColor: C.border, overflow: 'hidden' },
-  divider: { height: 1, backgroundColor: C.border },
+  card:    { backgroundColor: STATIC_C.card, borderRadius: 20, borderWidth: 1, borderColor: STATIC_C.border, overflow: 'hidden' },
+  divider: { height: 1, backgroundColor: STATIC_C.border },
 
   fieldWrap:      { paddingHorizontal: 16, paddingVertical: 14 },
-  fieldLabel:     { color: C.sub, fontSize: 11, fontWeight: '700', marginBottom: 6, fontFamily: 'Outfit-Medium', letterSpacing: 0.5 },
-  input:          { color: C.text, fontSize: 15, fontFamily: 'Outfit-Regular', paddingVertical: 0 },
+  fieldLabel:     { color: STATIC_C.sub, fontSize: 11, fontWeight: '700', marginBottom: 6, fontFamily: 'Outfit-Medium', letterSpacing: 0.5 },
+  input:          { color: STATIC_C.text, fontSize: 15, fontFamily: 'Outfit-Regular', paddingVertical: 0 },
   inputMultiline: { minHeight: 64, textAlignVertical: 'top', lineHeight: 22 },
-  charCount:      { color: C.sub, fontSize: 11, textAlign: 'right', marginTop: 4, fontFamily: 'Outfit-Regular' },
+  charCount:      { color: STATIC_C.sub, fontSize: 11, textAlign: 'right', marginTop: 4, fontFamily: 'Outfit-Regular' },
 
   selectRow:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  selectRowTxt: { color: C.text, fontSize: 15, fontFamily: 'Outfit-Regular', flex: 1 },
+  selectRowTxt: { color: STATIC_C.text, fontSize: 15, fontFamily: 'Outfit-Regular', flex: 1 },
 
   datePickerWrap:    { paddingHorizontal: 16, paddingBottom: 8 },
   datePickerDone:    { alignSelf: 'flex-end', paddingHorizontal: 16, paddingVertical: 8, marginBottom: 4 },
-  datePickerDoneTxt: { color: C.lime, fontSize: 14, fontWeight: '700', fontFamily: 'Outfit-Bold' },
+  datePickerDoneTxt: { color: STATIC_C.lime, fontSize: 14, fontWeight: '700', fontFamily: 'Outfit-Bold' },
 
   // Password row with eye toggle
   pwRow:  { flexDirection: 'row', alignItems: 'center' },
@@ -452,12 +454,12 @@ const s = StyleSheet.create({
   pwHint: { fontSize: 11, marginTop: 6, fontFamily: 'Outfit-Regular' },
 
   pickerOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
-  pickerCard:    { backgroundColor: C.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 12, paddingBottom: 40, maxHeight: '75%', borderTopWidth: 1, borderColor: C.border },
+  pickerCard:    { backgroundColor: STATIC_C.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 12, paddingBottom: 40, maxHeight: '75%', borderTopWidth: 1, borderColor: STATIC_C.border },
   pickerHeader:  { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingBottom: 12 },
-  pickerTitle:      { color: C.text, fontSize: 17, fontWeight: '800', fontFamily: 'Outfit-Bold' },
-  pickerSearchWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.bg, borderRadius: 12, marginHorizontal: 16, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 8, borderWidth: 1, borderColor: C.border },
-  pickerSearch:     { flex: 1, color: C.text, fontSize: 14, fontFamily: 'Outfit-Regular' },
-  pickerItem:       { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.border },
-  pickerItemActive: { backgroundColor: C.purple + '15' },
-  pickerItemTxt:    { color: C.text, fontSize: 15, fontFamily: 'Outfit-Regular' },
+  pickerTitle:      { color: STATIC_C.text, fontSize: 17, fontWeight: '800', fontFamily: 'Outfit-Bold' },
+  pickerSearchWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: STATIC_C.bg, borderRadius: 12, marginHorizontal: 16, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 8, borderWidth: 1, borderColor: STATIC_C.border },
+  pickerSearch:     { flex: 1, color: STATIC_C.text, fontSize: 14, fontFamily: 'Outfit-Regular' },
+  pickerItem:       { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: STATIC_C.border },
+  pickerItemActive: { backgroundColor: STATIC_C.purple + '15' },
+  pickerItemTxt:    { color: STATIC_C.text, fontSize: 15, fontFamily: 'Outfit-Regular' },
 });

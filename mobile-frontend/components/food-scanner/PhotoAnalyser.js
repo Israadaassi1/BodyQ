@@ -6,11 +6,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRef } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { error as logError } from '../../lib/logger';
+import { useTheme } from '../../context/ThemeContext';
 
 const PURPLE = '#7C5CFC';
 const LIME = '#C8F135';
 
 export default function PhotoAnalyser({ onCapture, onPickFromLibrary, loading = false }) {
+  const { isDark, colors: TC } = useTheme();
     const cameraRef = useRef(null);
 
     const takePhoto = async () => {
@@ -24,7 +26,7 @@ export default function PhotoAnalyser({ onCapture, onPickFromLibrary, loading = 
     };
 
     return (
-        <View style={s.root}>
+        <View style={[s.root, { backgroundColor: TC.bg }]}>
             <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" />
 
             {/* Corner guide */}
@@ -40,15 +42,15 @@ export default function PhotoAnalyser({ onCapture, onPickFromLibrary, loading = 
             <View style={s.controls}>
                 {/* Library button */}
                 <TouchableOpacity style={s.libBtn} onPress={onPickFromLibrary} disabled={loading}>
-                    <Ionicons name="images-outline" size={22} color="#fff" />
+                    <Ionicons name="images-outline" size={22} color={TC.text} />
                 </TouchableOpacity>
 
                 {/* Capture button */}
                 <TouchableOpacity style={s.captureRing} onPress={takePhoto} disabled={loading} activeOpacity={0.85}>
-                    <LinearGradient colors={[PURPLE, '#9D85F5']} style={s.captureBtn}>
+                    <LinearGradient colors={[PURPLE, TC.accent]} style={s.captureBtn}>
                         {loading
-                            ? <ActivityIndicator color="#fff" />
-                            : <Ionicons name="scan" size={26} color="#fff" />
+                            ? <ActivityIndicator color={TC.text} />
+                            : <Ionicons name="scan" size={26} color={TC.text} />
                         }
                     </LinearGradient>
                 </TouchableOpacity>

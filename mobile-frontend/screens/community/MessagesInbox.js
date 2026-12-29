@@ -8,6 +8,7 @@ import { getProfile } from '../../services/profileService';
 import { searchProfilesByName } from '../../services/inboxService';
 import { supabase } from '../../lib/supabase';
 import { AVATAR_BUCKET } from '../../lib/avatar';
+import { useTheme } from '../../context/ThemeContext';
 
 async function resolveDmAvatarUri(value) {
   if (!value || typeof value !== 'string') return null;
@@ -40,6 +41,7 @@ function AvatarSeed({ label, uri }) {
 }
 
 export default function MessagesInbox({ navigation, route }) {
+  const { isDark, colors: TC } = useTheme();
   const { user } = useAuth();
   const [threads, setThreads] = useState([]);
   const [me, setMe] = useState('');
@@ -306,12 +308,12 @@ export default function MessagesInbox({ navigation, route }) {
   );
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: TC.bg }]}>
       <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={20} color="#fff" />
+          <Ionicons name="arrow-back" size={20} color={TC.text} />
         </Pressable>
-        <Text style={styles.title}>Messages</Text>
+        <Text style={[styles.title, { color: TC.text }]}>Messages</Text>
         <View style={styles.backBtnGhost} />
       </View>
 

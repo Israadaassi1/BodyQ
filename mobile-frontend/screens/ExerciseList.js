@@ -8,12 +8,7 @@ import ExerciseCard    from '../components/ExerciseCard';
 import { supabase }   from '../lib/supabase';
 import { useAuth }    from '../context/AuthContext';
 import { FS } from '../constants/typography';
-
-const C = {
-  bg: '#0F0B1E', card: '#161230', border: '#1E1A35',
-  purple: '#7C5CFC', text: '#FFFFFF', sub: '#6B5F8A', red: '#FF3B30',
-  lime: '#C8F135',
-};
+import { useTheme } from '../context/ThemeContext';
 
 // ─── Filter definitions ───────────────────────────────────────────────────────
 const FILTER_TABS = ['Muscle', 'Category', 'Equipment'];
@@ -90,6 +85,8 @@ const fp = StyleSheet.create({
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 export default function ExerciseList() {
+  const { colors: C } = useTheme();
+  const s = useMemo(() => getStyles(C), [C]);
   const navigation = useNavigation();
   const { filtered: allExercises, loading, refreshing, error, query, setQuery, onRefresh, retry } = useExercises();
   const { user: authUser } = useAuth();
@@ -296,7 +293,7 @@ export default function ExerciseList() {
   );
 }
 
-const s = StyleSheet.create({
+const getStyles = (C) => StyleSheet.create({
   container:   { flex: 1, backgroundColor: C.bg },
   header:      { paddingHorizontal: 16, paddingTop: 56, paddingBottom: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title:       { color: C.text, fontSize: FS.screenTitle, fontWeight: '800', letterSpacing: -0.4 },

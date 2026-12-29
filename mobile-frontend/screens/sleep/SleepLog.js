@@ -10,6 +10,7 @@ import {
     Colors, Spacing, Radius, FontSize, FontWeight, Shadow, CardStyle,
 } from '../../constants/appTheme';
 import { FS } from '../../constants/typography';
+import { useTheme } from '../../context/ThemeContext';
 
 const QUALITY_OPTIONS = [
     { value: 1, label: 'Very Poor', emoji: '😫', color: Colors.error   },
@@ -40,6 +41,7 @@ function sleepColor(h) {
 }
 
 export default function SleepLog({ navigation }) {
+  const { isDark, colors: TC } = useTheme();
     const { logSleep } = useSleep();
 
     const [hours,    setHours]    = useState(7.5);
@@ -67,7 +69,7 @@ export default function SleepLog({ navigation }) {
 
     if (saved) {
         return (
-            <View style={s.root}>
+            <View style={[s.root, { backgroundColor: TC.bg }]}>
                 <View style={s.successWrap}>
                     <Text style={s.successEmoji}>😴</Text>
                     <Text style={s.successTitle}>Sleep Logged!</Text>
@@ -95,7 +97,7 @@ export default function SleepLog({ navigation }) {
                     <TouchableOpacity onPress={handleClose} style={s.closeBtn}>
                         <Text style={s.closeTxt}>✕</Text>
                     </TouchableOpacity>
-                    <Text style={s.title}>🌙 Log Sleep</Text>
+                    <Text style={[s.title, { color: TC.text }]}>🌙 Log Sleep</Text>
                     <View style={{ width: 36 }} />
                 </View>
 

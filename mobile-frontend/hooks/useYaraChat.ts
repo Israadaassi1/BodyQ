@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { callYara }                    from '../lib/groqAPI';
 import { getChatHistory, saveMessage } from '../services/chatService';
 import { useAuth }                     from '../context/AuthContext';
 import { error as logError }           from '../lib/logger';
 import { scheduleStore }               from '../store/scheduleStore';
+import { invokeEdgePublic }            from '../lib/supabase';
+import { buildYaraSystem }             from '../lib/groqAPI';
 
 function fmtTime() {
   return new Date().toLocaleTimeString('en-US', {
@@ -122,7 +123,12 @@ export function useYaraChat(profile, onScheduleReady) {
     if (user) await saveMessage(user.id, 'user', msg).catch(console.error);
 
     try {
-      const reply = await callYara(historyToSend, profile);
+      const systemMsg = { role: 'system', content: buildYaraSystem(profile) };
+      const payload = await invokeEdgePublic('ai-assistant', {
+        messages: [systemMsg, ...historyToSend],
+        scheduleMode: isSchedule,
+      });
+      const reply = payload?.response ?? payload?.choices?.[0]?.message?.content ?? '';
 
       // Try to parse schedule JSON from reply
       if (isSchedule) {

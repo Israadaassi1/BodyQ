@@ -1,8 +1,8 @@
 import React, { useState, useCallback, useRef } from 'react';
 import { FS } from '../constants/typography';
 import {
-  View, Text, ScrollView, TouchableOpacity,
-  StyleSheet, Dimensions, Modal, Pressable, Image,
+  View, Text, ScrollView, TouchableOpacity, TextInput,
+  StyleSheet, Dimensions, Modal, Pressable, Image, Alert,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,346 +20,22 @@ import { AppEvents, emit, on } from '../lib/eventBus';
 import { warn, log } from '../lib/logger';
 import { scheduleStore } from '../store/scheduleStore';
 import { loadPlan, generatePlan, regeneratePlan } from '../services/aiPlanService';
-const STREAK_MILESTONES = [3, 7, 14, 30, 60, 100, 365];
+import { mediumTap } from '../lib/haptics';
+import {
+  STREAK_MILESTONES, WEEK, COMBINED_EQUIPMENT, PLAN_CIRCUITS,
+  BODY_SPOTS, fatigueColor, fatigueLabel, SHADOW,
+} from '../data/trainingData';
+import BodySilhouette from '../components/training/BodySilhouette';
+import MachineCard from '../components/training/MachineCard';
+import { decayFatigue } from '../constants/muscleFatigue';
+import { useTheme } from '../context/ThemeContext';
+
 const { width } = Dimensions.get('window');
-
-const C = {
-  bg:      '#0F0B1E',
-  card:    '#161230',
-  border:  '#1E1A35',
-  purple:  '#7C5CFC',
-  purpleD: '#4A2FC8',
-  lime:    '#C8F135',
-  text:    '#FFFFFF',
-  sub:     '#6B5F8A',
-  accent:  '#9D85F5',
-};
-
-const SHADOW = {
-  shadowColor: '#000',
-  shadowOffset: { width: 0, height: 4 },
-  shadowOpacity: 0.35,
-  shadowRadius: 12,
-  elevation: 8,
-};
-
-// ── Static data ──────────────────────────────────────────────
-const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
-// ── Machine Intelligence Hub Data ────────────────────────────
-const GYM_EQUIPMENT = [
-  {
-    id:           'smithMachine',
-    name:         'Smith Machine',
-    icon:         'barbell-outline',
-    primaryMuscle:'Quads · Glutes',
-    imageUrl:     'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=400&q=80',
-    exerciseKey:  'squat',
-    setup: [
-      'Set the bar at mid-chest height when standing.',
-      'Step under the bar, feet shoulder-width, toes slightly out.',
-      'Unrack by rotating the bar forward.',
-      'Descend until thighs are parallel. Keep knees tracking over toes.',
-    ],
-    activation:
-      'At the bottom, feel your glutes fully loaded. Drive through your heels — consciously squeeze your glutes hard at the top lockout for a 1-second pause.',
-    alternatives: [
-      { name: 'Goblet Squat', icon: 'fitness-outline' },
-      { name: 'DB Split Squat', icon: 'body-outline' },
-    ],
-  },
-  {
-    id:           'legPress',
-    name:         'Leg Press',
-    icon:         'footsteps-outline',
-    primaryMuscle:'Quads · Hamstrings',
-    imageUrl:     'https://images.unsplash.com/photo-1540497077202-7c8a3999166f?w=400&q=80',
-    exerciseKey:  'squat',
-    setup: [
-      'Adjust seat so knees are at 90° with feet on platform.',
-      'Place feet hip-width apart, mid-platform.',
-      'Keep lower back flat against the pad throughout.',
-      'Do NOT lock out knees at the top — keep slight tension.',
-    ],
-    activation:
-      'Focus on the outer quad sweep. Push through the entire foot evenly. On the way back down, control the weight — that eccentric load is where the muscle grows.',
-    alternatives: [
-      { name: 'DB Bulgarian Split Squat', icon: 'body-outline' },
-      { name: 'DB Step-Up', icon: 'fitness-outline' },
-    ],
-  },
-  {
-    id:           'latPulldown',
-    name:         'Lat Pulldown',
-    icon:         'arrow-down-circle-outline',
-    primaryMuscle:'Lats · Biceps',
-    imageUrl:     'https://images.unsplash.com/photo-1581009137042-c552e485697a?w=400&q=80',
-    exerciseKey:  'bicepCurl',
-    setup: [
-      'Adjust thigh pad to lock hips firmly in place.',
-      'Grip bar slightly wider than shoulder-width, overhand.',
-      'Lean back 10–15° — this is your fixed position throughout.',
-      'Depress your shoulder blades before each pull.',
-    ],
-    activation:
-      'Initiate every rep by pulling your elbows DOWN and BACK — not your hands. Think "elbows to hip pockets." You should feel a deep stretch in your lats at full extension.',
-    alternatives: [
-      { name: 'DB Single-Arm Row', icon: 'barbell-outline' },
-      { name: 'DB Pullover', icon: 'fitness-outline' },
-    ],
-  },
-  {
-    id:           'chestPress',
-    name:         'Chest Press',
-    icon:         'expand-outline',
-    primaryMuscle:'Chest · Triceps',
-    imageUrl:     'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=400&q=80',
-    exerciseKey:  'pushup',
-    setup: [
-      'Adjust seat so handles are at mid-chest height.',
-      'Sit tall — lower back lightly against the pad.',
-      'Grip handles with wrists straight, elbows at 75° (not flared to 90°).',
-      'Keep shoulder blades pinched together for the entire set.',
-    ],
-    activation:
-      'As you press, imagine trying to bring your elbows together. Squeeze your pecs hard at full extension — hold 1 second. Feel the inner chest fibers contract.',
-    alternatives: [
-      { name: 'DB Bench Press', icon: 'barbell-outline' },
-      { name: 'DB Chest Fly', icon: 'expand-outline' },
-    ],
-  },
-  {
-    id:           'cableRow',
-    name:         'Cable Row',
-    icon:         'swap-horizontal-outline',
-    primaryMuscle:'Back · Rear Delts',
-    imageUrl:     'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=400&q=80',
-    exerciseKey:  'bicepCurl',
-    setup: [
-      'Set pulley to hip height. Use a close-grip V-bar attachment.',
-      'Sit upright, knees slightly bent, feet on platforms.',
-      'Start with arms extended — feel a full lat stretch.',
-      'Do NOT lean back more than 10° to initiate the pull.',
-    ],
-    activation:
-      'Drive elbows back past your torso. At the peak contraction, squeeze your shoulder blades hard together for 2 seconds. Your mid-back should feel on fire.',
-    alternatives: [
-      { name: 'DB Bent-Over Row', icon: 'barbell-outline' },
-      { name: 'DB Pendlay Row', icon: 'fitness-outline' },
-    ],
-  },
-  {
-    id:           'shoulderPress',
-    name:         'Shoulder Press',
-    icon:         'arrow-up-circle-outline',
-    primaryMuscle:'Shoulders · Triceps',
-    imageUrl:     'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=400&q=80',
-    exerciseKey:  'shoulderPress',
-    setup: [
-      'Adjust seat so handles are at ear/jaw height.',
-      'Sit with lower back flush against the pad.',
-      'Grip handles with palms facing forward, wrists neutral.',
-      'Keep core tight — avoid arching your lower back at the top.',
-    ],
-    activation:
-      'Press through the heel of your palm. At the top, shrug slightly — feel the lateral head of the shoulder squeeze. Lower slowly over 3 counts to maximise deltoid activation.',
-    alternatives: [
-      { name: 'DB Arnold Press', icon: 'fitness-outline' },
-      { name: 'DB Lateral Raise', icon: 'body-outline' },
-    ],
-  },
-  {
-    id:           'legCurl',
-    name:         'Leg Curl',
-    icon:         'walk-outline',
-    primaryMuscle:'Hamstrings',
-    imageUrl:     'https://images.unsplash.com/photo-1516567832786-d171bef2e97e?w=400&q=80',
-    exerciseKey:  'deadlift',
-    setup: [
-      'Adjust pad so it rests just above the heel, not on the ankle.',
-      'Lie face-down, hips pressed into the bench.',
-      'Hold handles to stabilise — do not lift your hips.',
-      'Keep toes pointed slightly inward to target bicep femoris.',
-    ],
-    activation:
-      'Curl through a full range — bring heels toward your glutes. At peak, squeeze hamstrings for a hard 1-second hold. Lower over 3 counts — the eccentric is where the strength gains live.',
-    alternatives: [
-      { name: 'DB Romanian Deadlift', icon: 'barbell-outline' },
-      { name: 'DB Nordic Curl (assisted)', icon: 'body-outline' },
-    ],
-  },
-  {
-    id:           'cableBicepCurl',
-    name:         'Cable Curl',
-    icon:         'hand-right-outline',
-    primaryMuscle:'Biceps · Forearms',
-    imageUrl:     'https://images.unsplash.com/photo-1597452485675-8c2a65a7253c?w=400&q=80',
-    exerciseKey:  'bicepCurl',
-    setup: [
-      'Set pulley to lowest pin. Use a straight or EZ bar attachment.',
-      'Stand one step back from the machine, arms fully extended.',
-      'Pin your elbows to your sides — they must NOT move.',
-      'Supinate your wrists at the top (rotate pinky up).',
-    ],
-    activation:
-      'At full contraction, your wrists should be supinated with knuckles facing the ceiling. Squeeze the peak of your bicep hard for 1 second. The constant cable tension keeps the muscle under load even at the bottom.',
-    alternatives: [
-      { name: 'DB Alternating Curl', icon: 'fitness-outline' },
-      { name: 'DB Hammer Curl', icon: 'barbell-outline' },
-    ],
-  },
-];
-
-// ── Home bodyweight exercises ────────────────────────────────
-const HOME_EXERCISES = [
-  { id: 'pushup',   name: 'Push-Up',       icon: 'body-outline',      primaryMuscle: 'Chest · Triceps',    exerciseKey: 'pushup',  sets: '4 × 15', imageUrl: 'https://images.unsplash.com/photo-1598971639058-fab3c3109a00?w=400&q=80', isHome: true },
-  { id: 'airsquat', name: 'Air Squat',     icon: 'walk-outline',      primaryMuscle: 'Quads · Glutes',     exerciseKey: 'squat',   sets: '4 × 20', imageUrl: 'https://images.unsplash.com/photo-1536922246289-88c42f957773?w=400&q=80', isHome: true },
-  { id: 'lunge',    name: 'Reverse Lunge', icon: 'footsteps-outline', primaryMuscle: 'Glutes · Quads',     exerciseKey: 'lunge',   sets: '3 × 12', imageUrl: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&q=80', isHome: true },
-  { id: 'plank',    name: 'Plank Hold',    icon: 'fitness-outline',   primaryMuscle: 'Core',               exerciseKey: 'plank',   sets: '3 × 45s',imageUrl: 'https://images.unsplash.com/photo-1601422407692-ec4eeec1d9b3?w=400&q=80', isHome: true },
-  { id: 'glute',    name: 'Glute Bridge',  icon: 'arrow-up-outline',  primaryMuscle: 'Glutes · Hamstrings',exerciseKey: 'squat',   sets: '4 × 20', imageUrl: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=400&q=80', isHome: true },
-  { id: 'dipchest', name: 'Tricep Dip',    icon: 'arrow-down-outline',primaryMuscle: 'Triceps · Chest',   exerciseKey: 'pushup',  sets: '3 × 12', imageUrl: 'https://images.unsplash.com/photo-1530822847156-5df684ec5933?w=400&q=80', isHome: true },
-];
-
-// ── Combined Equipment Floor (Gym + Home) ────────────────────
-const COMBINED_EQUIPMENT = [
-  ...GYM_EQUIPMENT.map(e => ({ ...e, isHome: false })),
-  ...HOME_EXERCISES,
-];
-
-// ── Today's Plan circuits per focus ──────────────────────────
-const PLAN_CIRCUITS = {
-  strength: [
-    { name: 'Barbell Squat',   icon: 'barbell-outline',          key: 'squat',         sets: '4×8',  target: 'Quads · Glutes' },
-    { name: 'Chest Press',     icon: 'expand-outline',           key: 'pushup',        sets: '3×10', target: 'Chest · Triceps' },
-    { name: 'Cable Row',       icon: 'swap-horizontal-outline',  key: 'bicepCurl',     sets: '3×12', target: 'Back · Rear Delts' },
-  ],
-  upper: [
-    { name: 'Shoulder Press',  icon: 'arrow-up-circle-outline',  key: 'shoulderPress', sets: '4×10', target: 'Shoulders · Triceps' },
-    { name: 'Lat Pulldown',    icon: 'arrow-down-circle-outline',key: 'bicepCurl',     sets: '3×12', target: 'Lats · Biceps' },
-    { name: 'Cable Curl',      icon: 'hand-right-outline',       key: 'bicepCurl',     sets: '3×15', target: 'Biceps' },
-  ],
-  lower: [
-    { name: 'Leg Press',       icon: 'footsteps-outline',        key: 'squat',         sets: '4×10', target: 'Quads · Hamstrings' },
-    { name: 'Leg Curl',        icon: 'walk-outline',             key: 'deadlift',      sets: '3×12', target: 'Hamstrings' },
-    { name: 'Smith Machine',   icon: 'barbell-outline',          key: 'squat',         sets: '3×10', target: 'Quads · Glutes' },
-  ],
-  recovery: [
-    { name: 'Plank Hold',      icon: 'fitness-outline',          key: 'plank',         sets: '3×45s',target: 'Core' },
-    { name: 'Air Squat',       icon: 'walk-outline',             key: 'squat',         sets: '3×20', target: 'Full Body' },
-    { name: 'Glute Bridge',    icon: 'arrow-up-outline',         key: 'squat',         sets: '3×20', target: 'Glutes' },
-  ],
-};
-
-// ── Fatigue → color / label ──────────────────────────────────
-function fatigueColor(pct) {
-  if (pct >= 70) return '#7C5CFC';
-  if (pct >= 30) return '#FF9500';
-  return '#C8F135';
-}
-function fatigueLabel(pct) {
-  if (pct >= 70) return 'FATIGUED';
-  if (pct >= 30) return 'SORE';
-  return 'FRESH';
-}
-const UNTRAINED = 'rgba(255,255,255,0.07)';
-
-// ── SVG body muscle spots ────────────────────────────────────
-const BODY_SPOTS = [
-  { id: 'Shoulders', cx: 17,  cy: 52,  rx: 11, ry: 9  },
-  { id: 'Shoulders', cx: 103, cy: 52,  rx: 11, ry: 9  },
-  { id: 'Chest',     cx: 60,  cy: 64,  rx: 22, ry: 16 },
-  { id: 'Biceps',    cx: 15,  cy: 80,  rx: 8,  ry: 14 },
-  { id: 'Biceps',    cx: 105, cy: 80,  rx: 8,  ry: 14 },
-  { id: 'Triceps',   cx: 13,  cy: 93,  rx: 7,  ry: 10 },
-  { id: 'Triceps',   cx: 107, cy: 93,  rx: 7,  ry: 10 },
-  { id: 'Forearms',  cx: 14,  cy: 118, rx: 6,  ry: 12 },
-  { id: 'Forearms',  cx: 106, cy: 118, rx: 6,  ry: 12 },
-  { id: 'Core',      cx: 60,  cy: 98,  rx: 17, ry: 22 },
-  { id: 'Glutes',    cx: 42,  cy: 137, rx: 13, ry: 10 },
-  { id: 'Glutes',    cx: 78,  cy: 137, rx: 13, ry: 10 },
-  { id: 'Quads',     cx: 42,  cy: 162, rx: 12, ry: 22 },
-  { id: 'Quads',     cx: 78,  cy: 162, rx: 12, ry: 22 },
-  { id: 'Hamstrings',cx: 42,  cy: 185, rx: 11, ry: 12 },
-  { id: 'Hamstrings',cx: 78,  cy: 185, rx: 11, ry: 12 },
-  { id: 'Back',      cx: 60,  cy: 78,  rx: 20, ry: 20 },
-];
-
-// ── Body Silhouette SVG ──────────────────────────────────────
-function BodySilhouette({ fatigueMap, selectedMuscle, onMusclePress }) {
-  const colorOf = (muscleId) => {
-    if (selectedMuscle && muscleId !== selectedMuscle) return 'rgba(255,255,255,0.04)';
-    const entry = fatigueMap[muscleId];
-    if (!entry) return selectedMuscle === muscleId ? C.lime : UNTRAINED;
-    return fatigueColor(entry.fatigue_pct);
-  };
-  const opacityOf = (muscleId) => {
-    if (selectedMuscle && muscleId !== selectedMuscle) return 0.3;
-    return colorOf(muscleId) === UNTRAINED ? 0.6 : 0.9;
-  };
-
-  return (
-    <Svg width={120} height={265} viewBox="0 0 120 265">
-      <Circle cx={60} cy={18} r={14} fill="#1A1538" stroke="#2A2550" strokeWidth={1} />
-      <Rect x={55} y={31} width={10} height={11} rx={4} fill="#1A1538" />
-      <Rect x={28} y={40} width={64} height={98} rx={12} fill="#1A1538" stroke="#2A2550" strokeWidth={1} />
-      <Rect x={10} y={46} width={18} height={60} rx={9} fill="#1A1538" stroke="#2A2550" strokeWidth={1} />
-      <Rect x={92} y={46} width={18} height={60} rx={9} fill="#1A1538" stroke="#2A2550" strokeWidth={1} />
-      <Rect x={11} y={104} width={15} height={50} rx={7} fill="#1A1538" stroke="#2A2550" strokeWidth={1} />
-      <Rect x={94} y={104} width={15} height={50} rx={7} fill="#1A1538" stroke="#2A2550" strokeWidth={1} />
-      <Rect x={31} y={136} width={26} height={72} rx={13} fill="#1A1538" stroke="#2A2550" strokeWidth={1} />
-      <Rect x={63} y={136} width={26} height={72} rx={13} fill="#1A1538" stroke="#2A2550" strokeWidth={1} />
-      <Rect x={33} y={205} width={22} height={55} rx={11} fill="#1A1538" stroke="#2A2550" strokeWidth={1} />
-      <Rect x={65} y={205} width={22} height={55} rx={11} fill="#1A1538" stroke="#2A2550" strokeWidth={1} />
-      {BODY_SPOTS.map((spot, i) => (
-        <Ellipse
-          key={i}
-          cx={spot.cx} cy={spot.cy} rx={spot.rx} ry={spot.ry}
-          fill={colorOf(spot.id)}
-          opacity={opacityOf(spot.id)}
-          onPress={() => onMusclePress?.(spot.id === selectedMuscle ? null : spot.id)}
-        />
-      ))}
-      <Circle cx={55} cy={15} r={2} fill="rgba(255,255,255,0.15)" />
-      <Circle cx={65} cy={15} r={2} fill="rgba(255,255,255,0.15)" />
-      <Path d="M55 22 Q60 26 65 22" stroke="rgba(255,255,255,0.15)" strokeWidth={1} fill="none" />
-    </Svg>
-  );
-}
-
-// ── Equipment Floor Card (Netflix-style) ─────────────────────
-function MachineCard({ machine, onPress }) {
-  return (
-    <TouchableOpacity style={s.machineCard} onPress={() => onPress(machine)} activeOpacity={0.82}>
-      {machine.imageUrl ? (
-        <Image source={{ uri: machine.imageUrl }} style={s.machineCardBg} resizeMode="cover" />
-      ) : (
-        <LinearGradient colors={['#1A1535', '#0F0B1E']} style={s.machineCardBg} />
-      )}
-      {/* Scrim */}
-      <LinearGradient
-        colors={['rgba(0,0,0,0.05)', 'rgba(8,4,24,0.92)']}
-        style={[s.machineCardBg, { position: 'absolute' }]}
-      />
-      {/* Gym / Home badge */}
-      <View style={[s.floorBadge, machine.isHome ? s.floorBadgeHome : s.floorBadgeGym]}>
-        <Ionicons name={machine.isHome ? 'home-outline' : 'barbell-outline'} size={9} color="#fff" />
-        <Text style={s.floorBadgeTxt}>{machine.isHome ? 'HOME' : 'GYM'}</Text>
-      </View>
-      {/* Icon center */}
-      <View style={s.machineIconWrap}>
-        <Ionicons name={machine.icon} size={26} color={C.lime} />
-      </View>
-      {/* Bottom text */}
-      <View style={s.machineCardBottom}>
-        <Text style={s.machineName}>{machine.name}</Text>
-        <Text style={s.machineMuscle}>{machine.primaryMuscle}</Text>
-      </View>
-    </TouchableOpacity>
-  );
-}
 
 // ── Uniform Section Header ────────────────────────────────────
 function SectionHeader({ title, sub }) {
+  const { colors: TC } = useTheme();
+  const s = getStyles(TC);
   return (
     <View style={s.sectionHeader}>
       <Text style={s.sectionHeaderTxt}>{title}</Text>
@@ -370,6 +46,8 @@ function SectionHeader({ title, sub }) {
 
 // ── Machine Intelligence Modal ────────────────────────────────
 function MachineModal({ machine, visible, onClose, onAnalyze }) {
+  const { colors: TC } = useTheme();
+  const s = getStyles(TC);
   const prog = useSharedValue(0);
   const [showAlts, setShowAlts] = useState(false);
 
@@ -412,8 +90,8 @@ function MachineModal({ machine, visible, onClose, onAnalyze }) {
                 <Ionicons
                   name={machine.icon}
                   size={26}
-                  color={C.lime}
-                  style={{ shadowColor: C.lime, shadowOpacity: 1, shadowRadius: 12 }}
+                  color={TC.lime}
+                  style={{ shadowColor: TC.lime, shadowOpacity: 1, shadowRadius: 12 }}
                 />
               </View>
               <View style={{ flex: 1 }}>
@@ -432,7 +110,7 @@ function MachineModal({ machine, visible, onClose, onAnalyze }) {
               {/* ── OPTIMAL SETUP ── */}
               <View style={s.modalSection}>
                 <View style={s.modalSectionHeader}>
-                  <Ionicons name="settings-outline" size={13} color={C.lime} />
+                  <Ionicons name="settings-outline" size={13} color={TC.lime} />
                   <Text style={s.modalSectionTitle}>OPTIMAL SETUP</Text>
                 </View>
                 {machine.setup.map((step, i) => (
@@ -448,8 +126,8 @@ function MachineModal({ machine, visible, onClose, onAnalyze }) {
               {/* ── MUSCLE ACTIVATION ── */}
               <View style={s.modalSection}>
                 <View style={s.modalSectionHeader}>
-                  <Ionicons name="flash-outline" size={13} color={C.purple} />
-                  <Text style={[s.modalSectionTitle, { color: C.accent }]}>MUSCLE ACTIVATION</Text>
+                  <Ionicons name="flash-outline" size={13} color={TC.purple} />
+                  <Text style={[s.modalSectionTitle, { color: TC.accent }]}>MUSCLE ACTIVATION</Text>
                 </View>
                 <View style={s.activationBox}>
                   <Text style={s.activationTxt}>"{machine.activation}"</Text>
@@ -466,9 +144,9 @@ function MachineModal({ machine, visible, onClose, onAnalyze }) {
                   <Ionicons
                     name="swap-horizontal-outline"
                     size={15}
-                    color={showAlts ? C.bg : C.lime}
+                    color={showAlts ? TC.bg : TC.lime}
                   />
-                  <Text style={[s.pivotBtnTxt, showAlts && { color: C.bg }]}>
+                  <Text style={[s.pivotBtnTxt, showAlts && { color: TC.bg }]}>
                     {showAlts ? 'Hide Alternatives' : 'Machine Busy?'}
                   </Text>
                 </TouchableOpacity>
@@ -479,7 +157,7 @@ function MachineModal({ machine, visible, onClose, onAnalyze }) {
                     {machine.alternatives.map((alt, i) => (
                       <View key={i} style={s.altRow}>
                         <View style={s.altIcon}>
-                          <Ionicons name={alt.icon} size={16} color={C.lime} />
+                          <Ionicons name={alt.icon} size={16} color={TC.lime} />
                         </View>
                         <Text style={s.altName}>{alt.name}</Text>
                         <View style={s.altBadge}>
@@ -498,7 +176,7 @@ function MachineModal({ machine, visible, onClose, onAnalyze }) {
                 activeOpacity={0.85}
               >
                 <LinearGradient
-                  colors={[C.lime, '#A8D020']}
+                  colors={[TC.lime, '#A8D020']}
                   start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
                   style={s.analyzeBtnGradient}
                 >
@@ -520,6 +198,8 @@ function MachineModal({ machine, visible, onClose, onAnalyze }) {
 
 // ── Main Screen ───────────────────────────────────────────────
 export default function Training({ navigation }) {
+  const { isDark, colors: TC } = useTheme();
+  const s = getStyles(TC);
   const { user: authUser } = useAuth();
   const authUserId = authUser?.id ?? null;
   const hour = new Date().getHours();
@@ -551,6 +231,11 @@ export default function Training({ navigation }) {
   const [aiPlan,           setAiPlan]           = useState(null);   // full AI plan object
   const [aiPlanLoading,    setAiPlanLoading]    = useState(false);
   const [aiPlanDate,       setAiPlanDate]       = useState(null);   // when the plan was generated
+  const [todayExercises,   setTodayExercises]   = useState([]);     // completed exercises today
+  const [lastWorkout,      setLastWorkout]      = useState(null);
+  const [equipSearch,      setEquipSearch]      = useState('');
+  const [editingList,      setEditingList]       = useState(false);
+  const [editListValues,   setEditListValues]   = useState({});
 
   // After AI generates the plan:
 
@@ -576,8 +261,15 @@ if (saved?.plan_json?.days?.length) {
   });
 }
 
-      // ── 1. Muscle fatigue ──────────────────────────────────
-      const rows = await getMuscleFatigue(authUserId);
+      // ── 1. Muscle fatigue (with time-based decay) ─────────
+      const rawRows = await getMuscleFatigue(authUserId);
+      const rows = rawRows
+        .map(r => ({
+          ...r,
+          fatigue_pct: decayFatigue(r.fatigue_pct, r.last_updated),
+        }))
+        .filter(r => r.fatigue_pct > 0)
+        .sort((a, b) => b.fatigue_pct - a.fatigue_pct);
       const map = {};
       rows.forEach(r => { map[r.muscle_name] = r; });
       setFatigueMap(map);
@@ -659,7 +351,7 @@ if (currentSaved?.days?.length) {
       : 'strength';
   circuit = PLAN_CIRCUITS[planKey] || PLAN_CIRCUITS.strength;
 }
-       
+
 
       // Fetch previous best for each circuit exercise
       const planWithBests = await Promise.all(circuit.map(async (ex) => {
@@ -806,6 +498,126 @@ if (currentSaved?.days?.length) {
         setNutritionTip(null);
       }
 
+      // ── 8. Today's completed exercises ─────────────────────
+      const { data: todaySessions } = await supabase
+        .from('workout_sessions')
+        .select(`
+          id, notes, started_at, calories_burned,
+          workout_exercises (
+            id, sets, reps, weight_kg, posture_score,
+            exercises ( name, category, muscle_group )
+          )
+        `)
+        .eq('user_id', authUserId)
+        .gte('started_at', `${TODAY_STR}T00:00:00.000Z`)
+        .lte('started_at', `${TODAY_STR}T23:59:59.999Z`)
+        .order('started_at', { ascending: false });
+
+      const raw = [];
+      for (const sess of (todaySessions || [])) {
+        const wExercises = sess.workout_exercises || [];
+        if (wExercises.length > 0) {
+          for (const we of wExercises) {
+            raw.push({
+              id: we.id,
+              name: we.exercises?.name || 'Unknown',
+              muscle: we.exercises?.muscle_group || we.exercises?.category || '',
+              sets: we.sets,
+              reps: we.reps,
+              weightKg: we.weight_kg,
+              formScore: we.posture_score,
+              sessionId: sess.id,
+              source: 'logged',
+            });
+          }
+        } else if (sess.notes) {
+          const nameMatch = sess.notes.match(/^(.+?)\s*[·—]/);
+          const repsMatch = sess.notes.match(/(\d+)\s*reps/i);
+          const formMatch = sess.notes.match(/(\d+)%\s*form/i);
+          raw.push({
+            id: sess.id,
+            name: nameMatch ? nameMatch[1].trim() : sess.notes.split('·')[0].trim(),
+            muscle: '',
+            sets: null,
+            reps: repsMatch ? parseInt(repsMatch[1]) : null,
+            weightKg: null,
+            formScore: formMatch ? parseInt(formMatch[1]) : null,
+            sessionId: sess.id,
+            source: 'ai',
+          });
+        }
+      }
+
+      const grouped = new Map();
+      for (const entry of raw) {
+        const key = entry.name.toLowerCase().trim();
+        if (grouped.has(key)) {
+          const g = grouped.get(key);
+          g.sets = (g.sets || 0) + (entry.sets || 0);
+          g.reps = (g.reps || 0) + (entry.reps || 0);
+          g.weightKg = Math.max(g.weightKg || 0, entry.weightKg || 0) || null;
+          if (entry.formScore != null) {
+            g.formScore = g.formScore != null ? Math.max(g.formScore, entry.formScore) : entry.formScore;
+          }
+          g.ids.push({ id: entry.id, sessionId: entry.sessionId, source: entry.source });
+        } else {
+          grouped.set(key, {
+            name: entry.name,
+            muscle: entry.muscle,
+            sets: entry.sets || 0,
+            reps: entry.reps || 0,
+            weightKg: entry.weightKg || null,
+            formScore: entry.formScore,
+            ids: [{ id: entry.id, sessionId: entry.sessionId, source: entry.source }],
+          });
+        }
+      }
+
+      const completed = [];
+      for (const [, g] of grouped) {
+        completed.push({
+          id: g.ids[0].id,
+          name: g.name,
+          muscle: g.muscle,
+          sets: g.sets || null,
+          reps: g.reps || null,
+          weightKg: g.weightKg,
+          formScore: g.formScore,
+          ids: g.ids,
+        });
+      }
+      setTodayExercises(completed);
+
+      // ── 9. Last workout (for repeat) ──────────────────────
+      const { data: lastSess } = await supabase
+        .from('workout_sessions')
+        .select(`
+          id, started_at, notes,
+          workout_exercises (
+            sets, reps, weight_kg,
+            exercises ( name )
+          )
+        `)
+        .eq('user_id', authUserId)
+        .order('started_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (lastSess?.workout_exercises?.length) {
+        setLastWorkout({
+          date: lastSess.started_at,
+          exercises: lastSess.workout_exercises.map(we => ({
+            name: we.exercises?.name,
+            sets: Array.from({ length: we.sets || 1 }, () => ({
+              reps: String(Math.round((we.reps || 0) / Math.max(1, we.sets || 1))),
+              weight: we.weight_kg != null ? String(we.weight_kg) : '',
+            })),
+          })).filter(e => e.name),
+        });
+      } else {
+        setLastWorkout(null);
+      }
+
     } catch (e) {
       warn('[BodyQ] Training fetch:', e);
     } finally {
@@ -882,8 +694,78 @@ const [splitIndex, setSplitIndex] = useState(0);
   }
 }, [authUserId, aiPlanLoading, aiPlan, splitIndex, loadData]);
 
+  const startEditList = useCallback(() => {
+    const vals = {};
+    for (const ex of todayExercises) {
+      vals[ex.id] = {
+        sets: ex.sets != null ? String(ex.sets) : '',
+        reps: ex.reps != null ? String(ex.reps) : '',
+        weightKg: ex.weightKg != null ? String(ex.weightKg) : '',
+      };
+    }
+    setEditListValues(vals);
+    setEditingList(true);
+  }, [todayExercises]);
+
+  const cancelEditList = useCallback(() => {
+    setEditingList(false);
+    setEditListValues({});
+  }, []);
+
+  const updateField = useCallback((id, field, value) => {
+    setEditListValues(prev => ({
+      ...prev,
+      [id]: { ...prev[id], [field]: value },
+    }));
+  }, []);
+
+  const saveEditList = useCallback(async () => {
+    try {
+      const promises = [];
+      for (const ex of todayExercises) {
+        const v = editListValues[ex.id];
+        if (!v) continue;
+        const sets = v.sets ? parseInt(v.sets, 10) : null;
+        const reps = v.reps ? parseInt(v.reps, 10) : null;
+        const weightKg = v.weightKg ? parseFloat(v.weightKg) : null;
+
+        const loggedIds = ex.ids.filter(e => e.source === 'logged').map(e => e.id);
+        const aiSessionIds = ex.ids.filter(e => e.source === 'ai').map(e => e.sessionId);
+
+        if (loggedIds.length) {
+          promises.push(
+            supabase
+              .from('workout_exercises')
+              .update({ sets, reps, weight_kg: weightKg })
+              .in('id', loggedIds)
+          );
+        }
+        for (const sid of aiSessionIds) {
+          const parts = [ex.name];
+          if (reps != null) parts.push(`${reps} reps`);
+          if (sets != null) parts.push(`${sets} sets`);
+          if (weightKg != null) parts.push(`${weightKg}kg`);
+          if (ex.formScore != null) parts.push(`${ex.formScore}% form`);
+          promises.push(
+            supabase
+              .from('workout_sessions')
+              .update({ notes: parts.join(' · ') })
+              .eq('id', sid)
+          );
+        }
+      }
+      await Promise.all(promises);
+      setEditingList(false);
+      setEditListValues({});
+      loadData();
+    } catch (e) {
+      warn('[Training] Failed to update exercises:', e?.message ?? e);
+      Alert.alert('Update Failed', 'Could not save changes.');
+    }
+  }, [todayExercises, editListValues, loadData]);
+
   return (
-    <View style={s.root}>
+    <LinearGradient colors={TC.gradient} style={s.root}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
 
         {/* ────────────── HEADER ────────────── */}
@@ -894,12 +776,12 @@ const [splitIndex, setSplitIndex] = useState(0);
           </View>
           <View style={s.headerChips}>
             <View style={s.liveChip}>
-              <Ionicons name="flame" size={11} color={C.lime} />
+              <Ionicons name="flame" size={11} color={TC.lime} />
               <Text style={s.liveChipTxt}>{streakCount > 0 ? `${streakCount}d` : '—'}</Text>
             </View>
             <View style={[s.liveChip, { borderColor: 'rgba(124,92,252,0.35)', backgroundColor: 'rgba(124,92,252,0.1)' }]}>
-              <Ionicons name="battery-charging-outline" size={11} color={C.accent} />
-              <Text style={[s.liveChipTxt, { color: C.accent }]}>{recoveryPct}%</Text>
+              <Ionicons name="battery-charging-outline" size={11} color={TC.accent} />
+              <Text style={[s.liveChipTxt, { color: TC.accent }]}>{recoveryPct}%</Text>
             </View>
           </View>
         </Reanimated.View>
@@ -912,26 +794,24 @@ const [splitIndex, setSplitIndex] = useState(0);
 
           {/* Blueprint Card — AI reason + circuit in one connected card */}
           <LinearGradient
-            colors={[C.purple, C.purpleD, '#1A0E4F']}
+            colors={[TC.purple, TC.purpleDark, '#1A0E4F']}
             start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             style={[s.heroCard, SHADOW]}
           >
             <View style={s.heroAccentLine} />
 
-            {/* Environment badge — top right */}
             <TouchableOpacity
               style={s.envBadge}
               onPress={() => toggleEnvironment(environment === 'gym' ? 'home' : 'gym')}
               activeOpacity={0.75}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              <Ionicons name={environment === 'gym' ? 'barbell-outline' : 'home-outline'} size={11} color={C.lime} />
+              <Ionicons name={environment === 'gym' ? 'barbell-outline' : 'home-outline'} size={11} color={TC.lime} />
               <Text style={s.envBadgeTxt}>{environment === 'gym' ? 'Full Gym' : 'Home'}</Text>
             </TouchableOpacity>
 
-            {/* AI header */}
             <View style={s.heroBadge}>
-              <Ionicons name="sparkles" size={10} color={C.lime} />
+              <Ionicons name="sparkles" size={10} color={TC.lime} />
               <Text style={s.heroBadgeTxt}>  {aiPlan ? 'AI PERSONALISED PLAN' : 'AI RECOMMENDED'}</Text>
             </View>
             <Text style={s.heroLabel}>DAILY BLUEPRINT</Text>
@@ -954,7 +834,6 @@ const [splitIndex, setSplitIndex] = useState(0);
                 <Text style={s.overloadBadgeTxt}>{overloadTip}</Text>
               </View>
             )}
-            {/* Why this workout */}
             <Text style={s.heroLogic}>{recommendation.reason}</Text>
 
             {/* ── Circuit ── */}
@@ -994,8 +873,39 @@ const [splitIndex, setSplitIndex] = useState(0);
               <Text style={s.startBtnTxt}>Start Workout</Text>
               <Ionicons name="arrow-forward" size={16} color="#000" />
             </TouchableOpacity>
+
+            {/* Manual Log CTA */}
+            <TouchableOpacity
+              style={s.manualLogBtn}
+              onPress={() => { mediumTap(); navigation.navigate('ManualWorkout'); }}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="create-outline" size={15} color={TC.lime} />
+              <Text style={s.manualLogBtnTxt}>Log Manually</Text>
+            </TouchableOpacity>
           </LinearGradient>
         </Reanimated.View>
+
+        {/* ── Repeat Last Workout ── */}
+        {lastWorkout && (
+          <TouchableOpacity
+            style={[s.repeatBtn, SHADOW]}
+            onPress={() => {
+              mediumTap();
+              navigation.navigate('ManualWorkout', { prefill: lastWorkout.exercises });
+            }}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="repeat-outline" size={18} color={TC.lime} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.repeatTxt}>Repeat Last Workout</Text>
+              <Text style={s.repeatSub}>
+                {lastWorkout.exercises.length} exercise{lastWorkout.exercises.length !== 1 ? 's' : ''} · {new Date(lastWorkout.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+              </Text>
+            </View>
+            <Ionicons name="arrow-forward" size={16} color="rgba(255,255,255,0.4)" />
+          </TouchableOpacity>
+        )}
 
         {/* ══════════════════════════════════════
             §2  BODY RECOVERY ARCHITECT
@@ -1041,7 +951,7 @@ const [splitIndex, setSplitIndex] = useState(0);
                       >
                         <View style={[s.muscleDot, { backgroundColor: col }]} />
                         <View style={{ flex: 1 }}>
-                          <Text style={[s.muscleName, isActive && { color: C.lime }]}>{m.muscle_name}</Text>
+                          <Text style={[s.muscleName, isActive && { color: TC.lime }]}>{m.muscle_name}</Text>
                           <View style={s.muscleBarBg}>
                             <View style={[s.muscleBarFill, { width: `${m.fatigue_pct}%`, backgroundColor: col }]} />
                           </View>
@@ -1052,7 +962,7 @@ const [splitIndex, setSplitIndex] = useState(0);
                   })
                 )}
                 <View style={s.legend}>
-                  {[{ color: C.lime, label: 'Fresh' }, { color: '#FF9500', label: 'Sore' }, { color: C.purple, label: 'Fatigued' }].map(l => (
+                  {[{ color: TC.lime, label: 'Fresh' }, { color: TC.orange, label: 'Sore' }, { color: TC.purple, label: 'Fatigued' }].map(l => (
                     <View key={l.label} style={s.legendItem}>
                       <View style={[s.legendDot, { backgroundColor: l.color }]} />
                       <Text style={s.legendTxt}>{l.label}</Text>
@@ -1078,7 +988,7 @@ const [splitIndex, setSplitIndex] = useState(0);
               </View>
               {nutritionTip && (
                 <View style={s.nutritionTipRow}>
-                  <Ionicons name="nutrition-outline" size={12} color={C.lime} />
+                  <Ionicons name="nutrition-outline" size={12} color={TC.lime} />
                   <Text style={s.nutritionTipTxt}>{nutritionTip}</Text>
                 </View>
               )}
@@ -1099,7 +1009,7 @@ const [splitIndex, setSplitIndex] = useState(0);
             <BlurView intensity={18} tint="dark" style={StyleSheet.absoluteFillObject} />
             <View style={s.glassCardBorder} pointerEvents="none" />
             <View style={s.streakHeader}>
-              <Ionicons name="flame" size={15} color={C.lime} />
+              <Ionicons name="flame" size={15} color={TC.lime} />
               <Text style={s.streakTitle}>Workout Streak</Text>
               <Text style={s.streakSub}>{streakCount} day{streakCount !== 1 ? 's' : ''}</Text>
             </View>
@@ -1127,6 +1037,22 @@ const [splitIndex, setSplitIndex] = useState(0);
             title="THE EQUIPMENT FLOOR"
             sub={selectedMuscle ? `Filtered: ${selectedMuscle}` : 'Gym + Home · Tap to explore'}
           />
+          <View style={s.equipSearchWrap}>
+            <Ionicons name="search-outline" size={14} color={TC.sub} />
+            <TextInput
+              style={s.equipSearchInput}
+              placeholder="Search equipment…"
+              placeholderTextColor="rgba(255,255,255,0.25)"
+              value={equipSearch}
+              onChangeText={setEquipSearch}
+              returnKeyType="search"
+            />
+            {equipSearch.length > 0 && (
+              <TouchableOpacity onPress={() => setEquipSearch('')} hitSlop={8}>
+                <Ionicons name="close-circle" size={14} color={TC.sub} />
+              </TouchableOpacity>
+            )}
+          </View>
           <ScrollView
             ref={(r) => { machineScrollRef.current = r; }}
             horizontal
@@ -1135,11 +1061,12 @@ const [splitIndex, setSplitIndex] = useState(0);
             decelerationRate="fast"
             snapToInterval={156}
           >
-            {(selectedMuscle
-              ? COMBINED_EQUIPMENT.filter(m =>
-                  m.primaryMuscle.toLowerCase().includes(selectedMuscle.toLowerCase()))
-              : COMBINED_EQUIPMENT
-            ).map((item) => (
+            {COMBINED_EQUIPMENT.filter(m => {
+              const q = equipSearch.trim().toLowerCase();
+              const muscleMatch = !selectedMuscle || m.primaryMuscle.toLowerCase().includes(selectedMuscle.toLowerCase());
+              const searchMatch = !q || m.name.toLowerCase().includes(q) || m.primaryMuscle.toLowerCase().includes(q);
+              return muscleMatch && searchMatch;
+            }).map((item) => (
               <MachineCard
                 key={item.id}
                 machine={item}
@@ -1184,19 +1111,19 @@ const [splitIndex, setSplitIndex] = useState(0);
   <TouchableOpacity
     key={i}
     style={{
-      backgroundColor: isToday ? C.lime : 'rgba(255,255,255,0.06)',
+      backgroundColor: isToday ? TC.lime : 'rgba(255,255,255,0.06)',
       paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12,
-      borderWidth: 1, borderColor: isToday ? C.lime : 'rgba(255,255,255,0.08)',
+      borderWidth: 1, borderColor: isToday ? TC.lime : 'rgba(255,255,255,0.08)',
     }}
     onPress={() => navigation.navigate('Schedule')}
     activeOpacity={0.75}
   >
     <Text style={{
-      color: isToday ? '#000' : C.text,
+      color: isToday ? '#000' : TC.text,
       fontSize: 11, fontWeight: '800',
     }}>{day.name}</Text>
     <Text style={{
-      color: isToday ? 'rgba(0,0,0,0.7)' : C.sub,
+      color: isToday ? 'rgba(0,0,0,0.7)' : TC.sub,
       fontSize: 10, marginTop: 2,
     }}>{day.focus}</Text>
   </TouchableOpacity>
@@ -1208,7 +1135,7 @@ const [splitIndex, setSplitIndex] = useState(0);
                 <View style={{ gap: 6, marginBottom: 14 }}>
                   {aiPlan.nutritionNote ? (
                     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
-                      <Ionicons name="nutrition-outline" size={12} color={C.lime} style={{ marginTop: 2 }} />
+                      <Ionicons name="nutrition-outline" size={12} color={TC.lime} style={{ marginTop: 2 }} />
                       <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 11, flex: 1, lineHeight: 16 }}>
                         {aiPlan.nutritionNote}
                       </Text>
@@ -1216,7 +1143,7 @@ const [splitIndex, setSplitIndex] = useState(0);
                   ) : null}
                   {aiPlan.recoveryNote ? (
                     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
-                      <Ionicons name="bed-outline" size={12} color={C.accent} style={{ marginTop: 2 }} />
+                      <Ionicons name="bed-outline" size={12} color={TC.accent} style={{ marginTop: 2 }} />
                       <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 11, flex: 1, lineHeight: 16 }}>
                         {aiPlan.recoveryNote}
                       </Text>
@@ -1233,8 +1160,8 @@ const [splitIndex, setSplitIndex] = useState(0);
                 disabled={aiPlanLoading}
                 activeOpacity={0.7}
               >
-                <Ionicons name="refresh-outline" size={14} color={C.accent} />
-                <Text style={{ color: C.accent, fontSize: 12, fontWeight: '700' }}>
+                <Ionicons name="refresh-outline" size={14} color={TC.accent} />
+                <Text style={{ color: TC.accent, fontSize: 12, fontWeight: '700' }}>
 {aiPlanLoading ? 'Generating...' : '🔄 Regenerate Plan'}                </Text>
               </TouchableOpacity>
             </View>
@@ -1251,15 +1178,15 @@ const [splitIndex, setSplitIndex] = useState(0);
                 colors={['rgba(124,92,252,0.18)', 'rgba(74,47,200,0.08)']}
                 style={StyleSheet.absoluteFillObject}
               />
-              <Ionicons name="sparkles" size={32} color={C.accent} style={{ marginBottom: 10 }} />
-              <Text style={{ color: C.text, fontSize: 16, fontWeight: '800', textAlign: 'center', marginBottom: 6 }}>
+              <Ionicons name="sparkles" size={32} color={TC.accent} style={{ marginBottom: 10 }} />
+              <Text style={{ color: TC.text, fontSize: 16, fontWeight: '800', textAlign: 'center', marginBottom: 6 }}>
                 {aiPlanLoading ? 'Generating your plan...' : 'Generate AI Weekly Plan'}
               </Text>
-              <Text style={{ color: C.sub, fontSize: 12, textAlign: 'center', lineHeight: 18, marginBottom: 16 }}>
+              <Text style={{ color: TC.sub, fontSize: 12, textAlign: 'center', lineHeight: 18, marginBottom: 16 }}>
                 Create a personalised training split based on your goals, equipment, and experience level.
               </Text>
               <View style={{
-                backgroundColor: C.lime, paddingHorizontal: 24, paddingVertical: 10, borderRadius: 12,
+                backgroundColor: TC.lime, paddingHorizontal: 24, paddingVertical: 10, borderRadius: 12,
                 opacity: aiPlanLoading ? 0.5 : 1,
               }}>
                 <Text style={{ color: '#000', fontWeight: '800', fontSize: 13 }}>
@@ -1288,14 +1215,14 @@ const [splitIndex, setSplitIndex] = useState(0);
               <LinearGradient colors={['rgba(200,241,53,0.12)', 'transparent']} style={StyleSheet.absoluteFillObject} />
               <View style={s.labWideInner}>
                 <View style={[s.labIconWrap, { borderColor: 'rgba(200,241,53,0.25)', marginBottom: 0, marginRight: 14 }]}>
-                  <Ionicons name="barbell-outline" size={26} color={C.lime} />
+                  <Ionicons name="barbell-outline" size={26} color={TC.lime} />
                 </View>
                 <View>
                   <Text style={s.labCardTitle}>Exercise Library</Text>
-                  <Text style={s.labCardSub}>1,300+ exercises with AI form check</Text>
+                  <Text style={s.labCardSub}>873 exercises · Log & AI form check</Text>
                 </View>
               </View>
-              <View style={[s.labArrow, { backgroundColor: C.lime, position: 'absolute', top: 16, right: 16 }]}>
+              <View style={[s.labArrow, { backgroundColor: TC.lime, position: 'absolute', top: 16, right: 16 }]}>
                 <Ionicons name="arrow-forward" size={13} color="#000" />
               </View>
             </TouchableOpacity>
@@ -1311,19 +1238,151 @@ const [splitIndex, setSplitIndex] = useState(0);
               <LinearGradient colors={['rgba(157,133,245,0.15)', 'transparent']} style={StyleSheet.absoluteFillObject} />
               <View style={s.labWideInner}>
                 <View style={[s.labIconWrap, { borderColor: 'rgba(157,133,245,0.3)', marginBottom: 0, marginRight: 14 }]}>
-                  <Ionicons name="analytics-outline" size={26} color={C.accent} />
+                  <Ionicons name="analytics-outline" size={26} color={TC.accent} />
                 </View>
                 <View>
                   <Text style={s.labCardTitle}>Strength Analytics</Text>
                   <Text style={s.labCardSub}>Volume · PRs · Trends</Text>
                 </View>
               </View>
-              <View style={[s.labArrow, { backgroundColor: C.accent, position: 'absolute', top: 16, right: 16 }]}>
+              <View style={[s.labArrow, { backgroundColor: TC.accent, position: 'absolute', top: 16, right: 16 }]}>
                 <Ionicons name="arrow-forward" size={13} color="#000" />
               </View>
             </TouchableOpacity>
 
           </View>
+        </Reanimated.View>
+
+        {/* ══════════════════════════════════════
+            §6  TODAY'S COMPLETED EXERCISES
+        ══════════════════════════════════════ */}
+        <Reanimated.View entering={FadeInDown.delay(340).springify()}>
+          <View style={s.sectionHeaderRow}>
+            <SectionHeader
+              title="TODAY'S EXERCISES"
+              sub={todayExercises.length > 0 ? `${todayExercises.length} completed` : 'Nothing yet'}
+            />
+            {todayExercises.length > 0 && !editingList && (
+              <TouchableOpacity
+                style={s.editListBtn}
+                onPress={startEditList}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Ionicons name="pencil" size={13} color={TC.lime} />
+                <Text style={s.editListBtnTxt}>Edit</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {todayExercises.length > 0 ? (
+            <View style={[s.glassCard, SHADOW, { padding: 0, overflow: 'hidden' }]}>
+              <BlurView intensity={22} tint="dark" style={StyleSheet.absoluteFillObject} />
+              <View style={s.glassCardBorder} pointerEvents="none" />
+              {todayExercises.map((ex, i) => {
+                const v = editListValues[ex.id];
+                return (
+                  <View
+                    key={ex.id}
+                    style={[
+                      s.completedRow,
+                      editingList && { flexDirection: 'column', alignItems: 'stretch' },
+                      i === todayExercises.length - 1 && !editingList && { borderBottomWidth: 0 },
+                    ]}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                      <View style={s.completedNumCircle}>
+                        {ex.formScore != null ? (
+                          <Text style={s.completedNumTxt}>{ex.formScore}%</Text>
+                        ) : (
+                          <Ionicons name="checkmark" size={14} color={TC.lime} />
+                        )}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.completedName}>{ex.name}</Text>
+                        {!editingList && (
+                          <Text style={s.completedMeta}>
+                            {[
+                              ex.sets != null ? `${ex.sets} sets` : null,
+                              ex.reps != null ? `${ex.reps} reps` : null,
+                              ex.weightKg != null ? `${ex.weightKg}kg` : null,
+                              ex.muscle || null,
+                            ].filter(Boolean).join(' · ')}
+                          </Text>
+                        )}
+                      </View>
+                      {!editingList && ex.sets != null && ex.reps != null && (
+                        <View style={s.completedVolumeBadge}>
+                          <Text style={s.completedVolumeTxt}>
+                            {ex.sets}×{ex.reps}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                    {editingList && v && (
+                      <View style={s.editFieldsRow}>
+                        <View style={s.editFieldWrap}>
+                          <Text style={s.editFieldLabel}>Sets</Text>
+                          <TextInput
+                            style={s.editFieldInput}
+                            keyboardType="number-pad"
+                            value={v.sets}
+                            onChangeText={(val) => updateField(ex.id, 'sets', val)}
+                            placeholder="—"
+                            placeholderTextColor="rgba(255,255,255,0.2)"
+                          />
+                        </View>
+                        <View style={s.editFieldWrap}>
+                          <Text style={s.editFieldLabel}>Reps</Text>
+                          <TextInput
+                            style={s.editFieldInput}
+                            keyboardType="number-pad"
+                            value={v.reps}
+                            onChangeText={(val) => updateField(ex.id, 'reps', val)}
+                            placeholder="—"
+                            placeholderTextColor="rgba(255,255,255,0.2)"
+                          />
+                        </View>
+                        <View style={s.editFieldWrap}>
+                          <Text style={s.editFieldLabel}>Weight</Text>
+                          <TextInput
+                            style={s.editFieldInput}
+                            keyboardType="decimal-pad"
+                            value={v.weightKg}
+                            onChangeText={(val) => updateField(ex.id, 'weightKg', val)}
+                            placeholder="—"
+                            placeholderTextColor="rgba(255,255,255,0.2)"
+                          />
+                        </View>
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
+              {editingList && (
+                <View style={s.editActions}>
+                  <TouchableOpacity style={s.editCancelBtn} onPress={cancelEditList}>
+                    <Text style={s.editCancelTxt}>Cancel</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={s.editSaveBtn} onPress={saveEditList}>
+                    <Ionicons name="checkmark" size={14} color="#000" />
+                    <Text style={s.editSaveTxt}>Save</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
+          ) : (
+            <View style={[s.glassCard, SHADOW, { padding: 24, alignItems: 'center' }]}>
+              <BlurView intensity={22} tint="dark" style={StyleSheet.absoluteFillObject} />
+              <View style={s.glassCardBorder} pointerEvents="none" />
+              <Ionicons name="barbell-outline" size={32} color="rgba(255,255,255,0.1)" />
+              <Text style={{ color: 'rgba(255,255,255,0.3)', fontSize: 14, fontWeight: '700', marginTop: 10 }}>
+                No exercises completed today
+              </Text>
+              <Text style={{ color: 'rgba(255,255,255,0.15)', fontSize: 12, marginTop: 4, textAlign: 'center' }}>
+                Start a circuit or log from the Exercise Library
+              </Text>
+            </View>
+          )}
         </Reanimated.View>
 
         <View style={{ height: 100 }} />
@@ -1337,29 +1396,29 @@ const [splitIndex, setSplitIndex] = useState(0);
         onAnalyze={handleAnalyzeForm}
       />
 
-    </View>
+    </LinearGradient>
   );
 }
 
-const s = StyleSheet.create({
-  root:   { flex: 1, backgroundColor: C.bg },
+function getStyles(TC) { return StyleSheet.create({
+  root:   { flex: 1, backgroundColor: TC.bg },
   scroll: { paddingHorizontal: 20, paddingTop: 62, paddingBottom: 20 },
 
   // Header
   header:        { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 },
-  greeting:      { color: C.text, fontSize: FS.screenTitle, fontWeight: '900', letterSpacing: -0.5 },
-  subGreeting:   { color: C.sub, fontSize: FS.btnPrimary, marginTop: 2 },
-  recoveryBadge: { backgroundColor: C.card, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, alignItems: 'center', borderWidth: 1.5, borderColor: C.lime },
-  recoveryNum:   { color: C.lime, fontSize: FS.sectionTitle, fontWeight: '900', lineHeight: 22 },
-  recoveryLabel: { color: C.sub, fontSize: 8, fontWeight: '800', letterSpacing: 1, marginTop: 2 },
+  greeting:      { color: TC.text, fontSize: FS.screenTitle, fontWeight: '900', letterSpacing: -0.5 },
+  subGreeting:   { color: TC.sub, fontSize: FS.btnPrimary, marginTop: 2 },
+  recoveryBadge: { backgroundColor: TC.card, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, alignItems: 'center', borderWidth: 1.5, borderColor: TC.lime },
+  recoveryNum:   { color: TC.lime, fontSize: FS.sectionTitle, fontWeight: '900', lineHeight: 22 },
+  recoveryLabel: { color: TC.sub, fontSize: 8, fontWeight: '800', letterSpacing: 1, marginTop: 2 },
 
   // Hero
   heroCard:       { borderRadius: 28, padding: 26, marginBottom: 16, overflow: 'hidden' },
-  heroAccentLine: { position: 'absolute', top: 0, left: 26, right: 26, height: 2, backgroundColor: C.lime, opacity: 0.5, borderRadius: 1 },
+  heroAccentLine: { position: 'absolute', top: 0, left: 26, right: 26, height: 2, backgroundColor: TC.lime, opacity: 0.5, borderRadius: 1 },
   heroBadge:      { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(200,241,53,0.12)', alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, marginBottom: 16, borderWidth: 1, borderColor: 'rgba(200,241,53,0.25)' },
-  heroBadgeTxt:   { color: C.lime, fontSize: FS.label, fontWeight: '900', letterSpacing: 1.2 },
+  heroBadgeTxt:   { color: TC.lime, fontSize: FS.label, fontWeight: '900', letterSpacing: 1.2 },
   heroLabel:      { color: 'rgba(255,255,255,0.4)', fontSize: FS.label, fontWeight: '800', letterSpacing: 2, marginBottom: 6 },
-  heroTitle:      { color: C.text, fontSize: FS.screenTitle, fontWeight: '900', letterSpacing: -0.5, lineHeight: 34, marginBottom: 16 },
+  heroTitle:      { color: TC.text, fontSize: FS.screenTitle, fontWeight: '900', letterSpacing: -0.5, lineHeight: 34, marginBottom: 16 },
   heroMeta:       { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 24 },
   metaChip:       { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.08)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
   metaChipTxt:    { color: 'rgba(255,255,255,0.6)', fontSize: FS.sub, fontWeight: '600' },
@@ -1367,33 +1426,33 @@ const s = StyleSheet.create({
   overloadBadge:   { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#C8F135', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 10, alignSelf: 'flex-start' },
   overloadBadgeTxt: { color: '#000', fontSize: FS.sub, fontWeight: '800', flex: 1, flexShrink: 1 },
   nutritionTipRow:  { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, backgroundColor: 'rgba(200,241,53,0.07)', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
-  nutritionTipTxt:  { color: C.lime, fontSize: FS.sub, fontWeight: '600', flex: 1 },
-  playCircle:     { width: 52, height: 52, backgroundColor: C.lime, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  nutritionTipTxt:  { color: TC.lime, fontSize: FS.sub, fontWeight: '600', flex: 1 },
+  playCircle:     { width: 52, height: 52, backgroundColor: TC.lime, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
 
   // Section row
   sectionRow:  { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  sectionTitle:{ color: C.text, fontSize: FS.sectionTitle, fontWeight: '800' },
-  sectionLink: { color: C.lime, fontSize: FS.btnSecondary, fontWeight: '700' },
-  sectionSub:  { color: C.sub, fontSize: FS.btnSecondary },
+  sectionTitle:{ color: TC.text, fontSize: FS.sectionTitle, fontWeight: '800' },
+  sectionLink: { color: TC.lime, fontSize: FS.btnSecondary, fontWeight: '700' },
+  sectionSub:  { color: TC.sub, fontSize: FS.btnSecondary },
 
   // Heatmap
-  heatmapCard:    { backgroundColor: C.card, borderRadius: 22, borderWidth: 1, borderColor: C.border, flexDirection: 'row', padding: 16, marginBottom: 10 },
+  heatmapCard:    { backgroundColor: TC.card, borderRadius: 22, borderWidth: 1, borderColor: TC.border, flexDirection: 'row', padding: 16, marginBottom: 10, shadowColor: TC.shadowCard, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 1, shadowRadius: 20, elevation: 6 },
   heatmapBody:    { alignItems: 'center', justifyContent: 'center', marginRight: 14 },
   heatmapList:    { flex: 1, justifyContent: 'center', gap: 6 },
-  heatmapLoading: { color: C.sub, fontSize: FS.btnSecondary, fontStyle: 'italic' },
-  heatmapEmpty:   { color: C.text, fontSize: FS.body, fontWeight: '700', lineHeight: 18 },
-  heatmapEmptySub:{ color: C.lime, fontSize: FS.sub, marginTop: 4, lineHeight: 16 },
+  heatmapLoading: { color: TC.sub, fontSize: FS.btnSecondary, fontStyle: 'italic' },
+  heatmapEmpty:   { color: TC.text, fontSize: FS.body, fontWeight: '700', lineHeight: 18 },
+  heatmapEmptySub:{ color: TC.lime, fontSize: FS.sub, marginTop: 4, lineHeight: 16 },
   muscleRow:       { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 3, paddingHorizontal: 4, borderRadius: 8 },
   muscleRowActive: { backgroundColor: 'rgba(200,241,53,0.08)', borderRadius: 8 },
   muscleDot:     { width: 8, height: 8, borderRadius: 4 },
-  muscleName:    { color: C.text, fontSize: FS.sub, fontWeight: '700', marginBottom: 3 },
-  muscleBarBg:   { height: 4, backgroundColor: C.border, borderRadius: 2, overflow: 'hidden' },
+  muscleName:    { color: TC.text, fontSize: FS.sub, fontWeight: '700', marginBottom: 3 },
+  muscleBarBg:   { height: 4, backgroundColor: TC.border, borderRadius: 2, overflow: 'hidden' },
   muscleBarFill: { height: 4, borderRadius: 2 },
   muscleTag:     { fontSize: 8, fontWeight: '900', letterSpacing: 0.5, minWidth: 52, textAlign: 'right' },
   legend:      { flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' },
   legendItem:  { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendDot:   { width: 7, height: 7, borderRadius: 3.5 },
-  legendTxt:   { color: C.sub, fontSize: 9, fontWeight: '700' },
+  legendTxt:   { color: TC.sub, fontSize: 9, fontWeight: '700' },
 
   // Yara
   yaraCard:    { borderRadius: 18, padding: 16, marginBottom: 4 },
@@ -1403,38 +1462,40 @@ const s = StyleSheet.create({
   yaraText:    { color: '#FFF', fontSize: FS.body, lineHeight: 20, fontWeight: '500' },
 
   // Streak
-  streakCard:   { backgroundColor: C.card, borderRadius: 20, padding: 18, marginBottom: 24, borderWidth: 1, borderColor: C.border, marginTop: 16 },
+  streakCard:   { backgroundColor: TC.card, borderRadius: 20, padding: 18, marginBottom: 24, borderWidth: 1, borderColor: TC.border, marginTop: 16, shadowColor: TC.shadowCard, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 1, shadowRadius: 20, elevation: 6 },
   streakHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 16 },
-  streakTitle:  { color: C.text, fontSize: FS.btnPrimary, fontWeight: '800', flex: 1 },
-  streakSub:    { color: C.lime, fontSize: FS.btnSecondary, fontWeight: '700' },
+  streakTitle:  { color: TC.text, fontSize: FS.btnPrimary, fontWeight: '800', flex: 1 },
+  streakSub:    { color: TC.lime, fontSize: FS.btnSecondary, fontWeight: '700' },
   weekRow:      { flexDirection: 'row', justifyContent: 'space-between' },
   dayCol:       { alignItems: 'center', gap: 6 },
-  dayDot:       { width: 34, height: 34, borderRadius: 17, backgroundColor: C.border, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#2A2548' },
-  dayDotDone:   { backgroundColor: C.lime, borderColor: C.lime, shadowColor: C.lime, shadowOpacity: 0.6, shadowRadius: 8, elevation: 6 },
-  dayLabel:     { color: C.sub, fontSize: FS.sub, fontWeight: '600' },
-  dayLabelDone: { color: C.lime },
+  dayDot:       { width: 34, height: 34, borderRadius: 17, backgroundColor: TC.border, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#2A2548' },
+  dayDotDone:   { backgroundColor: TC.lime, borderColor: TC.lime, shadowColor: TC.lime, shadowOpacity: 0.6, shadowRadius: 8, elevation: 6 },
+  dayLabel:     { color: TC.sub, fontSize: FS.sub, fontWeight: '600' },
+  dayLabelDone: { color: TC.lime },
 
   // Quick Actions
   actionRow:      { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 24 },
-  actionBtn:      { width: (width - 56) / 3, backgroundColor: C.card, paddingVertical: 16, borderRadius: 20, alignItems: 'center', borderWidth: 1, borderColor: C.border },
+  actionBtn:      { width: (width - 56) / 3, backgroundColor: TC.card, paddingVertical: 16, borderRadius: 20, alignItems: 'center', borderWidth: 1, borderColor: TC.border, shadowColor: TC.shadowCard, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 1, shadowRadius: 12, elevation: 3 },
   actionIconWrap: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(200,241,53,0.08)', alignItems: 'center', justifyContent: 'center', marginBottom: 8, borderWidth: 1, borderColor: 'rgba(200,241,53,0.2)' },
-  actionTxt:      { color: C.text, fontSize: FS.sub, fontWeight: '700' },
+  actionTxt:      { color: TC.text, fontSize: FS.sub, fontWeight: '700' },
 
   // ── Machine Intelligence Hub ─────────────────────────────
   hubBadge:     { backgroundColor: 'rgba(200,241,53,0.12)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(200,241,53,0.3)' },
-  hubBadgeTxt:  { color: C.lime, fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
+  hubBadgeTxt:  { color: TC.lime, fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
+  equipSearchWrap: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
+  equipSearchInput: { flex: 1, color: TC.text, fontSize: FS.body, fontWeight: '600', padding: 0 },
   machineScroll:{ paddingHorizontal: 0, paddingBottom: 8, paddingRight: 20, gap: 12, flexDirection: 'row', marginBottom: 28 },
 
   machineCard: {
     width: 148,
     height: 180,
-    backgroundColor: C.bg,
+    backgroundColor: TC.bg,
     borderRadius: 22,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: C.lime,
+    borderColor: TC.lime,
     ...SHADOW,
-    shadowColor: C.lime,
+    shadowColor: TC.lime,
     shadowOpacity: 0.18,
     shadowRadius: 12,
   },
@@ -1447,10 +1508,10 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  machineName:   { color: C.text, fontSize: FS.btnSecondary, fontWeight: '800', marginBottom: 2 },
+  machineName:   { color: TC.text, fontSize: FS.btnSecondary, fontWeight: '800', marginBottom: 2 },
   machineMuscle: { color: 'rgba(255,255,255,0.55)', fontSize: 9 },
   machineAiBadge:{ position: 'absolute', top: 10, right: 10, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(200,241,53,0.18)', paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(200,241,53,0.4)' },
-  machineAiTxt:  { color: C.lime, fontSize: 8, fontWeight: '900', letterSpacing: 0.8 },
+  machineAiTxt:  { color: TC.lime, fontSize: 8, fontWeight: '900', letterSpacing: 0.8 },
 
   // ── Modal ────────────────────────────────────────────────
   modalBackdrop: {
@@ -1465,13 +1526,13 @@ const s = StyleSheet.create({
     overflow: 'hidden',
     maxHeight: '88%',
     ...SHADOW,
-    shadowColor: C.lime,
+    shadowColor: TC.lime,
     shadowOpacity: 0.15,
     shadowRadius: 24,
   },
   modalAccent: {
     height: 3,
-    backgroundColor: C.lime,
+    backgroundColor: TC.lime,
     marginHorizontal: 40,
     borderBottomLeftRadius: 2,
     borderBottomRightRadius: 2,
@@ -1500,13 +1561,13 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(200,241,53,0.25)',
   },
-  modalTitle:  { color: C.text, fontSize: FS.cardTitle, fontWeight: '900' },
-  modalMuscle: { color: C.lime, fontSize: FS.sub, fontWeight: '700', marginTop: 2 },
+  modalTitle:  { color: TC.text, fontSize: FS.cardTitle, fontWeight: '900' },
+  modalMuscle: { color: TC.lime, fontSize: FS.sub, fontWeight: '700', marginTop: 2 },
   modalClose:  { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' },
 
   modalSection: { paddingHorizontal: 20, paddingBottom: 20 },
   modalSectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
-  modalSectionTitle:  { color: C.lime, fontSize: FS.label, fontWeight: '900', letterSpacing: 1.4 },
+  modalSectionTitle:  { color: TC.lime, fontSize: FS.label, fontWeight: '900', letterSpacing: 1.4 },
 
   // Setup steps
   setupRow: { flexDirection: 'row', gap: 12, marginBottom: 10, alignItems: 'flex-start' },
@@ -1517,7 +1578,7 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     marginTop: 1,
   },
-  setupNumTxt: { color: C.lime, fontSize: FS.label, fontWeight: '900' },
+  setupNumTxt: { color: TC.lime, fontSize: FS.label, fontWeight: '900' },
   setupTxt:    { color: 'rgba(255,255,255,0.82)', fontSize: FS.body, lineHeight: 19, flex: 1 },
 
   // Activation box
@@ -1528,7 +1589,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(124,92,252,0.3)',
   },
-  activationTxt: { color: C.accent, fontSize: FS.body, lineHeight: 20, fontStyle: 'italic' },
+  activationTxt: { color: TC.accent, fontSize: FS.body, lineHeight: 20, fontStyle: 'italic' },
 
   // Smart Pivot
   pivotBtn: {
@@ -1536,20 +1597,20 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     borderWidth: 1.5,
-    borderColor: C.lime,
+    borderColor: TC.lime,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 12,
     alignSelf: 'flex-start',
   },
-  pivotBtnActive:  { backgroundColor: C.lime },
-  pivotBtnTxt:     { color: C.lime, fontSize: FS.body, fontWeight: '800' },
-  altHeading:      { color: C.sub, fontSize: FS.label, fontWeight: '800', letterSpacing: 1, marginTop: 14, marginBottom: 8 },
+  pivotBtnActive:  { backgroundColor: TC.lime },
+  pivotBtnTxt:     { color: TC.lime, fontSize: FS.body, fontWeight: '800' },
+  altHeading:      { color: TC.sub, fontSize: FS.label, fontWeight: '800', letterSpacing: 1, marginTop: 14, marginBottom: 8 },
   altRow:          { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.05)' },
   altIcon:         { width: 36, height: 36, borderRadius: 10, backgroundColor: 'rgba(200,241,53,0.08)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(200,241,53,0.2)' },
-  altName:         { color: C.text, fontSize: FS.body, fontWeight: '700', flex: 1 },
+  altName:         { color: TC.text, fontSize: FS.body, fontWeight: '700', flex: 1 },
   altBadge:        { backgroundColor: 'rgba(255,255,255,0.07)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  altBadgeTxt:     { color: C.sub, fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
+  altBadgeTxt:     { color: TC.sub, fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
 
   // Analyze CTA
   analyzeBtn:          { marginHorizontal: 20, marginTop: 4, borderRadius: 18, overflow: 'hidden' },
@@ -1557,48 +1618,48 @@ const s = StyleSheet.create({
   analyzeBtnTxt:       { color: '#000', fontSize: FS.bodyLarge, fontWeight: '900', letterSpacing: 0.3 },
 
   // Library
-  libCard:    { borderRadius: 24, overflow: 'hidden', borderWidth: 1, borderColor: C.border },
+  libCard:    { borderRadius: 24, overflow: 'hidden', borderWidth: 1, borderColor: TC.border },
   libGradient:{ flexDirection: 'row', alignItems: 'center', padding: 18, gap: 14 },
   libIconBox: { width: 50, height: 50, borderRadius: 16, backgroundColor: 'rgba(200,241,53,0.08)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(200,241,53,0.2)' },
   libInfo:    { flex: 1 },
-  libMain:    { color: C.text, fontSize: FS.bodyLarge, fontWeight: '700' },
-  libSub:     { color: C.sub, fontSize: FS.sub, marginTop: 3 },
+  libMain:    { color: TC.text, fontSize: FS.bodyLarge, fontWeight: '700' },
+  libSub:     { color: TC.sub, fontSize: FS.sub, marginTop: 3 },
 
   // Posture AI
-  postureCard:   { backgroundColor: C.card, borderRadius: 20, padding: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: C.border },
+  postureCard:   { backgroundColor: TC.card, borderRadius: 20, padding: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: TC.border, shadowColor: TC.shadowCard, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 1, shadowRadius: 16, elevation: 4 },
   postureLeft:   { flexDirection: 'row', alignItems: 'center', gap: 14, flex: 1 },
   postureIconBox:{ width: 48, height: 48, borderRadius: 14, backgroundColor: 'rgba(124,92,252,0.12)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(124,92,252,0.3)' },
-  postureTitle:  { color: C.text, fontSize: FS.bodyLarge, fontWeight: '700' },
-  postureSub:    { color: C.sub, fontSize: FS.sub, marginTop: 2 },
-  postureArrow:  { width: 32, height: 32, borderRadius: 16, backgroundColor: C.lime, alignItems: 'center', justifyContent: 'center' },
+  postureTitle:  { color: TC.text, fontSize: FS.bodyLarge, fontWeight: '700' },
+  postureSub:    { color: TC.sub, fontSize: FS.sub, marginTop: 2 },
+  postureArrow:  { width: 32, height: 32, borderRadius: 16, backgroundColor: TC.lime, alignItems: 'center', justifyContent: 'center' },
 
   liveChip:    { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(200,241,53,0.1)', borderWidth: 1, borderColor: 'rgba(200,241,53,0.25)', borderRadius: 20, paddingHorizontal: 8, paddingVertical: 4 },
-  liveChipTxt: { color: C.lime, fontSize: FS.label, fontWeight: '800' },
+  liveChipTxt: { color: TC.lime, fontSize: FS.label, fontWeight: '800' },
 
   // Environment Toggle
-  envToggleWrap: { flexDirection: 'row', backgroundColor: C.card, borderRadius: 14, padding: 4, marginBottom: 20, borderWidth: 1, borderColor: C.border, alignSelf: 'flex-start', gap: 2 },
+  envToggleWrap: { flexDirection: 'row', backgroundColor: TC.card, borderRadius: 14, padding: 4, marginBottom: 20, borderWidth: 1, borderColor: TC.border, alignSelf: 'flex-start', gap: 2 },
   envBtn:        { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 18, paddingVertical: 9, borderRadius: 10 },
-  envBtnActive:  { backgroundColor: C.lime },
-  envBtnTxt:     { color: C.sub, fontSize: FS.body, fontWeight: '700' },
+  envBtnActive:  { backgroundColor: TC.lime },
+  envBtnTxt:     { color: TC.sub, fontSize: FS.body, fontWeight: '700' },
   envBtnTxtActive:{ color: '#000', fontWeight: '800' },
 
   // Today's Plan
   planCircuitBadge: { backgroundColor: 'rgba(124,92,252,0.15)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1, borderColor: 'rgba(124,92,252,0.3)' },
-  planCircuitTxt:   { color: C.accent, fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
+  planCircuitTxt:   { color: TC.accent, fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
   planScroll:       { paddingBottom: 8, paddingRight: 20, gap: 10, flexDirection: 'row', marginBottom: 8 },
   planCardNum:      { position: 'absolute', top: 10, right: 12, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
   planCardNumTxt:   { color: 'rgba(255,255,255,0.7)', fontSize: FS.label, fontWeight: '900' },
   planIconCircle:   { width: 44, height: 44, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  planExName:       { color: C.text, fontSize: FS.body, fontWeight: '800', marginBottom: 2 },
+  planExName:       { color: TC.text, fontSize: FS.body, fontWeight: '800', marginBottom: 2 },
   planTarget:       { color: 'rgba(255,255,255,0.45)', fontSize: 9, marginBottom: 8 },
   planSetsRow:      { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 8 },
   planSets:         { color: 'rgba(255,255,255,0.55)', fontSize: FS.sub, fontWeight: '600' },
   planPrevBest:     { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(200,241,53,0.1)', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3, alignSelf: 'flex-start' },
-  planPrevBestTxt:  { color: C.lime, fontSize: 9, fontWeight: '800' },
+  planPrevBestTxt:  { color: TC.lime, fontSize: 9, fontWeight: '800' },
 
   // Muscle filter
   clearMuscleBtn: { marginTop: 6, alignSelf: 'center', backgroundColor: 'rgba(200,241,53,0.12)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: 'rgba(200,241,53,0.3)' },
-  clearMuscleTxt: { color: C.lime, fontSize: FS.label, fontWeight: '800' },
+  clearMuscleTxt: { color: TC.lime, fontSize: FS.label, fontWeight: '800' },
 
   // Netflix machine card
   machineCardBg:     { ...StyleSheet.absoluteFillObject, borderRadius: 22 },
@@ -1606,8 +1667,8 @@ const s = StyleSheet.create({
 
   // ── Section Headers (unified) ────────────────────────────
   sectionHeader:    { marginTop: 32, marginBottom: 16, borderBottomWidth: 1, borderBottomColor: 'rgba(200,241,53,0.13)', paddingBottom: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  sectionHeaderTxt: { color: C.lime, fontSize: FS.sub, fontWeight: '900', letterSpacing: 2.2 },
-  sectionHeaderSub: { color: C.sub, fontSize: FS.label, fontWeight: '600' },
+  sectionHeaderTxt: { color: TC.lime, fontSize: FS.sub, fontWeight: '900', letterSpacing: 2.2 },
+  sectionHeaderSub: { color: TC.sub, fontSize: FS.label, fontWeight: '600' },
 
   // ── Header chips ─────────────────────────────────────────
   headerChips:   { flexDirection: 'row', gap: 6 },
@@ -1633,20 +1694,25 @@ const s = StyleSheet.create({
 
   // ── Environment badge (inside hero card) ─────────────────
   envBadge:    { position: 'absolute', top: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(200,241,53,0.14)', borderWidth: 1, borderColor: 'rgba(200,241,53,0.35)', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 },
-  envBadgeTxt: { color: C.lime, fontSize: FS.label, fontWeight: '800' },
+  envBadgeTxt: { color: TC.lime, fontSize: FS.label, fontWeight: '800' },
 
   // ── Blueprint Circuit (embedded in hero card) ─────────────
+  repeatBtn:        { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: TC.card, borderRadius: 14, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: 'rgba(200,241,53,0.2)' },
+  repeatTxt:        { color: TC.text, fontSize: FS.body, fontWeight: '800' },
+  repeatSub:        { color: TC.sub, fontSize: FS.sub, marginTop: 2 },
   circuitDivider:   { height: 1, backgroundColor: 'rgba(255,255,255,0.1)', marginTop: 16, marginBottom: 14 },
   circuitLabel:     { color: 'rgba(255,255,255,0.4)', fontSize: 9, fontWeight: '900', letterSpacing: 1.8, marginBottom: 10 },
   circuitRow:       { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.08)' },
   circuitNumCircle: { width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(200,241,53,0.12)', borderWidth: 1, borderColor: 'rgba(200,241,53,0.3)', alignItems: 'center', justifyContent: 'center' },
-  circuitNumTxt:    { color: C.lime, fontSize: FS.label, fontWeight: '900' },
-  circuitName:      { color: C.text, fontSize: FS.body, fontWeight: '800' },
+  circuitNumTxt:    { color: TC.lime, fontSize: FS.label, fontWeight: '900' },
+  circuitName:      { color: TC.text, fontSize: FS.body, fontWeight: '800' },
   circuitTarget:    { color: 'rgba(255,255,255,0.45)', fontSize: FS.label, marginTop: 1 },
-  circuitSets:      { color: C.lime, fontSize: FS.btnSecondary, fontWeight: '800' },
+  circuitSets:      { color: TC.lime, fontSize: FS.btnSecondary, fontWeight: '800' },
   circuitPrev:      { color: 'rgba(255,255,255,0.35)', fontSize: 9, marginTop: 2 },
-  startBtn:         { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: C.lime, borderRadius: 14, paddingVertical: 14, marginTop: 16 },
+  startBtn:         { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: TC.lime, borderRadius: 14, paddingVertical: 14, marginTop: 16 },
   startBtnTxt:      { color: '#000', fontSize: FS.bodyLarge, fontWeight: '900' },
+  manualLogBtn:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1.5, borderColor: 'rgba(200,241,53,0.35)', borderRadius: 14, paddingVertical: 12, marginTop: 8 },
+  manualLogBtnTxt:  { color: TC.lime, fontSize: FS.body, fontWeight: '800' },
 
   // ── Equipment Floor badge ─────────────────────────────────
   floorBadge:     { position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6 },
@@ -1674,8 +1740,75 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(124,92,252,0.3)',
     marginBottom: 12,
   },
-  labCardTitle: { color: C.text, fontSize: FS.btnPrimary, fontWeight: '800', marginBottom: 4 },
-  labCardSub:   { color: C.sub, fontSize: FS.sub, lineHeight: 16 },
-  labArrow: { position: 'absolute', bottom: 14, right: 14, width: 28, height: 28, borderRadius: 14, backgroundColor: C.purple, alignItems: 'center', justifyContent: 'center' },
+  labCardTitle: { color: TC.text, fontSize: FS.btnPrimary, fontWeight: '800', marginBottom: 4 },
+  labCardSub:   { color: TC.sub, fontSize: FS.sub, lineHeight: 16 },
+  labArrow: { position: 'absolute', bottom: 14, right: 14, width: 28, height: 28, borderRadius: 14, backgroundColor: TC.purple, alignItems: 'center', justifyContent: 'center' },
   labWideInner: { flexDirection: 'row', alignItems: 'center' },
-});
+
+  // ── Today's Completed Exercises ─────────────────────────────
+  completedRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 12,
+    paddingHorizontal: 16, paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(255,255,255,0.06)',
+  },
+  completedNumCircle: {
+    width: 36, height: 36, borderRadius: 12,
+    backgroundColor: 'rgba(200,241,53,0.1)',
+    borderWidth: 1, borderColor: 'rgba(200,241,53,0.25)',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  completedNumTxt: { color: TC.lime, fontSize: 9, fontWeight: '900' },
+  completedName: { color: TC.text, fontSize: FS.body, fontWeight: '800' },
+  completedMeta: { color: TC.sub, fontSize: FS.sub, marginTop: 2 },
+  completedVolumeBadge: {
+    backgroundColor: 'rgba(200,241,53,0.1)',
+    borderWidth: 1, borderColor: 'rgba(200,241,53,0.25)',
+    borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4,
+  },
+  completedVolumeTxt: { color: TC.lime, fontSize: 11, fontWeight: '900' },
+
+  // ── Exercise List Edit Mode ──────────────────────────────────
+  sectionHeaderRow: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+  },
+  editListBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 5,
+    backgroundColor: 'rgba(200,241,53,0.1)',
+    borderWidth: 1, borderColor: 'rgba(200,241,53,0.25)',
+    borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5,
+    marginRight: 4,
+  },
+  editListBtnTxt: { color: TC.lime, fontSize: 11, fontWeight: '800' },
+  editFieldsRow: {
+    flexDirection: 'row', gap: 10, marginTop: 10,
+  },
+  editFieldWrap: { flex: 1 },
+  editFieldLabel: {
+    color: TC.sub, fontSize: 10, fontWeight: '700',
+    marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.5,
+  },
+  editFieldInput: {
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8,
+    color: TC.text, fontSize: 14, fontWeight: '700', textAlign: 'center',
+  },
+  editActions: {
+    flexDirection: 'row', justifyContent: 'flex-end', gap: 10,
+    paddingHorizontal: 16, paddingVertical: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(255,255,255,0.08)',
+  },
+  editCancelBtn: {
+    paddingHorizontal: 16, paddingVertical: 8,
+    borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.06)',
+  },
+  editCancelTxt: { color: TC.sub, fontSize: 12, fontWeight: '700' },
+  editSaveBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    paddingHorizontal: 16, paddingVertical: 8,
+    borderRadius: 8, backgroundColor: TC.lime,
+  },
+  editSaveTxt: { color: '#000', fontSize: 12, fontWeight: '800' },
+}); }
