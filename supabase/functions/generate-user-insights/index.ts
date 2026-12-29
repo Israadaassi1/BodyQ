@@ -176,7 +176,15 @@ Deno.serve(async (req) => {
 
     if (all) {
       const secret = Deno.env.get('ADMIN_SECRET')
-      if (!secret || adminKey !== secret) {
+      if (!secret || typeof adminKey !== 'string' || adminKey.length !== secret.length) {
+        return response({ error: 'Unauthorized' }, 401)
+      }
+      const encoder = new TextEncoder()
+      const a = encoder.encode(adminKey)
+      const b = encoder.encode(secret)
+      let mismatch = 0
+      for (let i = 0; i < a.length; i++) mismatch |= a[i] ^ b[i]
+      if (mismatch !== 0) {
         return response({ error: 'Unauthorized' }, 401)
       }
 

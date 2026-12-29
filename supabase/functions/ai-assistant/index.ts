@@ -131,17 +131,18 @@ async function executeActions(
     const cmd = a.params as any
     try {
       if (a.action === 'log_water') {
-        const { data: ex } = await supabase
-          .from('daily_activity').select('id, water_ml').eq('user_id', userId).eq('date', TODAY).maybeSingle()
-        const newMl = (ex?.water_ml ?? 0) + (cmd.amount ?? 250)
-        if (ex) await supabase.from('daily_activity').update({ water_ml: newMl }).eq('id', ex.id)
-        else     await supabase.from('daily_activity').insert({ user_id: userId, date: TODAY, water_ml: newMl })
-        results.push({ ok: true, action: 'log_water', detail: `water total ${newMl} ml today` })
+        const delta = Math.max(0, Math.min(5000, Number(cmd.amount) || 250))
+        const { data: newMl } = await supabase.rpc('log_water_ml', {
+          p_user_id: userId, p_delta: delta, p_date: TODAY,
+        })
+        results.push({ ok: true, action: 'log_water', detail: `water total ${newMl ?? delta} ml today` })
 
       } else if (a.action === 'log_sleep') {
-        await supabase.from('daily_activity')
-          .upsert({ user_id: userId, date: TODAY, sleep_hours: cmd.hours }, { onConflict: 'user_id,date' })
-        results.push({ ok: true, action: 'log_sleep', detail: `sleep ${cmd.hours}h logged` })
+        const hours = Math.max(0, Math.min(24, Number(cmd.hours) || 0))
+        await supabase.rpc('log_sleep_data', {
+          p_user_id: userId, p_hours: hours, p_quality: null, p_date: TODAY,
+        })
+        results.push({ ok: true, action: 'log_sleep', detail: `sleep ${hours}h logged` })
 
       } else if (a.action === 'log_weight') {
         await supabase.from('body_metrics').insert({
@@ -150,18 +151,32 @@ async function executeActions(
         results.push({ ok: true, action: 'log_weight', detail: `${cmd.weight_kg} kg logged` })
 
       } else if (a.action === 'log_food') {
+        const foodName = String(cmd.name ?? '').trim().slice(0, 200)
+        if (!foodName) {
+          results.push({ ok: false, action: 'log_food', detail: 'food name is required' })
+          continue
+        }
+        const clamp = (v: unknown, min: number, max: number) => {
+          const n = Number(v)
+          return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : 0
+        }
+        const calories = clamp(cmd.calories, 0, 9999)
+        const protein  = clamp(cmd.protein_g, 0, 999)
+        const carbs    = clamp(cmd.carbs_g, 0, 999)
+        const fat      = clamp(cmd.fat_g, 0, 999)
+
         let foodId: string | null = null
         const { data: existing } = await supabase
-          .from('foods').select('id').ilike('name', cmd.name).maybeSingle()
+          .from('foods').select('id').ilike('name', foodName).maybeSingle()
         if (existing) {
           foodId = existing.id
         } else {
           const { data: newFood } = await supabase.from('foods').insert({
-            name: cmd.name,
-            calories_per_100g: cmd.calories ?? 0,
-            protein_per_100g:  cmd.protein_g ?? 0,
-            carbs_per_100g:    cmd.carbs_g ?? 0,
-            fat_per_100g:      cmd.fat_g ?? 0,
+            name: foodName,
+            calories_per_100g: calories,
+            protein_per_100g:  protein,
+            carbs_per_100g:    carbs,
+            fat_per_100g:      fat,
             source: 'yara_action',
           }).select('id').single()
           foodId = newFood?.id ?? null
@@ -173,9 +188,9 @@ async function executeActions(
             meal_type: cmd.meal_type ?? 'snack',
             quantity_grams: 100,
           })
-          results.push({ ok: true, action: 'log_food', detail: `logged ${cmd.name}` })
+          results.push({ ok: true, action: 'log_food', detail: `logged ${foodName}` })
         } else {
-          results.push({ ok: false, action: 'log_food', detail: `could not resolve or create food "${cmd.name}"` })
+          results.push({ ok: false, action: 'log_food', detail: `could not resolve or create food "${foodName}"` })
         }
 
       } else if (a.action === 'log_workout') {
@@ -691,7 +706,16 @@ Deno.serve(async (req) => {
       })
     }
 
-    const { userId, query, voiceMode = false, clientContext = {} as ClientContextShape } = body
+    const authHeader = req.headers.get('Authorization') ?? ''
+    let authUserId: string | null = null
+    if (authHeader) {
+      const anonClient = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_ANON_KEY') ?? '')
+      const { data: { user } } = await anonClient.auth.getUser(authHeader.replace('Bearer ', ''))
+      authUserId = user?.id ?? null
+    }
+
+    const { userId: bodyUserId, query, voiceMode = false, clientContext = {} as ClientContextShape } = body
+    const userId = authUserId ?? bodyUserId
     if (!query) return jsonResponse({ error: 'query is required' }, 400)
 
     const supabase = getSupabaseAdmin()
@@ -764,19 +788,34 @@ Deno.serve(async (req) => {
       profile, today, activity, nutrition, workouts, bodyMetrics, aiHistory,
       memories ?? [], pendingEvents ?? [], query, voiceMode,
     )
-    const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${GROQ_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
-        max_tokens: 400,
-        temperature: 0.7,
-        messages: [{ role: 'user', content: prompt }],
-      }),
-    })
+    const groqController = new AbortController()
+    const groqTimeout = setTimeout(() => groqController.abort(), 25000)
+    let groqRes: Response
+    try {
+      groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${GROQ_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'llama-3.3-70b-versatile',
+          max_tokens: 400,
+          temperature: 0.7,
+          messages: [{ role: 'user', content: prompt }],
+        }),
+        signal: groqController.signal,
+      })
+    } catch (e: any) {
+      clearTimeout(groqTimeout)
+      return jsonResponse({
+        response: buildFallbackResponse(query, profile, nutrition, activity, today),
+        fallback: true,
+        reason: e?.name === 'AbortError' ? 'Groq API timed out after 25s' : (e?.message ?? 'Groq fetch failed'),
+      })
+    } finally {
+      clearTimeout(groqTimeout)
+    }
 
     const groqData = await groqRes.json().catch(() => ({}))
     if (!groqRes.ok) {
