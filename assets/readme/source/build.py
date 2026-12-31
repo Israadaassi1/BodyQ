@@ -18,7 +18,7 @@ def font(name, wght):
 FACES = {"b": ("Inter", 500), "h": ("Inter", 700), "s": ("Syne", 800)}
 
 class Art:
-    def __init__(s, w, h, title, desc): s.w, s.h, s.title, s.desc, s.body, s.defs = w, h, title, desc, [], {}
+    def __init__(s, w, h, title, desc, top=0): s.w, s.h, s.title, s.desc, s.top, s.body, s.defs = w, h, title, desc, top, [], {}
     def add(s, x): s.body.append(x)
     def width(s, t, size, face="b", sp=0):
         f, cm, gs, up = font(*FACES[face]); return sum(gs[cm[ord(c)]].width for c in t) * size / up + sp * len(t)
@@ -44,13 +44,13 @@ class Art:
     def tip(s, x, y, d, col=LIME):
         a = {"d": 0, "l": 90, "u": 180, "r": -90}[d]; s.add(f'<path d="M-9 -12 L0 0 L9 -12" fill="none" stroke="{col}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate({x} {y}) rotate({a})"/>')
     def icon(s, name, x, y, size, fill=LILAC): d = re.search(r' d="([^"]+)"', (HERE / f"icons/{name}.svg").read_text("utf8"))[1]; s.add(f'<path d="{d}" fill="{fill}" transform="translate({x} {y}) scale({size / 24})"/>')
-    def head(s, eyebrow, title): s.text(48, 66, eyebrow, 19, LIME, "h", sp=2.6); s.text(46, 112, title, 37, WHITE, "s")
     def save(s, name):
+        R = 28 if s.w > 600 else 18
         defs = "".join(f'<path id="{k}" d="{v}"/>' for k, v in s.defs.items() if v)
-        (OUT / name).write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {s.w} {s.h}" width="{s.w}" height="{s.h}" role="img" aria-labelledby="t d"><title id="t">{html.escape(s.title)}</title><desc id="d">{html.escape(s.desc)}</desc>
+        (OUT / name).write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 {s.top} {s.w} {s.h - s.top}" width="{s.w}" height="{s.h - s.top}" role="img" aria-labelledby="t d"><title id="t">{html.escape(s.title)}</title><desc id="d">{html.escape(s.desc)}</desc>
 <style>.go{{animation:go 1.5s linear infinite}}@keyframes go{{to{{stroke-dashoffset:-34.1}}}}.arm{{animation:arm 4s ease-in-out infinite}}@keyframes arm{{0%,12%{{transform:rotate(0)}}45%,60%{{transform:rotate(142deg)}}100%{{transform:rotate(0)}}}}@media (prefers-reduced-motion:reduce){{.go,.arm{{animation:none}}}}</style>
 <defs><radialGradient id="glow" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#4B2FB8" stop-opacity=".55"/><stop offset="1" stop-color="{BG}" stop-opacity="0"/></radialGradient>{defs}</defs>
-<rect width="{s.w}" height="{s.h}" rx="28" fill="{BG}"/><rect width="{s.w}" height="{s.h}" rx="28" fill="url(#glow)"/>{"".join(s.body)}</svg>''', "utf8")
+<rect y="{s.top}" width="{s.w}" height="{s.h - s.top}" rx="{R}" fill="{BG}"/><rect y="{s.top}" width="{s.w}" height="{s.h - s.top}" rx="{R}" fill="url(#glow)"/>{"".join(s.body)}</svg>''', "utf8")
         print(name, (OUT / name).stat().st_size // 1024, "KB")
 
 def stroke_icon(a, d, x, y, col=LIME, k=1): a.add(f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{2.6 / k}" stroke-linecap="round" stroke-linejoin="round" transform="translate({x} {y}) scale({k})"/>')
@@ -60,7 +60,7 @@ WATCH = "M17 8a10 10 0 1 0 .1 0M12 8l1-6h8l1 6M12 28l1 6h8l1-6M17 13v5l3 2"
 
 # ------------------------------------------------------------------ architecture
 a = Art(1200, 890, "BodyQ system architecture", "The mobile app, website with admin dashboard, and watch app all read and write one Supabase backend. Its Edge Functions call Groq. The phone also calls Gemini, Open Food Facts and Free Exercise DB directly.")
-a.head("SYSTEM ARCHITECTURE", "Three screens, one source of truth")
+a.top = 112
 for i, (ic, t, st, b) in enumerate([(PHONE, "Mobile app", "React Native · Expo", "Tracking, training and Alexi. Posture tracking runs on the phone itself."), (LAPTOP, "Website and dashboard", "Next.js · TypeScript", "Public site, plus 15 admin pages open only to admin roles."), (WATCH, "Watch app", "Kotlin · Wear OS", "Calories, macros, workouts and streak. Log water with one tap.")]):
     x = 48 + i * 376; a.box(x, 150, 352, 190); stroke_icon(a, ic, x + 24, 172); a.text(x + 74, 188, t, 23, WHITE, "h"); a.text(x + 74, 213, st, 17, LIME, "h"); a.para(x + 24, 252, b, 306)
     if i == 0: a.flow(f"M{x + 176} 340V424")
@@ -79,7 +79,7 @@ a.save("architecture.svg")
 
 # ------------------------------------------------------------------ AI data flow
 a = Art(1200, 800, "What happens when you ask Alexi a question", "The request is checked, classified, enriched with only the data it needs plus memory and recent events, sent to Llama 3.3 70B, and split into a reply, new memories and whitelisted database actions.")
-a.head("AI DATA FLOW", "What happens when you ask Alexi")
+a.top = 112
 a.add(f'<path d="M66 170h196a18 18 0 0 1 18 18v110a18 18 0 0 1-18 18H96l-26 24v-24h-4a18 18 0 0 1-18-18V188a18 18 0 0 1 18-18z" fill="{VIO}"/>'); a.para(66, 218, "“What should I train today? And log 250 ml of water.”", 200, 20, WHITE, "h", 1.4)
 def step(x, y, w, h, n, t, b):
     a.box(x, y, w, h); a.add(f'<circle cx="{x + 34}" cy="{y + 36}" r="16" fill="{LIME}"/>'); a.text(x + 34, y + 42.5, str(n), 18, BG, "h", "m"); a.text(x + 60, y + 43, t, 22, WHITE, "h"); a.para(x + 20, y + 82, b, w - 36)
@@ -105,7 +105,7 @@ a.save("ai-flow.svg")
 
 # ------------------------------------------------------------------ posture
 a = Art(1200, 580, "How the posture coach works", "The camera feeds MediaPipe Pose, which finds 33 body landmarks. Joint angles are smoothed, compared with the allowed range for the exercise, and returned as coloured joints, a cue, a rep count and a form score.")
-a.head("POSTURE COACH", "From camera to correction")
+a.top = 112
 a.box(48, 150, 330, 382, 24, "#17112E", VIO, 2)
 J = lambda x, y, r=7, c=GREEN: a.add(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{c}"/>'); B = lambda *p: a.add(f'<path d="M{" L".join(f"{x} {y}" for x, y in p)}" fill="none" stroke="{GREEN}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".75"/>')
 a.add(f'<circle cx="213" cy="204" r="25" fill="{VIO}" fill-opacity=".45"/>')
@@ -125,14 +125,16 @@ for x in (924, 671): a.flow(f"M{x} 444H{x - 17}"); a.tip(x - 20, 444, "l")
 a.save("posture.svg")
 
 # ------------------------------------------------------------------ stack
-a = Art(1200, 756, "BodyQ tech stack", "Mobile: React Native, Expo, JavaScript, TypeScript, MediaPipe, Jest. Web: Next.js, React, TypeScript, Tailwind CSS, Framer Motion, GSAP. Watch: Kotlin, Jetpack Compose, Wear OS. Backend: Supabase, PostgreSQL, Deno, TypeScript. AI: Groq, Llama, Whisper, Gemini, MediaPipe.")
-a.head("TECH STACK", "What BodyQ is built with")
-for i, (t, sub, items) in enumerate([
+STACK_DESC = "Mobile: React Native, Expo, JavaScript, TypeScript, MediaPipe, Jest. Web: Next.js, React, TypeScript, Tailwind CSS, Framer Motion, GSAP. Watch: Kotlin, Jetpack Compose, Wear OS. Backend: Supabase, PostgreSQL, Deno, TypeScript. AI: Groq, Llama, Whisper, Gemini, MediaPipe."
+STACK = [
     ("Mobile", "Phone app", [("react", "React Native"), ("expo", "Expo 54"), ("javascript", "JavaScript"), ("typescript", "TypeScript"), ("mediapipe", "MediaPipe"), ("jest", "Jest")]),
     ("Web", "Site and dashboard", [("nextdotjs", "Next.js 14"), ("react", "React 18"), ("typescript", "TypeScript"), ("tailwindcss", "Tailwind CSS"), ("framer", "Framer Motion"), ("greensock", "GSAP")]),
     ("Watch", "Wear OS app", [("kotlin", "Kotlin"), ("jetpackcompose", "Compose"), ("wearos", "Wear OS")]),
     ("Backend", "Data and logic", [("supabase", "Supabase"), ("postgresql", "PostgreSQL 17"), ("deno", "Deno 2"), ("typescript", "TypeScript")]),
-    ("AI", "Language, speech, vision", [(None, "Groq"), ("meta", "Llama 3"), ("openai", "Whisper"), ("googlegemini", "Gemini"), ("mediapipe", "MediaPipe")])]):
+    ("AI", "Language, speech, vision", [(None, "Groq"), ("meta", "Llama 3"), ("openai", "Whisper"), ("googlegemini", "Gemini"), ("mediapipe", "MediaPipe")])]
+a = Art(1200, 756, "BodyQ tech stack", STACK_DESC)
+a.top = 112
+for i, (t, sub, items) in enumerate(STACK):
     y = 150 + i * 116; a.text(48, y + 46, t, 25, WHITE, "h"); a.text(48, y + 73, sub, 17, MUTE)
     for j, (ic, n) in enumerate(items):
         x = 268 + j * 149; a.box(x, y, 139, 98, 16)
@@ -143,12 +145,12 @@ a.save("tech-stack.svg")
 
 # ------------------------------------------------------------------ skills
 a = Art(1200, 700, "Skills practised while building BodyQ", "Applied AI, retrieval over live data, computer vision, database design, security, multi-platform engineering, reliability, and design with teamwork.")
-a.head("SKILLS LEARNED", "What building BodyQ taught us")
+a.top = 112
 K = [("AI that takes action", "The model asks, the server decides. Only six commands are allowed.", "M4 18h9l4-13 6 24 4-11h5"),
      ("Grounding AI in data", "Alexi answers from your real logs, fetched with SQL for each question.", "M4 8c0-7 26-7 26 0v18c0 7-26 7-26 0zM4 8c0 7 26 7 26 0M4 17c0 7 26 7 26 0"),
      ("Computer vision", "Turning 33 noisy body points into steady angles, reps and cues.", "M2 10V4h6M26 4h6v6M32 24v6h-6M8 30H2v-6M17 11a3 3 0 1 0 .1 0M17 17v6M11 20h12"),
      ("Database design", "Triggers spot key moments, and single SQL calls keep totals correct.", "M4 5h26v24H4zM4 13h26M13 13v16"),
-     ("Security", "Row-level rules keep each person's data private. AI keys stay on the server where possible.", "M17 3l12 5v9c0 8-5 12-12 15C10 29 5 25 5 17V8zM12 17l4 4 7-8"),
+     ("Security", "Row-level rules limit who can read what. AI keys stay on the server where possible.", "M17 3l12 5v9c0 8-5 12-12 15C10 29 5 25 5 17V8zM12 17l4 4 7-8"),
      ("One backend, three apps", "JavaScript, TypeScript and Kotlin clients share the same data.", "M17 4v9M17 13L6 23M17 13l11 10M17 4a.1.1 0 1 0 .1 0M3 23h7v7H3zM24 23h7v7h-7z"),
      ("Planning for failure", "Timeouts, fallback replies and a local food list for when a service is down.", "M17 4l14 25H3zM17 13v7M17 25v.1"),
      ("Design and teamwork", "One visual identity across every screen, merged from many branches.", "M8 4v26M8 12c0 8 18 2 18 12M8 4a.1.1 0 1 0 .1 0M26 24a4 4 0 1 0 .1 0")]
@@ -159,7 +161,7 @@ a.save("skills.svg")
 
 # ------------------------------------------------------------------ data model
 a = Art(1200, 640, "BodyQ data model", "Three groups of tables, about you, your day and your training, feed Alexi through database triggers. Separate groups hold motivation and community data.")
-a.head("DATA MODEL", "What BodyQ stores, and who uses it")
+a.top = 112
 def group(x, y, t, b, tables, hot=False):
     a.box(x, y, 352, 196, 18, CARD, LIME if hot else LINE, 2 if hot else 1.5); a.text(x + 22, y + 38, t, 22, WHITE, "h"); a.text(x + 22, y + 65, b, 17.5, MUTE); cx, cy = x + 22, y + 86
     for n in tables:
@@ -175,3 +177,84 @@ group(800, 408, "Community", "Posts and conversations", ["posts", "post_comments
 a.flow("M224 346V363Q224 375 236 375H588"); a.flow("M976 346V363Q976 375 964 375H612"); a.flow("M600 346V398"); a.tip(600, 401, "d")
 a.text(612, 366, "Changes to green tables can alert Alexi", 17, LILAC)
 a.save("data-model.svg")
+
+# ------------------------------------------------------------------ Alexi speaks up first
+SPEAK = [("Two short nights", "You log under 6 hours of sleep, twice in a row"), ("A trigger notices", "The database spots the pattern as it saves your sleep"), ("A note is queued", "It waits in yara_events until you next chat"), ("Alexi brings it up", "You ask about training. Alexi suggests a lighter day, and says why")]
+SPEAK_DESC = "Four steps: you log two short nights, a database trigger notices, a note is queued, and Alexi brings it up in your next chat."
+a = Art(1200, 248, "How Alexi speaks up first", SPEAK_DESC)
+for i, (t, b) in enumerate(SPEAK):
+    x = 48 + i * 283; hot = i == 3; a.box(x, 40, 255, 168, 18, CARD, LIME if hot else LINE, 2 if hot else 1.5); a.add(f'<circle cx="{x + 34}" cy="76" r="16" fill="{LIME}"/>'); a.text(x + 34, 82.5, str(i + 1), 18, BG, "h", "m"); a.text(x + 58, 83, t, 18.5, WHITE, "h"); a.para(x + 20, 120, b, 220, 18.5)
+    if hot: continue
+    a.flow(f"M{x + 255} 124H{x + 274}"); a.tip(x + 278, 124, "r")
+a.save("speaks-first.svg")
+
+# ================================================================== phone versions: one column, larger text
+P, TX = 420, 16
+def lines(a, t, width, size=TX): 
+    n, line = 1, ""
+    for w in t.split():
+        if line and a.width(line + " " + w, size) > width: n += 1; line = w
+        else: line = (line + " " + w).strip()
+    return n
+def steps(a, y, items, hot=()):  # numbered cards joined by arrows
+    for i, (t, b) in enumerate(items):
+        h = 56 + lines(a, b, 346) * 23; a.box(18, y, 384, h, 14, CARD, LIME if i in hot else LINE); a.add(f'<circle cx="44" cy="{y + 27}" r="14" fill="{LIME}"/>'); a.text(44, y + 32.5, str(i + 1), 15.5, BG, "h", "m"); a.text(68, y + 33, t, 18, WHITE, "h"); a.para(34, y + 62, b, 346, TX)
+        y += h
+        if i < len(items) - 1: a.flow(f"M210 {y}V{y + 20}"); a.tip(210, y + 23, "d"); y += 28
+    return y
+def cards(a, y, items):
+    for t, sub, b in items:
+        n = lines(a, b, 346); h = 50 + (22 if sub else 0) + n * 23; a.box(18, y, 384, h, 14); a.text(34, y + 31, t, 18, WHITE, "h")
+        if sub: a.text(34, y + 53, sub, 15, LIME, "h")
+        a.para(34, y + (77 if sub else 57), b, 346, TX); y += h + 10
+    return y
+def chips(a, x, y, names, right, hot=()):
+    cx = x
+    for n in names:
+        w = a.width(n, 15, "h") + 20
+        if cx + w > right: cx = x; y += 40
+        a.box(round(cx, 1), y, round(w, 1), 32, 10, "#2E3A14" if n in hot else "#2A2058", LIME if n in hot else VIO, 1.3); a.text(cx + 10, y + 21.5, n, 15, WHITE, "h"); cx += w + 7
+    return y + 32
+def fin(a, y, name): a.h = round(y); a.save(name)
+
+a = Art(P, 0, "BodyQ system architecture", "Three apps connect to one Supabase backend. Edge Functions call Groq. The phone also calls Gemini, Open Food Facts and Free Exercise DB directly.")
+y = cards(a, 18, [("Mobile app", "React Native · Expo", "Tracking, training, Alexi and live posture coaching"), ("Website and dashboard", "Next.js · TypeScript", "Public site, plus 15 admin pages"), ("Watch app", "Kotlin · Wear OS", "Calories, macros, workouts and streak")])
+a.flow(f"M210 {y - 10}V{y + 14}"); a.tip(210, y + 17, "d"); y += 22; top = y; mark = len(a.body); y += 44
+a.icon("supabase", 34, top + 13, 22, LIME); a.text(64, top + 31, "Supabase", 19, WHITE, "h")
+for t, b in [("Auth", "Email sign-in, signed sessions"), ("PostgreSQL 17", "Row rules, functions and triggers"), ("Realtime, Storage", "Live chat, dashboard and media"), ("Edge Functions", "Four AI functions, Groq key kept here")]:
+    a.box(30, y, 360, 62, 10, "#221A45"); a.text(44, y + 25, t, 16.5, WHITE, "h"); a.text(44, y + 48, b, 15.5, MUTE); y += 70
+a.body.insert(mark, f'<rect x="18" y="{top}" width="384" height="{y - top + 4}" rx="16" fill="#17112E" stroke="{VIO}" stroke-width="2"/>'); y += 4
+a.flow(f"M210 {y}V{y + 22}"); a.tip(210, y + 25, "d"); y += 32
+y = cards(a, y, [("Groq", "Called by the Edge Functions", "Runs Llama 3, plus Whisper for speech")])
+a.box(18, y, 384, 122, 14); a.text(34, y + 31, "Food and exercise data", 18, WHITE, "h"); a.text(34, y + 53, "Called directly by the phone", 15, LIME, "h"); a.para(34, y + 77, "Google Gemini, Open Food Facts and Free Exercise DB", 346, TX); fin(a, y + 140, "architecture-m.svg")
+
+a = Art(P, 0, "What happens when you ask Alexi a question", "Six steps: check, understand, gather, build the prompt, generate, then split the answer into a reply, actions and memories.")
+y = steps(a, 18, [("Check", "Signed in, and under 15 requests a minute"), ("Understand", "Pick the data this question needs"), ("Gather, all at once", "Activity, nutrition, workouts, body metrics and past advice as needed. Memory and recent events always"), ("Build the prompt", "Injuries, allergies and other hard limits first, then the data in plain sentences"), ("Generate", "Llama 3.3 70B, running on Groq"), ("Split the answer in three", "A reply for you, any of six set actions to run, and lasting facts to remember next time")], hot=(2, 5)); fin(a, y + 18, "ai-flow-m.svg")
+
+a = Art(P, 0, "How Alexi speaks up first", SPEAK_DESC); fin(a, steps(a, 18, SPEAK, hot=(3,)) + 18, "speaks-first-m.svg")
+
+a = Art(P, 0, "How the posture coach works", "Six steps from the camera to feedback and updated progress."); fin(a, steps(a, 18, S, hot=(4,)) + 18, "posture-m.svg")
+
+a = Art(P, 0, "BodyQ data model", "Tables grouped by you, your day, your training, Alexi, motivation and community.")
+y = 18; TRIG = ("body_metrics", "daily_activity", "workout_sessions")
+for t, b, names in [("You", "Goals, body and targets", ["profiles", "body_metrics", "calorie_targets"]), ("Your day", "Steps, water, sleep and food", ["daily_activity", "food_logs", "foods"]), ("Your training", "Sessions, plans and recovery", ["workout_sessions", "muscle_fatigue", "training_plans"]), ("Alexi", "What Alexi remembers and notices", ["user_memory", "yara_events", "ai_insights"]), ("Motivation", "Levels and badges", ["achievements", "xp_log"]), ("Community", "Posts and conversations", ["posts", "post_comments", "post_likes", "post_tags"])]:
+    m = len(a.body); a.text(34, y + 30, t, 18, WHITE, "h"); a.text(34, y + 53, b, 15.5, MUTE); e = chips(a, 34, y + 66, names, 392, TRIG); a.body.insert(m, f'<rect x="18" y="{y}" width="384" height="{e - y + 14}" rx="14" fill="{CARD}" stroke="{LIME if t == "Alexi" else LINE}" stroke-width="1.5"/>'); y = e + 14
+    if t == "Your training": a.flow(f"M210 {y}V{y + 42}"); a.tip(210, y + 45, "d"); a.text(222, y + 27, "Green can alert Alexi", 15, LILAC); y += 50
+    else: y += 10
+fin(a, y + 8, "data-model-m.svg")
+
+a = Art(P, 0, "BodyQ tech stack", STACK_DESC); y = 18
+for t, sub, items in STACK:
+    a.text(20, y + 22, t, 19, WHITE, "h"); a.text(400, y + 22, sub, 15, MUTE, "b", "r"); y += 36
+    for j, (ic, n) in enumerate(items):
+        x, yy = 18 + j % 3 * 131, y + j // 3 * 92; a.box(x, yy, 122, 84, 13)
+        if ic: a.icon(ic, x + 46, yy + 14, 30, LIME if j == 0 else LILAC)
+        else: a.text(x + 61, yy + 38, "groq", 24, LIME, "s", "m")
+        a.text(x + 61, yy + 68, n, 14.3, WHITE, "h", "m")
+    y += -(-len(items) // 3) * 92 + 14
+fin(a, y + 2, "tech-stack-m.svg")
+
+a = Art(P, 0, "Skills practised while building BodyQ", "Eight skills, each with a short explanation."); y = 18
+for t, b, ic in K:
+    h = max(74, 46 + lines(a, b, 306) * 23); a.box(18, y, 384, h, 14); stroke_icon(a, ic, 32, y + 16, LIME, .78); a.text(76, y + 31, t, 17.5, WHITE, "h"); a.para(76, y + 56, b, 312, TX); y += h + 10
+fin(a, y + 8, "skills-m.svg")

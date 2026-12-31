@@ -28,18 +28,24 @@ BodyQ brings training, food, sleep and recovery into one place, and gives you a 
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="assets/readme/phone.webp" alt="Phone app home screen with calories, macros, steps, sleep and water" width="100%"/><br><b>Mobile app</b><br>Your whole day on one screen, plus training, food logging, posture coaching and Alexi.</td>
-<td width="33%" valign="top"><img src="assets/readme/web.webp" alt="Admin dashboard with users, revenue and growth charts" width="100%"/><br><b>Website and admin dashboard</b><br>A public site, and 15 admin pages for users, revenue, AI and support.</td>
-<td width="33%" valign="top"><img src="assets/readme/watch.webp" alt="Watch app showing calories eaten today" width="100%"/><br><b>Watch app</b><br>Calories, macros, workouts and streak at a glance. Log water with one tap.</td>
+<td width="50%" valign="top"><img src="assets/readme/phone.webp" alt="Phone app home screen with calories, macros, steps, sleep and water" width="100%"/><br><b>Mobile app</b><br>Your whole day on one screen, plus training, food logging, posture coaching and Alexi.</td>
+<td width="50%" valign="top"><img src="assets/readme/web.webp" alt="Admin dashboard with users, revenue and growth charts" width="100%"/><br><b>Website and admin dashboard</b><br>A public site, and 15 admin pages for users, revenue, AI and support.</td>
 </tr>
 <tr>
-<td valign="top"><img src="assets/readme/food.webp" alt="Scanned meal with estimated calories and macros" width="100%"/><br><b>Snap your meal</b><br>Scan a barcode or take a photo. Gemini estimates what is on the plate.</td>
-<td valign="top"><img src="assets/readme/alexi.webp" alt="Chat with Alexi, who logs sleep on request" width="100%"/><br><b>Ask Alexi</b><br>By text or voice. Alexi knows your day and can log things for you.</td>
-<td valign="top"><img src="assets/readme/recovery.webp" alt="Recovery map showing which muscles are fatigued" width="100%"/><br><b>Know what needs rest</b><br>A recovery map shows which muscles are sore, tired or ready.</td>
+<td width="50%" valign="top"><img src="assets/readme/watch.webp" alt="Watch app showing calories eaten today" width="100%"/><br><b>Watch app</b><br>Calories, macros, workouts and streak at a glance. Log water with one tap.</td>
+<td width="50%" valign="top"><img src="assets/readme/food.webp" alt="Scanned meal with estimated calories and macros" width="100%"/><br><b>Snap your meal</b><br>Scan a barcode or take a photo. Gemini estimates what is on the plate.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="assets/readme/alexi.webp" alt="Chat with Alexi, who logs sleep on request" width="100%"/><br><b>Ask Alexi</b><br>By text or voice. Alexi knows your day and can log things for you.</td>
+<td width="50%" valign="top"><img src="assets/readme/recovery.webp" alt="Recovery map showing which muscles are fatigued" width="100%"/><br><b>Know what needs rest</b><br>A recovery map shows which muscles are sore, tired or ready.</td>
+</tr>
+<tr>
+<td width="50%" valign="middle"><img src="assets/readme/form.webp" alt="Animated skeleton doing a shoulder press. Its torso turns red when the body leans, then clears once it straightens, while Alexi watches." width="100%"/></td>
+<td width="50%" valign="middle"><b>Fix your form as you move</b><br>The phone's camera tracks 33 body points. Joints turn red when your form slips and clear when you correct it, with a spoken cue, a rep count and a form score.<br><br><a href="#posture-coach">See how it works</a></td>
 </tr>
 </table>
 
-<sub>Product shots come from the demo video and use made-up data.</sub>
+*Product shots come from the demo video and use made-up data. The skeleton is an animation, not a screen recording.*
 
 <details>
 <summary><b>All 39 features, and how each one is built</b></summary>
@@ -125,13 +131,13 @@ BodyQ brings training, food, sleep and recovery into one place, and gives you a 
 
 ### System architecture
 
-<img src="assets/readme/architecture.svg" alt="System architecture. The mobile app, website and watch app all connect to Supabase, which holds sign-in, PostgreSQL, realtime, storage and Edge Functions. Edge Functions call Groq. The phone also calls Gemini, Open Food Facts and Free Exercise DB directly." width="100%"/>
+<picture><source media="(max-width: 600px)" srcset="assets/readme/architecture-m.svg"><img src="assets/readme/architecture.svg" alt="System architecture. The mobile app, website and watch app all connect to Supabase, which holds sign-in, PostgreSQL, realtime, storage and Edge Functions. Edge Functions call Groq. The phone also calls Gemini, Open Food Facts and Free Exercise DB directly." width="100%"/></picture>
 
 Every client talks to the same Supabase project, so a glass of water logged on the watch counts on the phone too. The one exception to the diagram is the web onboarding plan, which calls Groq from a Next.js server route.
 
 ### AI data flow
 
-<img src="assets/readme/ai-flow.svg" alt="AI data flow in six steps: check the request, understand it, gather data and memory in parallel, build the prompt, generate with Llama 3.3 70B, then split the answer into a reply, actions and memories. Memories return to step three in the next conversation." width="100%"/>
+<picture><source media="(max-width: 600px)" srcset="assets/readme/ai-flow-m.svg"><img src="assets/readme/ai-flow.svg" alt="AI data flow in six steps: check the request, understand it, gather data and memory in parallel, build the prompt, generate with Llama 3.3 70B, then split the answer into a reply, actions and memories. Memories return to step three in the next conversation." width="100%"/></picture>
 
 This is retrieval-augmented generation (RAG) over live SQL data. Alexi's Edge Function fetches only what the question needs, writes it into the prompt as plain sentences, and puts injuries and allergies first so they override everything else.
 
@@ -141,37 +147,23 @@ The model never touches the database. It can only *ask* for one of six actions: 
 
 The database watches for moments worth mentioning, and Alexi brings them up in your next chat.
 
-```mermaid
-sequenceDiagram
-    actor You
-    participant App
-    participant DB as PostgreSQL
-    participant Alexi as Alexi (Edge Function)
-    You->>App: Log 5 hours of sleep, second night in a row
-    App->>DB: Save to daily_activity
-    DB->>DB: Trigger spots two nights under 6 hours
-    DB->>DB: Queue an event in yara_events
-    You->>App: "What should I train today?"
-    App->>Alexi: Send the question
-    Alexi->>DB: Fetch data, memory and waiting events
-    DB-->>Alexi: Includes the low-sleep event
-    Alexi-->>You: A lighter session, and why
-    Alexi->>DB: Mark the event as used
-```
+<picture><source media="(max-width: 600px)" srcset="assets/readme/speaks-first-m.svg"><img src="assets/readme/speaks-first.svg" alt="How Alexi speaks up first, in four steps: you log under six hours of sleep twice in a row, a database trigger notices, a note is queued in yara_events, and Alexi suggests a lighter day when you next ask about training." width="100%"/></picture>
 
 Triggers also catch the first workout of the week, streak milestones, reaching 2 litres of water, and new weight entries. *Alexi was called Yara earlier in the project, so the code still uses that name.*
 
 ### Posture coach
 
-<img src="assets/readme/posture.svg" alt="How the posture coach works: the camera feeds MediaPipe Pose, which finds 33 landmarks. Joint angles are smoothed, compared with the rules for the exercise, and returned as feedback. After the set, calories, fatigue, XP and badges update." width="100%"/>
+<picture><source media="(max-width: 600px)" srcset="assets/readme/posture-m.svg"><img src="assets/readme/posture.svg" alt="How the posture coach works: the camera feeds MediaPipe Pose, which finds 33 landmarks. Joint angles are smoothed, compared with the rules for the exercise, and returned as feedback. After the set, calories, fatigue, XP and badges update." width="100%"/></picture>
 
 It covers squats, push-ups, biceps curls, shoulder presses, deadlifts, lunges and planks, plus a standing posture scan. Adding an exercise means adding its joints, ranges and cues to one settings table in [`ai_coach.html`](mobile-frontend/assets/ai_coach.html), not writing new detection code.
 
 ### Data model
 
-<img src="assets/readme/data-model.svg" alt="Data model. Tables about you, your day and your training. Changes to body_metrics, daily_activity and workout_sessions can alert Alexi, whose tables are user_memory, yara_events and ai_insights. Motivation and community tables sit alongside." width="100%"/>
+<picture><source media="(max-width: 600px)" srcset="assets/readme/data-model-m.svg"><img src="assets/readme/data-model.svg" alt="Data model. Tables about you, your day and your training. Changes to body_metrics, daily_activity and workout_sessions can alert Alexi, whose tables are user_memory, yara_events and ai_insights. Motivation and community tables sit alongside." width="100%"/></picture>
 
-Personal tables use row-level security, so the apps can only reach the signed-in user's own rows.
+The migrations put row-level security on daily activity, food logs, calorie targets, 7-day plans, Alexi's memory, insights and XP, so signed-in users can only reach their own rows in those tables. Community posts can be read by every signed-in user, but only changed by their author.
+
+> **Check before you deploy:** this repo has no policies for `profiles`, `workout_sessions`, `body_metrics`, `workout_plans`, `muscle_fatigue`, `ai_sessions` or `subscriptions`. Confirm in your Supabase project that they are protected too.
 
 <details>
 <summary><b>Main tables</b></summary>
@@ -237,7 +229,7 @@ Personal tables use row-level security, so the apps can only reach the signed-in
 | ------------------------- | ----------------------------------------------------- |
 | **Authentication**        | Supabase Auth with email/password and JWT             |
 | **Authorization**         | Role-based access control                             |
-| **Row-Level Security**    | User-owned tables protected through `auth.uid()`      |
+| **Row-Level Security**    | `auth.uid()` policies on the tables named above       |
 | **API Key Isolation**     | Server-side AI keys stored in Edge Function secrets   |
 | **CORS**                  | Shared CORS configuration across Edge Functions       |
 | **Input Validation**      | JSON parsing, enum validation and length restrictions |
@@ -265,7 +257,7 @@ Personal tables use row-level security, so the apps can only reach the signed-in
 
 ## Tech stack
 
-<img src="assets/readme/tech-stack.svg" alt="Tech stack. Mobile: React Native, Expo 54, JavaScript, TypeScript, MediaPipe, Jest. Web: Next.js 14, React 18, TypeScript, Tailwind CSS, Framer Motion, GSAP. Watch: Kotlin, Compose, Wear OS. Backend: Supabase, PostgreSQL 17, Deno 2, TypeScript. AI: Groq, Llama 3, Whisper, Gemini, MediaPipe." width="100%"/>
+<picture><source media="(max-width: 600px)" srcset="assets/readme/tech-stack-m.svg"><img src="assets/readme/tech-stack.svg" alt="Tech stack. Mobile: React Native, Expo 54, JavaScript, TypeScript, MediaPipe, Jest. Web: Next.js 14, React 18, TypeScript, Tailwind CSS, Framer Motion, GSAP. Watch: Kotlin, Compose, Wear OS. Backend: Supabase, PostgreSQL 17, Deno 2, TypeScript. AI: Groq, Llama 3, Whisper, Gemini, MediaPipe." width="100%"/></picture>
 
 Which AI model does what:
 
@@ -279,7 +271,7 @@ Which AI model does what:
 
 ## Skills learned
 
-<img src="assets/readme/skills.svg" alt="Eight skills learned: AI that takes action, grounding AI in data, computer vision, database design, security, one backend for three apps, planning for failure, and design and teamwork." width="100%"/>
+<picture><source media="(max-width: 600px)" srcset="assets/readme/skills-m.svg"><img src="assets/readme/skills.svg" alt="Eight skills learned: AI that takes action, grounding AI in data, computer vision, database design, security, one backend for three apps, planning for failure, and design and teamwork." width="100%"/></picture>
 
 See them in the code:
 
@@ -374,4 +366,4 @@ The watch app's source code is not in this repository yet.
 
 </details>
 
-**Go deeper:** [Technical reference](Markdowns/TECHNICAL_REFERENCE.md) · [Backend guide](Markdowns/BAAS_SUPABASE_BACKEND.md) · [Posture AI explained](Markdowns/POSTURE_AI_PRESENTATION.md) · [Feature map](Markdowns/FEATURE_MAP.md)
+**Go deeper:** [Technical reference](Markdowns/TECHNICAL_REFERENCE.md) · [Backend guide](Markdowns/BAAS_SUPABASE_BACKEND.md) · [Posture AI explained](Markdowns/POSTURE_AI_PRESENTATION.md) · [Feature map](Markdowns/FEATURE_MAP.md) · [Team](Team.md)
