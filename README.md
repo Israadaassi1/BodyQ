@@ -4,9 +4,9 @@
 
 ### One AI health and fitness coach, across your laptop, your phone and your wrist
 
-🥈 **Award-winning project** · 39 features · 873 exercises · 33 body points tracked live
+🥈 **Award-winning project** · [39 features](Features.md) · 873 exercises · 33 body points tracked live
 
-**[Watch the demo](#watch-the-demo)** · **[See the product](#the-product)** · **[How it works](#how-it-works)** · **[Tech stack](#tech-stack)** · **[Skills learned](#skills-learned)** · **[Run it yourself](#run-it-yourself)**
+**[Watch the demo](#watch-the-demo)** · **[How it works](#how-it-works)** · **[Tech stack](#tech-stack)** · **[Skills learned](#skills-learned)** · **[Run it yourself](#run-it-yourself)**
 
 </div>
 
@@ -23,109 +23,6 @@ BodyQ brings training, food, sleep and recovery into one place, and gives you a 
 **[▶ Play the full demo with sound (2:43)](marketing/demo-video/bodyq-demo.mp4)** · [Subtitle file](marketing/demo-video/bodyq-demo.en.srt) · [How it was made and credits](marketing/demo-video/README.md)
 
 </div>
-
-## The product
-
-<table>
-<tr>
-<td width="50%" valign="top"><img src="assets/readme/phone.webp" alt="Phone app home screen with calories, macros, steps, sleep and water" width="100%"/><br><b>Mobile app</b><br>Your whole day on one screen, plus training, food logging, posture coaching and Alexi.</td>
-<td width="50%" valign="top"><img src="assets/readme/web.webp" alt="Admin dashboard with users, revenue and growth charts" width="100%"/><br><b>Website and admin dashboard</b><br>A public site, and 15 admin pages for users, revenue, AI and support.</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="assets/readme/watch.webp" alt="Watch app showing calories eaten today" width="100%"/><br><b>Watch app</b><br>Calories, macros, workouts and streak at a glance. Log water with one tap.</td>
-<td width="50%" valign="top"><img src="assets/readme/food.webp" alt="Scanned meal with estimated calories and macros" width="100%"/><br><b>Snap your meal</b><br>Scan a barcode or take a photo. Gemini estimates what is on the plate.</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="assets/readme/alexi.webp" alt="Chat with Alexi, who logs sleep on request" width="100%"/><br><b>Ask Alexi</b><br>By text or voice. Alexi knows your day and can log things for you.</td>
-<td width="50%" valign="top"><img src="assets/readme/recovery.webp" alt="Recovery map showing which muscles are fatigued" width="100%"/><br><b>Know what needs rest</b><br>A recovery map shows which muscles are sore, tired or ready.</td>
-</tr>
-<tr>
-<td width="50%" valign="middle"><img src="assets/readme/form.webp" alt="Animated skeleton doing a shoulder press. Its torso turns red when the body leans, then clears once it straightens, while Alexi watches." width="100%"/></td>
-<td width="50%" valign="middle"><b>Fix your form as you move</b><br>The phone's camera tracks 33 body points. Joints turn red when your form slips and clear when you correct it, with a spoken cue, a rep count and a form score.<br><br><a href="#posture-coach">See how it works</a></td>
-</tr>
-</table>
-
-*Product shots come from the demo video and use made-up data. The skeleton is an animation, not a screen recording.*
-
-<details>
-<summary><b>All 39 features, and how each one is built</b></summary>
-<br>
-
-#### 🔐 Identity, Onboarding & Access
-
-|  # | Feature                       | Implementation                                                                      |
-| -: | ----------------------------- | ----------------------------------------------------------------------------------- |
-|  1 | **User Authentication**       | Supabase Auth, JWT sessions, rotating refresh tokens, authentication state listener |
-|  2 | **Onboarding Wizard**         | Multi-step profile collection followed by AI-generated 7-day plan                   |
-|  3 | **App Tour**                  | First-run guided walkthrough persisted with AsyncStorage                            |
-| 26 | **Profile Management**        | Editable goals, biometrics, preferences, equipment, diet and assistant settings     |
-| 27 | **Settings**                  | Help Center, reporting, terms, trust center and notification preferences            |
-| 37 | **Role-Based Access Control** | `user`, `admin`, and `super_admin` roles with middleware and RLS                    |
-
-#### 📊 Daily Tracking & Nutrition
-
-|  # | Feature                      | Implementation                                               |
-| -: | ---------------------------- | ------------------------------------------------------------ |
-|  4 | **Home Dashboard**           | Aggregated daily data through `get_daily_dashboard_v5`       |
-|  5 | **Calorie & Macro Tracking** | Food logs combined with nutritional data and calorie targets |
-|  6 | **Water Tracking**           | Atomic `log_water_ml` RPC                                    |
-|  7 | **Step Counting**            | Expo Pedometer with batched database writes                  |
-|  8 | **Sleep Logging**            | Sleep duration and quality tracking with event detection     |
-|  9 | **Nutrition / Meal Logging** | Search, barcode and image-based meal logging                 |
-| 10 | **Food Scanner**             | Barcode lookup and AI-powered food recognition               |
-
-#### 🏋️ Training & Movement
-
-|  # | Feature                     | Implementation                                            |
-| -: | --------------------------- | --------------------------------------------------------- |
-| 11 | **Workout Training Hub**    | Exercise database with local fallback                     |
-| 12 | **Active Workout Sessions** | Live sessions, completion tracking and achievement checks |
-| 13 | **Posture AI**              | Real-time camera-based exercise form analysis             |
-| 14 | **Muscle Fatigue Tracking** | Muscle mapping and recovery-window calculations           |
-| 24 | **Schedule & Planning**     | Persistent workout schedule with AI modification          |
-| 30 | **Workout History**         | Historical workout session retrieval                      |
-
-#### 🤖 AI Coaching
-
-|  # | Feature                      | Implementation                                         |
-| -: | ---------------------------- | ------------------------------------------------------ |
-| 15 | **Alexi AI Coach**           | Conversational coach that answers from the user's data |
-| 16 | **Voice AI Coach**           | Whisper speech recognition + Alexi + text-to-speech     |
-| 17 | **Cross-Session Memory**     | Persistent user memory with categorized facts          |
-| 18 | **Proactive Events**         | Database-driven event detection and notification queue |
-| 19 | **AI Insights**              | Personalized insight generation with caching           |
-| 20 | **AI Training Plans**        | AI-generated 7-day training plans                      |
-| 38 | **Batch Insight Generation** | Admin-controlled generation across users               |
-
-#### 🏆 Gamification & Retention
-
-|  # | Feature          | Implementation                                  |
-| -: | ---------------- | ----------------------------------------------- |
-| 21 | **XP & Levels**  | Database-backed XP system and level calculation |
-| 22 | **Achievements** | Automatic achievement evaluation after workouts |
-| 23 | **Streaks**      | Visit tracking and milestone progression        |
-| 31 | **Mini-Game**    | Client-side Flappy Bird implementation          |
-
-#### 📈 Reporting & Community
-
-|  # | Feature                      | Implementation                                               |
-| -: | ---------------------------- | ------------------------------------------------------------ |
-| 25 | **User Reports & Analytics** | Aggregated workout, nutrition, sleep and body-metric reports |
-| 28 | **Problem Reporting**        | Support workflow: `open → in_progress → resolved`            |
-| 29 | **Community & Messaging**    | Posts, likes, comments, friends and live direct messages     |
-| 39 | **Notifications**            | Local notification scheduling and administrative templates   |
-
-#### 🖥️ Platform, Admin & Infrastructure
-
-|  # | Feature                  | Implementation                                                    |
-| -: | ------------------------ | ----------------------------------------------------------------- |
-| 32 | **Custom Splash Screen** | Parallel initialization of fonts, authentication and initial data |
-| 33 | **Event Bus**            | In-memory pub/sub system for cross-screen events                  |
-| 34 | **Admin Dashboard**      | 15 administrative pages                                          |
-| 35 | **Admin Analytics**      | KPIs, growth charts, revenue breakdown and AI analytics           |
-| 36 | **Marketing Website**    | Animated marketing site with lazy-loaded sections                 |
-
-</details>
 
 ## How it works
 
@@ -366,4 +263,4 @@ The watch app's source code is not in this repository yet.
 
 </details>
 
-**Go deeper:** [Technical reference](Markdowns/TECHNICAL_REFERENCE.md) · [Backend guide](Markdowns/BAAS_SUPABASE_BACKEND.md) · [Posture AI explained](Markdowns/POSTURE_AI_PRESENTATION.md) · [Feature map](Markdowns/FEATURE_MAP.md) · [Team](Team.md)
+**Go deeper:** [All 39 features](Features.md) · [Technical reference](Markdowns/TECHNICAL_REFERENCE.md) · [Backend guide](Markdowns/BAAS_SUPABASE_BACKEND.md) · [Posture AI explained](Markdowns/POSTURE_AI_PRESENTATION.md) · [Feature map](Markdowns/FEATURE_MAP.md) · [Team](Team.md)
