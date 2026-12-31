@@ -15,6 +15,7 @@
  *   This function can be called with the anon key (pre-auth onboarding flow).
  */
 import { corsHeaders } from '../_shared/cors.ts'
+import { checkRateLimit, rateLimitResponse } from '../_shared/rate-limit.ts'
 
 Deno.serve(async (req) => {
 
@@ -23,6 +24,10 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // 3 plans a minute per IP address
+    const allowed = await checkRateLimit('onboarding-plan', 3, null, req)
+    if (!allowed) return rateLimitResponse(corsHeaders)
+
     const { answers } = await req.json()
     if (!answers) throw new Error('answers are required')
 
@@ -91,7 +96,10 @@ Use this exact structure:
         'Content-Type':  'application/json',
       },
       body: JSON.stringify({
-        model:       'llama-3.3-70b-versatile',
+        model:       'openai/gpt-oss-120b',
+        // gpt-oss reasons before answering and that counts towards max_tokens.
+        reasoning_effort:  'low',
+        include_reasoning: false,
         max_tokens:  4096,
         temperature: 0.4,
         messages: [{ role: 'user', content: prompt }],

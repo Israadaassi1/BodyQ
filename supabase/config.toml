@@ -387,9 +387,17 @@ s3_access_key = "env(S3_ACCESS_KEY)"
 # Configures AWS_SECRET_ACCESS_KEY for S3 bucket
 s3_secret_key = "env(S3_SECRET_KEY)"
 
+# verify_jwt is off because user tokens are signed with ES256; these functions check the login themselves.
+[functions.generate-user-insights]
+verify_jwt = false
+
+# No user data here: it only turns the stats it is sent into tips. Limited per IP address.
+[functions.yara-insights]
+verify_jwt = false
+
 [functions.ai-assistant]
 enabled = true
-verify_jwt = true
+verify_jwt = false
 import_map = "./functions/ai-assistant/deno.json"
 # Uncomment to specify a custom file path to the entrypoint.
 # Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx

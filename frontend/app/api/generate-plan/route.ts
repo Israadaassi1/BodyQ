@@ -155,7 +155,10 @@ export async function POST(request: NextRequest) {
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: 'llama-3.1-8b-instant',
+        model: 'openai/gpt-oss-20b',
+        // gpt-oss reasons before answering and that counts towards max_tokens.
+        reasoning_effort: 'low',
+        include_reasoning: false,
         max_tokens: 4096,
         temperature: 0.4,
         messages: [{ role: 'user', content: buildPrompt(answers) }],

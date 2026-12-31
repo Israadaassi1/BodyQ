@@ -11,6 +11,7 @@
  *   GROQ_API_KEY lives in Supabase secrets, never in the mobile app bundle.
  */
 import { corsHeaders } from '../_shared/cors.ts'
+import { checkRateLimit, rateLimitResponse } from '../_shared/rate-limit.ts'
 
 Deno.serve(async (req) => {
 
@@ -19,6 +20,10 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // 10 requests a minute per IP address
+    const allowed = await checkRateLimit('yara-insights', 10, null, req)
+    if (!allowed) return rateLimitResponse(corsHeaders)
+
     const { period, stats } = await req.json()
 
     if (!stats)   throw new Error('stats are required')
@@ -54,8 +59,11 @@ Return ONLY a raw JSON array — no markdown fences, no explanation — with exa
         'Content-Type':  'application/json',
       },
       body: JSON.stringify({
-        model:      'llama-3.1-8b-instant',
-        max_tokens: 700,
+        model:      'openai/gpt-oss-20b',
+        // gpt-oss reasons before answering and that counts towards max_tokens.
+        reasoning_effort:  'low',
+        include_reasoning: false,
+        max_tokens: 1500,
         messages: [
           {
             role:    'system',

@@ -75,6 +75,10 @@ type ClientContextShape = {
 }
 
 const GROQ_KEY = Deno.env.get('GROQ_API_KEY') ?? ''
+const CHAT_MODEL = 'openai/gpt-oss-120b'
+const FAST_MODEL = 'openai/gpt-oss-20b'
+// gpt-oss reasons before answering and that counts towards max_tokens.
+const REASONING = { reasoning_effort: 'low', include_reasoning: false }
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? ''
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SERVICE_KEY') ?? ''
@@ -655,11 +659,11 @@ const rateLimitMap = new Map<string, { count: number; resetAt: number }>()
 const RATE_LIMIT_WINDOW_MS = 60_000
 const RATE_LIMIT_MAX = 15
 
-function checkRateLimit(userId: string): boolean {
+function checkRateLimit(key: string): boolean {
   const now = Date.now()
-  const entry = rateLimitMap.get(userId)
+  const entry = rateLimitMap.get(key)
   if (!entry || now > entry.resetAt) {
-    rateLimitMap.set(userId, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS })
+    rateLimitMap.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS })
     return true
   }
   entry.count++
@@ -676,7 +680,17 @@ Deno.serve(async (req) => {
   let body: any = {}
 
   try {
+    const userId = await getAuthenticatedUserId(req)
+    if (!userId) {
+      return jsonResponse({ error: 'Authentication required — valid user session needed' }, 401)
+    }
+
     body = await req.json()
+
+    // Speech is counted separately, because one spoken question makes two requests.
+    if (!checkRateLimit(body.audioBase64 ? `${userId}:audio` : userId)) {
+      return jsonResponse({ error: 'Too many requests — please wait a moment' }, 429)
+    }
 
     if (body.audioBase64) {
       if (!GROQ_KEY) {
@@ -717,8 +731,9 @@ Deno.serve(async (req) => {
 
       const isSchedule = body.scheduleMode === true
       const groqBody: Record<string, unknown> = {
-        model: isSchedule ? 'llama-3.3-70b-versatile' : 'llama-3.1-8b-instant',
-        max_tokens: isSchedule ? 4096 : 512,
+        model: isSchedule ? CHAT_MODEL : FAST_MODEL,
+        ...REASONING,
+        max_tokens: isSchedule ? 4096 : 1024,
         temperature: isSchedule ? 0.3 : 0.7,
         messages: body.messages,
       }
@@ -749,15 +764,6 @@ Deno.serve(async (req) => {
 
     const { query, voiceMode = false, scheduleMode = false, clientContext = {} as ClientContextShape } = body
     if (!query) return jsonResponse({ error: 'query is required' }, 400)
-
-    const userId = await getAuthenticatedUserId(req)
-    if (!userId) {
-      return jsonResponse({ error: 'Authentication required — valid user session needed' }, 401)
-    }
-
-    if (!checkRateLimit(userId)) {
-      return jsonResponse({ error: 'Too many requests — please wait a moment' }, 429)
-    }
 
     const supabase = getSupabaseAdmin()
     if (!supabase) {
@@ -830,8 +836,9 @@ Deno.serve(async (req) => {
       memories ?? [], pendingEvents ?? [], query, voiceMode,
     )
     const groqBody: Record<string, unknown> = {
-      model: 'llama-3.3-70b-versatile',
-      max_tokens: scheduleMode ? 4096 : 400,
+      model: CHAT_MODEL,
+      ...REASONING,
+      max_tokens: scheduleMode ? 4096 : 1024,
       temperature: scheduleMode ? 0.3 : 0.7,
       messages: [{ role: 'user', content: prompt }],
     }
@@ -917,7 +924,7 @@ Deno.serve(async (req) => {
     return jsonResponse({
       response: aiResponse,
       insight_type: classifyInsightType(query),
-      model: 'llama-3.3-70b-versatile',
+      model: CHAT_MODEL,
       usage: groqData.usage,
       memories_added: newFacts.length,
       actions: actionResults,

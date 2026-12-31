@@ -3,6 +3,7 @@
  */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { corsHeaders } from '../_shared/cors.ts'
+import { checkRateLimit, rateLimitResponse } from '../_shared/rate-limit.ts'
 
 async function getAuthenticatedUserId(req: Request): Promise<string | null> {
   const authHeader = req.headers.get('Authorization')
@@ -117,8 +118,11 @@ async function callGroq(prompt: string): Promise<Array<{ type: string; message: 
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'llama-3.1-8b-instant',
-      max_tokens: 700,
+      model: 'openai/gpt-oss-20b',
+      // gpt-oss reasons before answering and that counts towards max_tokens.
+      reasoning_effort: 'low',
+      include_reasoning: false,
+      max_tokens: 1500,
       messages: [
         {
           role: 'system',
@@ -197,6 +201,9 @@ Deno.serve(async (req) => {
     const { userId, all, adminKey } = body
 
     if (all) {
+      const allowed = await checkRateLimit('generate-user-insights', 5, null, req)
+      if (!allowed) return rateLimitResponse(corsHeaders)
+
       const secret = Deno.env.get('ADMIN_SECRET')
       if (!secret || typeof adminKey !== 'string' || adminKey.length !== secret.length) {
         return response({ error: 'Unauthorized' }, 401)
@@ -226,16 +233,20 @@ Deno.serve(async (req) => {
       return response({ success: true, processed, total: ids.length })
     }
 
+    // Only ever use the signed-in user's ID, never one taken from the request body.
     const authenticatedUserId = await getAuthenticatedUserId(req)
-    const resolvedUserId = authenticatedUserId ?? userId
-    if (!resolvedUserId) {
+    if (!authenticatedUserId) {
       return response({ error: 'Authentication required' }, 401)
     }
-    if (userId && authenticatedUserId && userId !== authenticatedUserId) {
+    if (userId && userId !== authenticatedUserId) {
       return response({ error: 'userId mismatch' }, 403)
     }
 
-    const rows = await generateInsightsForUser(resolvedUserId)
+    // 5 requests a minute per user
+    const allowed = await checkRateLimit('generate-user-insights', 5, authenticatedUserId, req)
+    if (!allowed) return rateLimitResponse(corsHeaders)
+
+    const rows = await generateInsightsForUser(authenticatedUserId)
     const cards = rows.map((r) => ({
       insight_type: r.insight_type,
       message: r.message,

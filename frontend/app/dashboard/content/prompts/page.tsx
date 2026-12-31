@@ -17,31 +17,31 @@ interface Prompt {
 
 const PROMPTS: Prompt[] = [
   {
-    id: '1', name: 'Posture Analysis System', category: 'posture', model: 'llama-3.3-70b-versatile',
+    id: '1', name: 'Posture Analysis System', category: 'posture', model: 'openai/gpt-oss-120b',
     temperature: 0.3, maxTokens: 512,
     body: 'You are BodyQ\'s posture analysis expert. Given the user\'s recent rep quality data and form scores, provide concise, actionable posture correction advice. Be encouraging but specific. Max 3 bullet points.',
     active: true, lastEdited: '2 days ago',
   },
   {
-    id: '2', name: 'Nutrition Coach RAG', category: 'nutrition', model: 'llama-3.3-70b-versatile',
+    id: '2', name: 'Nutrition Coach RAG', category: 'nutrition', model: 'openai/gpt-oss-120b',
     temperature: 0.5, maxTokens: 768,
     body: 'You are BodyQ\'s nutrition advisor. Use the provided user data (macros, calories, goals) to give personalized meal suggestions. Always align recommendations with the user\'s fitness goal. Keep responses under 200 words.',
     active: true, lastEdited: '5 days ago',
   },
   {
-    id: '3', name: 'Workout Suggestion', category: 'workout', model: 'llama-3.1-8b-instant',
+    id: '3', name: 'Workout Suggestion', category: 'workout', model: 'openai/gpt-oss-20b',
     temperature: 0.6, maxTokens: 512,
     body: 'Based on the user\'s recent workout history, muscle groups trained, and fitness level, suggest the ideal next workout session. Include sets, reps, and rest guidance.',
     active: true, lastEdited: '1 week ago',
   },
   {
-    id: '4', name: 'Daily Motivation', category: 'motivation', model: 'llama-3.1-8b-instant',
+    id: '4', name: 'Daily Motivation', category: 'motivation', model: 'openai/gpt-oss-20b',
     temperature: 0.9, maxTokens: 256,
     body: 'Generate a powerful, personalized motivational message for the user based on their recent progress. Reference specific achievements if available. Keep it under 60 words.',
     active: true, lastEdited: '3 days ago',
   },
   {
-    id: '5', name: 'Progress Review', category: 'progress', model: 'llama-3.3-70b-versatile',
+    id: '5', name: 'Progress Review', category: 'progress', model: 'openai/gpt-oss-120b',
     temperature: 0.4, maxTokens: 1024,
     body: 'Analyze the user\'s last 30 days of workout data, body metrics, and nutrition logs. Provide a structured progress review with: 1) What\'s working, 2) Areas for improvement, 3) Next 2-week focus.',
     active: false, lastEdited: '2 weeks ago',
@@ -153,8 +153,8 @@ export default function PromptsPage() {
                 borderRadius: 7, padding: '8px 10px', fontFamily: 'var(--font-inter)', fontSize: 13,
                 color: 'var(--bq-text-1)', outline: 'none',
               }}>
-                <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile</option>
-                <option value="llama-3.1-8b-instant">llama-3.1-8b-instant</option>
+                <option value="openai/gpt-oss-120b">openai/gpt-oss-120b</option>
+                <option value="openai/gpt-oss-20b">openai/gpt-oss-20b</option>
               </select>
             </div>
             <div>
