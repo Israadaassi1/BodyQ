@@ -4,7 +4,7 @@
 
 ### One AI health and fitness coach, across your laptop, your phone and your wrist
 
-🥈 **Award-winning project** · [39 features](Features.md) · 873 exercises · 33 body points tracked live
+🥈 **Award-winning project** · [39 features](docs/product/Features.md) · 873 exercises · 33 body points tracked live
 
 **[Watch the demo](#watch-the-demo)** · **[How it works](#how-it-works)** · **[Tech stack](#tech-stack)** · **[Skills learned](#skills-learned)** · **[Run it yourself](#run-it-yourself)**
 
@@ -255,7 +255,7 @@ BodyQ/
 │   ├── functions/       AI Edge Functions (Deno)
 │   └── migrations/      Database changes
 ├── marketing/demo-video/  Demo video and its source
-├── Markdowns/           Detailed technical docs
+├── docs/                All documentation, start at docs/README.md
 └── assets/readme/       Images on this page (source/build.py draws the diagrams)
 ```
 
@@ -263,4 +263,4 @@ The watch app's source code is not in this repository yet.
 
 </details>
 
-**Go deeper:** [All 39 features](Features.md) · [Technical reference](Markdowns/TECHNICAL_REFERENCE.md) · [Backend guide](Markdowns/BAAS_SUPABASE_BACKEND.md) · [Posture AI explained](Markdowns/POSTURE_AI_PRESENTATION.md) · [Feature map](Markdowns/FEATURE_MAP.md) · [Team](Team.md)
+**Go deeper:** [All documentation](docs/README.md) · [All 39 features](docs/product/Features.md) · [Technical reference](docs/architecture/TECHNICAL_REFERENCE.md) · [Backend guide](docs/architecture/BAAS_SUPABASE_BACKEND.md) · [Posture AI explained](docs/ai/POSTURE_AI_PRESENTATION.md) · [Feature map](docs/product/FEATURE_MAP.md) · [Team](docs/Team.md)

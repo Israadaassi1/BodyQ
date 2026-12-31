@@ -1,7 +1,7 @@
 # BodyQ - Complete Feature Map
 
 **Date:** 2026-04-25  
-**Source:** Derived from TECHNICAL_REFERENCE.md
+**Source:** Derived from [TECHNICAL_REFERENCE.md](../architecture/TECHNICAL_REFERENCE.md)
 
 ---
 
