@@ -34,7 +34,7 @@ Every client talks to the same Supabase project, so a glass of water logged on t
 
 ### AI data flow
 
-<picture><source media="(max-width: 600px)" srcset="assets/readme/ai-flow-m.svg"><img src="assets/readme/ai-flow.svg" alt="AI data flow in six steps: check the request, understand it, gather data and memory in parallel, build the prompt, generate with Llama 3.3 70B, then split the answer into a reply, actions and memories. Memories return to step three in the next conversation." width="100%"/></picture>
+<picture><source media="(max-width: 600px)" srcset="assets/readme/ai-flow-m.svg"><img src="assets/readme/ai-flow.svg" alt="AI data flow in six steps: check the request, understand it, gather data and memory in parallel, build the prompt, generate with GPT-OSS 120B, then split the answer into a reply, actions and memories. Memories return to step three in the next conversation." width="100%"/></picture>
 
 This is retrieval-augmented generation (RAG) over live SQL data. Alexi's Edge Function fetches only what the question needs, writes it into the prompt as plain sentences, and puts injuries and allergies first so they override everything else.
 
@@ -58,9 +58,9 @@ It covers squats, push-ups, biceps curls, shoulder presses, deadlifts, lunges an
 
 <picture><source media="(max-width: 600px)" srcset="assets/readme/data-model-m.svg"><img src="assets/readme/data-model.svg" alt="Data model. Tables about you, your day and your training. Changes to body_metrics, daily_activity and workout_sessions can alert Alexi, whose tables are user_memory, yara_events and ai_insights. Motivation and community tables sit alongside." width="100%"/></picture>
 
-The migrations put row-level security on daily activity, food logs, calorie targets, 7-day plans, Alexi's memory, insights and XP, so signed-in users can only reach their own rows in those tables. Community posts can be read by every signed-in user, but only changed by their author.
+The migrations put row-level security on daily activity, food logs, calorie targets, 7-day plans, muscle fatigue, Alexi's memory, insights and XP, so signed-in users can only reach their own rows in those tables. Community posts can be read by every signed-in user, but only changed by their author.
 
-> **Check before you deploy:** this repo has no policies for `profiles`, `workout_sessions`, `body_metrics`, `workout_plans`, `muscle_fatigue`, `ai_sessions` or `subscriptions`. Confirm in your Supabase project that they are protected too.
+> **Check before you deploy:** some tables were set up outside this repo, including `profiles`, `workout_sessions`, `body_metrics` and `messages`. Confirm in your Supabase project that they are protected too. The [backend guide](docs/architecture/BAAS_SUPABASE_BACKEND.md#6-row-level-security-rls) has the full list.
 
 <details>
 <summary><b>Main tables</b></summary>
@@ -154,14 +154,14 @@ The migrations put row-level security on daily activity, food logs, calorie targ
 
 ## Tech stack
 
-<picture><source media="(max-width: 600px)" srcset="assets/readme/tech-stack-m.svg"><img src="assets/readme/tech-stack.svg" alt="Tech stack. Mobile: React Native, Expo 54, JavaScript, TypeScript, MediaPipe, Jest. Web: Next.js 14, React 18, TypeScript, Tailwind CSS, Framer Motion, GSAP. Watch: Kotlin, Compose, Wear OS. Backend: Supabase, PostgreSQL 17, Deno 2, TypeScript. AI: Groq, Llama 3, Whisper, Gemini, MediaPipe." width="100%"/></picture>
+<picture><source media="(max-width: 600px)" srcset="assets/readme/tech-stack-m.svg"><img src="assets/readme/tech-stack.svg" alt="Tech stack. Mobile: React Native, Expo 54, JavaScript, TypeScript, MediaPipe, Jest. Web: Next.js 14, React 18, TypeScript, Tailwind CSS, Framer Motion, GSAP. Watch: Kotlin, Compose, Wear OS. Backend: Supabase, PostgreSQL 17, Deno 2, TypeScript. AI: Groq, GPT-OSS, Whisper, Gemini, MediaPipe." width="100%"/></picture>
 
 Which AI model does what:
 
 | Job | Model | Runs on |
 | --- | --- | --- |
-| Coaching with your data, and 7-day plans | Llama 3.3 70B | Groq |
-| Quick chat and insight cards | Llama 3.1 8B | Groq |
+| Coaching with your data, and 7-day plans | GPT-OSS 120B | Groq |
+| Quick chat and insight cards | GPT-OSS 20B | Groq |
 | Speech to text | Whisper large v3 turbo | Groq |
 | Food photos | Gemini 2.5 Flash, with 2.0 Flash as backup | Google |
 | Body tracking | MediaPipe Pose | The phone |

@@ -44,10 +44,10 @@ Yara is an AI personal health and fitness coach embedded inside the BodyQ mobile
 Mobile App (React Native / Expo)
 │
 ├─ useYaraChat.ts ──→ callYara() (groqAPI.ts)
-│       [lightweight chat — llama-3.1-8b-instant]
+│       [lightweight chat — openai/gpt-oss-20b]
 │
 ├─ YaraAssistant.js ──→ aiAssistantService.js ──→ supabase.functions.invoke()
-│       [full RAG pipeline — llama-3.3-70b-versatile]
+│       [full RAG pipeline — openai/gpt-oss-120b]
 │
 └─ embeddingService.ts ──→ supabase.functions.invoke('embed-user-data')
         [fire-and-forget refresh after data mutations]
@@ -85,8 +85,8 @@ Supabase PostgreSQL
          ▼
 
 Groq Cloud API
-├── llama-3.3-70b-versatile  (main coaching, plans)
-├── llama-3.1-8b-instant     (lightweight chat, insights)
+├── openai/gpt-oss-120b  (main coaching, plans)
+├── openai/gpt-oss-20b     (lightweight chat, insights)
 └── whisper-large-v3-turbo   (voice transcription)
 ```
 
@@ -103,8 +103,8 @@ The primary AI coaching endpoint. Handles three request types:
 |                     Request Shape               |                Purpose               |            Model          |
 |-------------------------------------------------|--------------------------------------|---------------------------|
 | `{ audioBase64, mimeType }`                     | Voice transcription (Whisper STT)    | `whisper-large-v3-turbo`  |
-| `{ messages: [...] }`                           | Lightweight multi-turn chat (no RAG) | `llama-3.1-8b-instant`    |
-| `{ userId, query, voiceMode?, clientContext? }` | Full RAG coaching pipeline           | `llama-3.3-70b-versatile` |
+| `{ messages: [...] }`                           | Lightweight multi-turn chat (no RAG) | `openai/gpt-oss-20b`    |
+| `{ userId, query, voiceMode?, clientContext? }` | Full RAG coaching pipeline           | `openai/gpt-oss-120b` |
 
 
 The full RAG pipeline flow:
@@ -127,7 +127,7 @@ The full RAG pipeline flow:
 **File:** `supabase/functions/yara-insights/index.ts`
 
 Generates 4 personalised fitness insight cards for the Insights screen. 
-Takes a time period and aggregated stats, asks `llama-3.1-8b-instant` to produce tagged insights (Performance, Correlation, Optimization, Prediction, Recovery, Nutrition).
+Takes a time period and aggregated stats, asks `openai/gpt-oss-20b` to produce tagged insights (Performance, Correlation, Optimization, Prediction, Recovery, Nutrition).
 
 ### 3.3 `generate-user-insights` — Profile Insight Cards
 
@@ -143,7 +143,7 @@ Uses fallback insights if Groq is unavailable. Persists results to the `user_ins
 
 Generates a personalised multi-day training plan at the end of the onboarding wizard. 
 Takes the full user profile (goal, metrics, experience, equipment, injuries, etc.) and produces a structured JSON plan with exercises, sets/reps, coaching tips, nutrition notes, and recovery advice. 
-Uses `llama-3.3-70b-versatile` with temperature 0.4 for consistency. 
+Uses `openai/gpt-oss-120b` with temperature 0.4 for consistency. 
 Does not require authentication (pre-auth onboarding flow).
 
 ---
@@ -453,7 +453,7 @@ The system supports 4 tone profiles, configurable per-user via `profiles.assista
 | **friendly** | Warm, conversational, like a supportive friend who knows the science. | At most one warm emoji (optional) | "Hey Israa, I saw you logged a late workout — how is the energy holding up today?" |
 | **clinical** | Precise, evidence-based, neutral register. Leads with numbers. No motivational language. | Zero emojis. Ever. | "Average protein intake is tracking 22% below target over the past 7 days..." |
 
-The tone rubric includes a worked opener example and an explicit policy statement: "This tone is non-negotiable. Do not drift toward generic 'cheerful coach' style." This level of mechanical specificity was found necessary because soft instructions don't reliably change llama-3.3-70b's voice.
+The tone rubric includes a worked opener example and an explicit policy statement: "This tone is non-negotiable. Do not drift toward generic 'cheerful coach' style." This level of mechanical specificity was found necessary because soft instructions don't reliably change GPT-OSS 120B's voice.
 
 ---
 
@@ -543,7 +543,7 @@ Built into the RULES section of the system prompt. The model is instructed to:
 The primary chat interface hook. Manages messages, input state, typing indicator, and chat history persistence.
 
 **Two chat paths:**
-- **Lightweight chat** via `callYara()` in `groqAPI.ts`: Uses the Groq API directly from the client with `llama-3.1-8b-instant`. The system prompt is built client-side from the user's onboarding profile. Suitable for quick conversational exchanges.
+- **Lightweight chat** via `callYara()` in `groqAPI.ts`: Uses the Groq API directly from the client with `openai/gpt-oss-20b`. The system prompt is built client-side from the user's onboarding profile. Suitable for quick conversational exchanges.
 - **Full RAG** via `aiAssistantService.js` then `supabase.functions.invoke('ai-assistant')`: Sends `userId`, `query`, and `clientContext` to the edge function for the complete RAG pipeline with server-side data retrieval, memory, events, and actions.
 
 **Schedule detection:** The hook detects schedule-related keywords (e.g., "weekly plan", "meal plan") and injects a `SCHEDULE_SYSTEM_INJECTION` prompt that instructs the model to return structured JSON with a 7-day plan including exercises, meals, sleep/steps/water targets per day.
@@ -574,11 +574,11 @@ All share the same Yara voice identity: "Conversational, human, coach-like. No A
 
 | Use Case | Model | Max Tokens | Temperature | Notes |
 |---|---|---|---|---|
-| Full RAG coaching | `llama-3.3-70b-versatile` | 400 | 0.7 | Primary Yara responses |
-| Lightweight chat | `llama-3.1-8b-instant` | 512 | default | Quick conversational replies |
-| Insight card generation | `llama-3.1-8b-instant` | 700 | default | JSON array output |
-| Training plan generation | `llama-3.3-70b-versatile` | 4096 | 0.4 | Structured JSON output |
-| Schedule generation | `llama-3.3-70b-versatile` | 4096 | 0.3 | JSON with `response_format` |
+| Full RAG coaching | `openai/gpt-oss-120b` | 400 | 0.7 | Primary Yara responses |
+| Lightweight chat | `openai/gpt-oss-20b` | 512 | default | Quick conversational replies |
+| Insight card generation | `openai/gpt-oss-20b` | 700 | default | JSON array output |
+| Training plan generation | `openai/gpt-oss-120b` | 4096 | 0.4 | Structured JSON output |
+| Schedule generation | `openai/gpt-oss-120b` | 4096 | 0.3 | JSON with `response_format` |
 | Voice transcription | `whisper-large-v3-turbo` | — | — | Groq Whisper API |
 
 ---

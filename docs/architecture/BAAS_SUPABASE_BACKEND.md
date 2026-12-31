@@ -31,7 +31,7 @@
 - **PostgreSQL database** — Full relational database with joins, constraints, indexes, triggers, and stored functions (RPCs).
 - **Auth** — Email/password signup, JWT access tokens, automatic token refresh.
 - **Edge Functions** — Serverless TypeScript/Deno functions deployed to Supabase's edge network. Used for AI calls (Groq), data processing, and anything that needs server-side secrets.
-- **Row-Level Security (RLS)** — Database-level access control. Every query is filtered by the authenticated user's ID, so one user can never read or modify another user's data, regardless of what the client sends.
+- **Row-Level Security (RLS)** — Database-level access control. On a table with RLS enabled and an ownership policy, a signed-in user can only reach their own rows, whatever the client sends. See [section 6](#6-row-level-security-rls) for which tables this repo covers.
 - **Supabase JS Client** — The `@supabase/supabase-js` SDK that the mobile and web apps use to talk to all of the above.
 
 The key advantage: the mobile app talks **directly** to the database (via the Supabase client) for reads and writes, and to edge functions for anything that needs server-side logic or secrets. There is no Express/Django/Rails server in between.
@@ -78,7 +78,7 @@ The key advantage: the mobile app talks **directly** to the database (via the Su
 1. Mobile app calls `supabase.rpc('get_daily_dashboard_v5', { p_user_id: userId })`.
 2. The Supabase JS client sends an HTTPS POST to `https://<project>.supabase.co/rest/v1/rpc/get_daily_dashboard_v5` with the user's JWT in the `Authorization` header.
 3. PostgREST (Supabase's REST-to-SQL gateway) verifies the JWT, sets `auth.uid()` to the user's ID, and executes the stored function.
-4. RLS policies on every table ensure the function can only access data belonging to that user.
+4. Functions marked `SECURITY DEFINER` run with the owner's rights and are **not** limited by RLS, so each one has to check `auth.uid()` itself. Direct table queries are limited by RLS where a policy exists.
 5. The function aggregates data across multiple tables and returns a single JSON object.
 6. PostgREST sends the JSON response back to the mobile app.
 
@@ -104,7 +104,7 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 ```
 
 - **`SUPABASE_URL`** — The project's API endpoint (from `.env` as `EXPO_PUBLIC_SUPABASE_URL`).
-- **`SUPABASE_ANON_KEY`** — The project's anonymous/public API key. This is safe to include in the app bundle because RLS policies restrict what it can access.
+- **`SUPABASE_ANON_KEY`** — The project's anonymous/public API key. It is meant to be public, but it is only safe if every table it can reach has RLS enabled and every `SECURITY DEFINER` function checks the caller.
 - **Session management** — When the app goes to background, auto-refresh stops. When it returns to foreground, auto-refresh restarts.
 
 There is also an `invokeEdgePublic()` helper that calls edge functions via raw `fetch()` as a JWT-error fallback.
@@ -198,9 +198,28 @@ Supabase Auth handles all authentication. No custom auth server exists.
 
 ## 6. Row-Level Security (RLS)
 
-Every user-facing table has RLS enabled. This is the foundational security mechanism — it means that even if the client sends a malicious query, the database itself enforces that users can only access their own data.
+RLS makes the database itself enforce who can read and change each row, even if a client sends a malicious query. It only protects tables where it is switched on.
 
-**Standard pattern (most tables):**
+**Covered by SQL files in this repo**
+
+| Who can access | Tables |
+|---|---|
+| Only the row's owner | `daily_activity`, `food_logs`, `calorie_targets`, `training_plans`, `muscle_fatigue`, `daily_metrics`, `ai_insights`, `user_insights`, `user_memory`, `yara_events`, `achievements`, `xp_log` |
+| The owner, plus admins (read only) | `reports` |
+| All signed-in users can read; only the author can change | `posts`, `post_comments`, `post_likes`, `post_tags` |
+| All signed-in users can read and add | `foods` |
+
+**Not covered by any SQL file in this repo**
+
+These were set up directly in the Supabase dashboard. Confirm there that RLS is on and that the policies are right:
+
+- Personal data: `profiles`, `workout_sessions`, `workout_exercises`, `body_metrics`, `workout_plans`, `milestone_unlocks`, `user_reports`
+- Messages and friends: `messages`, `conversation_participants`, `chat_messages`, `friend_requests`
+- Admin and billing: `subscriptions`, `ai_sessions`, `notifications`, `support_tickets`, `audit_log`
+- Shared content: `exercises`
+- Storage bucket: `report-pdfs`
+
+**Standard pattern (tables only the owner can access):**
 
 ```sql
 ALTER TABLE <table> ENABLE ROW LEVEL SECURITY;
@@ -216,7 +235,7 @@ CREATE POLICY "users_manage_own_<table>"
 
 | Table | Policy | Reason |
 |---|---|---|
-| `foods` | RLS disabled | Shared food database — all authenticated users can read and insert. |
+| `foods` | Read and insert for signed-in users | Shared food database. RLS was off at first and was enabled by `20260525000000_fix_foods_rls.sql`. Only the service role can edit or delete. |
 | `achievements` | SELECT only | Users can read their own. INSERT/UPDATE/DELETE only via `SECURITY DEFINER` functions (`check_achievements`, `award_achievement`). Prevents client-side achievement cheating. |
 | `reports` | Users manage own + admins read all | Users can CRUD their own reports. Admins/super_admins can read all reports for the support dashboard. |
 | `yara_events` | SELECT only | Users can read their own. Writes happen only via database triggers (server-side). |
@@ -328,8 +347,8 @@ Three request modes:
 | Mode | Input | Model | What Happens |
 |---|---|---|---|
 | Voice transcription | `{ audioBase64, mimeType }` | `whisper-large-v3-turbo` | Sends audio to Groq Whisper API, returns `{ transcript }`. |
-| Lightweight chat | `{ messages: [...] }` | `llama-3.1-8b-instant` | Forwards message history to Groq, returns `{ response }`. No data retrieval. |
-| Full RAG coaching | `{ userId, query, clientContext }` | `llama-3.3-70b-versatile` | The main pipeline (see below). |
+| Lightweight chat | `{ messages: [...] }` | `openai/gpt-oss-20b` | Forwards message history to Groq, returns `{ response }`. No data retrieval. |
+| Full RAG coaching | `{ userId, query, clientContext }` | `openai/gpt-oss-120b` | The main pipeline (see below). |
 
 **Full RAG pipeline (step by step):**
 
@@ -337,7 +356,7 @@ Three request modes:
 2. **Classify query** — regex patterns determine which data domains are relevant (activity, nutrition, workout, body, history).
 3. **Parallel data fetch** — calls only the needed RPCs (`get_user_full_activity_summary`, `get_user_nutrition_summary`, etc.) plus always fetches `user_memory` and `yara_events`.
 4. **Build system prompt** — assembles 16 sections: identity, tone, actions protocol, constraints derived from memory (injury/diet deny-lists), proactive signals, rules, user profile, memory, today's snapshot, 30-day summaries, recent workouts, body metrics, coaching history, user question.
-5. **Call Groq** — sends the assembled prompt to `llama-3.3-70b-versatile` (400 tokens, 0.7 temperature).
+5. **Call Groq** — sends the assembled prompt to `openai/gpt-oss-120b` (400 tokens, 0.7 temperature).
 6. **Extract memories** — parses `MEMORIES:[...]` line from the response, persists new facts via `add_user_memory`.
 7. **Extract and execute actions** — parses `COMMAND:{...}` lines, executes whitelisted actions (log_water, log_sleep, log_weight, log_food, log_workout, forget_fact) against the database.
 8. **Consume events** — marks surfaced `yara_events` as consumed.
@@ -352,7 +371,7 @@ Three request modes:
 **Called by:** `yaraInsightsService.js` via `supabase.functions.invoke('yara-insights')`  
 **Secrets used:** `GROQ_API_KEY`
 
-Takes `{ period, stats }` (pre-aggregated by the client from `get_insights_data`). Asks `llama-3.1-8b-instant` to produce 4 tagged insight cards (Performance, Correlation, Optimization, Prediction, Recovery, Nutrition). Returns a JSON array.
+Takes `{ period, stats }` (pre-aggregated by the client from `get_insights_data`). Asks `openai/gpt-oss-20b` to produce 4 tagged insight cards (Performance, Correlation, Optimization, Prediction, Recovery, Nutrition). Returns a JSON array.
 
 ### 9.3 `generate-user-insights` — Profile Insight Cards
 
@@ -360,7 +379,7 @@ Takes `{ period, stats }` (pre-aggregated by the client from `get_insights_data`
 **Called by:** Mobile app or admin batch job  
 **Secrets used:** `GROQ_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_SECRET`
 
-Generates 4 behavioural insight cards per user. Uses the service role to fetch stats from `get_insights_data`, `muscle_fatigue`, and `workout_sessions`. Sends a prompt to `llama-3.1-8b-instant`. Falls back to hardcoded insights if Groq fails. Replaces old insights in `user_insights` table.
+Generates 4 behavioural insight cards per user. Uses the service role to fetch stats from `get_insights_data`, `muscle_fatigue`, and `workout_sessions`. Sends a prompt to `openai/gpt-oss-20b`. Falls back to hardcoded insights if Groq fails. Replaces old insights in `user_insights` table.
 
 **Batch mode:** `{ all: true, adminKey: '...' }` — processes all users. Requires `ADMIN_SECRET` match.
 
@@ -370,7 +389,7 @@ Generates 4 behavioural insight cards per user. Uses the service role to fetch s
 **Called by:** `aiPlanService.ts` via `supabase.functions.invoke('onboarding-plan')`  
 **Secrets used:** `GROQ_API_KEY`
 
-Takes `{ answers: { goal, gender, age, height, weight, ... } }` from the onboarding wizard. Sends a detailed prompt to `llama-3.3-70b-versatile` (4096 tokens, 0.4 temperature) requesting a structured JSON training plan. Includes JSON repair logic for malformed LLM output (trailing commas, unclosed brackets).
+Takes `{ answers: { goal, gender, age, height, weight, ... } }` from the onboarding wizard. Sends a detailed prompt to `openai/gpt-oss-120b` (4096 tokens, 0.4 temperature) requesting a structured JSON training plan. Includes JSON repair logic for malformed LLM output (trailing commas, unclosed brackets).
 
 **No auth required** — this runs during the signup flow before the user has a session.
 
@@ -464,7 +483,7 @@ User types "how's my nutrition today?" in YaraAssistant
             │    ├→ supabase.rpc('get_user_memory')
             │    └→ supabase.rpc('get_pending_yara_events')
             ├→ buildPrompt() → assembles all data into system prompt
-            ├→ Groq API: llama-3.3-70b-versatile(prompt)
+            ├→ Groq API: openai/gpt-oss-120b(prompt)
             ├→ extractMemoriesFromResponse() → persist new facts
             ├→ extractActionsFromResponse() → execute any COMMAND:s
             ├→ consumeYaraEvents() → mark events as surfaced
@@ -482,7 +501,7 @@ OnboardingGoal.js collects all answers (8-10 screens)
             │
             │ Edge function (no auth required):
             ├→ Build detailed prompt from user answers
-            ├→ Groq API: llama-3.3-70b-versatile(prompt, 4096 tokens)
+            ├→ Groq API: openai/gpt-oss-120b(prompt, 4096 tokens)
             ├→ Parse JSON response (with repair fallback)
             └→ Return structured plan: { intro, days[], nutritionNote, recoveryNote, motivationNote }
   │
@@ -531,7 +550,7 @@ Migrations are SQL files in `supabase/migrations/` that are applied in order to 
 | `20260328000000_insights_rpc.sql` | Creates `ai_insights` table + `get_insights_data` v1 RPC (workout count, avg calories/steps/sleep, weight delta, heatmap, activity dates). |
 | `20260402000000_insights_rpc_v2.sql` | Upgrades `get_insights_data` to include `sleep` and `water` in heatmap entries. |
 | `20260405000000_yara_backend.sql` | Adds `source`/`is_read` to `ai_insights`. Creates `user_insights` table. Creates 5 AI coaching RPCs (`get_user_full_activity_summary`, `get_user_nutrition_summary`, `get_user_workout_summary`, `get_user_body_metrics_history`, `get_user_ai_history`). |
-| `20260405010000_nutrition_rls.sql` | Enables RLS on `food_logs`, `daily_activity`, `calorie_targets`. Disables RLS on `foods` (shared). |
+| `20260405010000_nutrition_rls.sql` | Enables RLS on `food_logs`, `daily_activity`, `calorie_targets`. Disabled RLS on `foods`, which a later migration turned back on. |
 | `20260408000000_add_level_system.sql` | Adds XP/level columns to `profiles`. Creates `achievements` table, `xp_log` table. Creates `get_xp_for_level`, `award_xp`, `check_achievements` (30+ achievements), `get_user_level_info`, `get_all_achievements` RPCs. |
 | `20260408000001` through `20260408000004` | Achievement bug fixes (first_workout source table, duplicate prevention, expanded catalog). |
 | `20260410000000_add_increment_steps_rpc.sql` | Adds `steps`/`last_step_sync` columns to `daily_activity`. Creates `increment_steps` RPC with built-in achievement checks at 10k/20k steps. |
@@ -545,6 +564,15 @@ Migrations are SQL files in `supabase/migrations/` that are applied in order to 
 | `20260425000000_create_training_plans.sql` | Creates `training_plans` table (one AI-generated plan per user). |
 | `20260507000000_fix_critical_achievements.sql` | Creates the missing `award_achievement` function that `increment_steps` depends on. Locks down achievements RLS to SELECT-only. |
 | `20260507000100_add_performance_indexes.sql` | Adds composite indexes on `daily_activity`, `food_logs`, `workout_sessions`, `body_metrics` for faster queries. |
+| `20260512000000_analytics_indexes_and_mrr_rpc.sql` | Adds indexes for the admin analytics pages and functions that total monthly revenue. |
+| `20260525000000_fix_foods_rls.sql` | Enables RLS on `foods`: signed-in users can read and insert, only the service role can edit or delete. |
+| `20260525000001_rpc_auth_guards.sql` | Stops signed-in users from calling the five AI summary functions for someone else's ID. |
+| `20260525000002_food_logs_index.sql` | Adds an index on `food_logs` for nutrition summaries. |
+| `20261229125945_lock_down_rpcs.sql` | Limits `SECURITY DEFINER` functions to the server, except those the apps call, which check that the caller is asking about themselves. Accepted friends can see level and achievements. |
+| `20261229132956_remove_duplicate_rpcs.sql` | Removes duplicate versions of five functions that made calls ambiguous. |
+| `migration_community.sql` | Creates the community tables, their policies and the `post-media` bucket. `supabase db push` skips it because the name has no timestamp, so run it by hand. |
+
+Five more SQL files are in `mobile-frontend/supabase/migrations/`. They add `muscle_fatigue`, `daily_metrics`, `calorie_targets`, extra `profiles` columns and the `profile-images` bucket. `supabase db push` does not see that folder, so run them by hand too.
 
 ---
 
@@ -555,8 +583,8 @@ Migrations are SQL files in `supabase/migrations/` that are applied in order to 
 | Variable | Purpose | Sensitive? |
 |---|---|---|
 | `EXPO_PUBLIC_SUPABASE_URL` | Supabase project API endpoint | No (public) |
-| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous/public API key | No (RLS protects data) |
-| `EXPO_PUBLIC_GROQ_API_KEY` | Groq API key for client-side chat | Yes (used in lightweight chat path) |
+| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous/public API key | No (public by design, relies on RLS) |
+| `EXPO_PUBLIC_GEMINI_API_KEY` | Google Gemini key for food photos | Yes, and it ships inside the app. Move this call behind an Edge Function before a public release |
 
 ### Supabase Edge Function Secrets
 
@@ -568,6 +596,7 @@ These are stored in the Supabase dashboard under **Settings > Edge Functions > S
 | `SUPABASE_URL` | `ai-assistant`, `generate-user-insights` | Internal reference to the project's API |
 | `SUPABASE_SERVICE_ROLE_KEY` | `ai-assistant`, `generate-user-insights` | Bypass RLS for server-side data aggregation |
 | `ADMIN_SECRET` | `generate-user-insights` | Gate for batch-all-users insight generation |
+| `ALLOWED_ORIGINS` | All 4 edge functions | Comma-separated websites allowed to call the functions. Defaults to local addresses |
 
 ### Web Frontend
 
@@ -575,3 +604,5 @@ These are stored in the Supabase dashboard under **Settings > Edge Functions > S
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Same Supabase project endpoint |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Same anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Admin database access, server only. Never expose it |
+| `GROQ_API_KEY` | Web onboarding plan, server only |

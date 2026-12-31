@@ -45,7 +45,7 @@ BodyQ is a **full-stack AI-powered health and fitness platform** consisting of t
             ▼               ▼               ▼
      ┌────────────┐  ┌────────────┐  ┌────────────┐
      │  Groq API  │  │  Google    │  │  GitHub    │
-     │  Llama 3.3 │  │  Gemini   │  │  Exercise  │
+     │  GPT-OSS   │  │  Gemini   │  │  Exercise  │
      │  AI Coach  │  │  Food AI  │  │  DB (free) │
      └────────────┘  └────────────┘  └────────────┘
 ```
@@ -75,8 +75,8 @@ Business logic split between Supabase Edge Functions (Deno), PostgreSQL RPC func
 | **BaaS** | Supabase | - | Auth, DB, Edge Functions, Storage, Realtime |
 | **Edge Runtime** | Deno | 2 | Edge Function execution |
 | **AI/LLM** | Groq API | - | LLM inference (coaching, plans, insights) |
-| **AI Models** | Llama 3.3-70b-versatile | - | Main coaching & conversation model |
-| **AI Models** | Llama 3.1-8b-instant | - | Fast plan generation & insights |
+| **AI Models** | GPT-OSS 120B-versatile | - | Main coaching & conversation model |
+| **AI Models** | GPT-OSS 20B-instant | - | Fast plan generation & insights |
 | **AI Vision** | Google Gemini | - | Food image recognition |
 | **Navigation** | React Navigation | 7.x | Mobile navigation (stack + tabs) |
 | **Forms** | React Hook Form | - | Form validation (web + mobile) |
@@ -102,7 +102,7 @@ Business logic split between Supabase Edge Functions (Deno), PostgreSQL RPC func
 | # |          Feature      |   Mobile Files   |     Web Files      | Backend Files | How It Works |
 |---|-----------------------|------------------|--------------------|---------------|-------------|
 | 1 | **User Authentication** | `auth/SignIn.js`, `auth/SignUp.js`, `context/AuthContext.js`, `services/authService.ts` | `app/login/`, `app/signup/`, `components/auth/LoginForm.tsx`, `components/auth/SignupForm.tsx`, `context/AuthContext.tsx`, `middleware.ts` | Supabase Auth (built-in) | Email/password signup via Supabase Auth. JWT tokens with 1-hour expiry. AuthContext listens to `onAuthStateChange` events. Middleware protects `/app/*` (authenticated) and `/dashboard/*` (admin role). Cookie-based sessions on web via `@supabase/ssr`. |
-| 2 | **Onboarding Wizard** | `screens/OnBoardingGoal.js`, `components/onBoarding/FieldInput.js`, `components/onBoarding/SelectCard.js`, `components/onBoarding/PillButton.js` | `app/onboarding/` | `supabase/functions/onboarding-plan/index.ts`, `frontend/app/api/generate-plan/route.ts` | Multi-step form captures goal, gender, height, weight, experience, injuries, equipment, focus areas, sleep quality, stress level, diet preference. Submits to `onboarding-plan` Edge Function which calls Groq (Llama 3.1-8b) to generate a 7-day personalized training split with exercises, sets, reps, and coaching tips. Profile saved to `profiles` table. |
+| 2 | **Onboarding Wizard** | `screens/OnBoardingGoal.js`, `components/onBoarding/FieldInput.js`, `components/onBoarding/SelectCard.js`, `components/onBoarding/PillButton.js` | `app/onboarding/` | `supabase/functions/onboarding-plan/index.ts`, `frontend/app/api/generate-plan/route.ts` | Multi-step form captures goal, gender, height, weight, experience, injuries, equipment, focus areas, sleep quality, stress level, diet preference. Submits to `onboarding-plan` Edge Function which calls Groq (GPT-OSS 20B) to generate a 7-day personalized training split with exercises, sets, reps, and coaching tips. Profile saved to `profiles` table. |
 | 3 | **App Tour** | `components/onBoarding/AppTour.js`, `components/onBoarding/tourRefs.js`, `services/tourService.ts` | - | - | Interactive walkthrough highlighting key UI elements for first-time users. Tour refs attached to navigation and screen elements. State persisted via AsyncStorage. |
 | 4 | **Home Dashboard** | `screens/Home.js`, `components/home/CalorieRingHero.js`, `components/home/TodayScheduleWidget.js`, `components/home/WaterTracker.js` | `app/app/page.tsx` | `dashboardService.js` → RPC `get_daily_dashboard_v5` | Aggregates daily stats: calorie ring (consumed vs target), water intake, step count, sleep hours, muscle fatigue heatmap, workout summary, motivational quote. `TodayContext` provides single source of truth for all daily data. |
 | 5 | **Calorie & Macro Tracking** | `components/home/CalorieRingHero.js`, `components/shared/MacroBar.js`, `components/shared/RingProgress.js` | `components/app/shared/MacroBar.tsx`, `components/app/shared/StatRing.tsx` | `calorie_targets` table, `food_logs` + `foods` tables | SVG-based animated ring shows calories consumed vs daily target. MacroBar displays protein/carbs/fat breakdown as percentage bars. Targets stored in `calorie_targets` table; actual intake calculated from `food_logs` joined with `foods` nutritional data. |
@@ -115,7 +115,7 @@ Business logic split between Supabase Edge Functions (Deno), PostgreSQL RPC func
 | 12 | **Active Workout Session** | `screens/workout/WorkoutActive.js`, `screens/workout/WorkoutSummary.js` | - | `workout_sessions` table, `muscle_fatigue` table, RPC `check_achievements` | Live workout timer tracks duration, exercises completed, and calories burned. On completion, session saved to `workout_sessions`, muscle fatigue percentages updated in `muscle_fatigue`, and `check_achievements` RPC evaluates milestone progress. DB trigger `yara_detect_workout_events` fires streak/event detection. |
 | 13 | **Posture AI** | `screens/PostureAI.js` | - | `ai_sessions` table | Camera-based posture correction during exercises. AI analyzes body positioning and provides real-time feedback. Session metrics (duration, accuracy, errors) logged to `ai_sessions` for admin analytics. |
 | 14 | **Muscle Fatigue Tracking** | Home screen fatigue display, `services/workoutService.ts` | - | `muscle_fatigue` table | Per-muscle fatigue percentages tracked after workouts. `EXERCISE_MUSCLES` mapping links exercises to affected muscles. `RECOVERY_MAP` provides smart recovery time suggestions. Visualized as heatmap on Home screen. |
-| 15 | **Yara AI Coach (Text)** | `components/YaraAssistant.js`, `components/YaraToggle.js`, `services/aiAssistantService.js`, `services/groqAPI.ts`, `services/chatService.ts` | - | `supabase/functions/ai-assistant/index.ts`, `supabase/functions/ai-assistant/memory.ts` | Floating chat interface. User sends text query → Edge Function fetches user profile + 30-day summary (activity, nutrition, workouts, body metrics) + cross-session memory from `user_memory` + pending `yara_events`. Builds rich system prompt with all context. Groq (Llama 3.3-70b) generates personalized response. AI extracts: (a) new memory facts → stored in `user_memory`, (b) action commands (log water/food/workout) → executed atomically, (c) events consumed and marked. Response sanitized of internal commands before display. |
+| 15 | **Yara AI Coach (Text)** | `components/YaraAssistant.js`, `components/YaraToggle.js`, `services/aiAssistantService.js`, `services/groqAPI.ts`, `services/chatService.ts` | - | `supabase/functions/ai-assistant/index.ts`, `supabase/functions/ai-assistant/memory.ts` | Floating chat interface. User sends text query → Edge Function fetches user profile + 30-day summary (activity, nutrition, workouts, body metrics) + cross-session memory from `user_memory` + pending `yara_events`. Builds rich system prompt with all context. Groq (GPT-OSS 120B) generates personalized response. AI extracts: (a) new memory facts → stored in `user_memory`, (b) action commands (log water/food/workout) → executed atomically, (c) events consumed and marked. Response sanitized of internal commands before display. |
 | 16 | **Yara AI Coach (Voice)** | `components/YaraAssistant.js` (voice mode), `expo-av`, `expo-speech` | - | `supabase/functions/ai-assistant/index.ts` (STT/TTS path) | Voice mode: audio recorded via `expo-av`, sent to Edge Function which uses Groq Whisper for speech-to-text transcription, processes query through same coaching pipeline, returns text response which is spoken back via `expo-speech` TTS. |
 | 17 | **Yara Cross-Session Memory** | `components/YaraAssistant.js` | - | `supabase/functions/ai-assistant/memory.ts`, `user_memory` table, RPCs: `add_user_memory`, `get_user_memory`, `delete_user_memory` | AI extracts persistent facts from conversations (injuries, dietary preferences, schedule, goals, equipment, dislikes). Stored in `user_memory` with categories: injury, medical, diet, equipment, schedule, preference, dislike, goal, other. Facts limited to 240 chars. Memory injected into system prompt on each conversation for continuity. |
 | 18 | **Yara Proactive Events** | `components/YaraAssistant.js` (event consumption) | - | `yara_events` table, triggers: `yara_detect_workout_events`, `yara_detect_activity_events`, `yara_detect_body_metrics_events`, RPCs: `get_pending_yara_events`, `consume_yara_events` | Database triggers fire on INSERT/UPDATE to `workout_sessions`, `daily_activity`, `body_metrics`. Detect: first workout of week, workout streaks (3/7/14/30 days), water target hit, sleep low streak (2 nights <6h), weight milestones. Events stored in `yara_events` with severity (info/celebrate/warning) and deduplication key. Yara consumes and surfaces events during next conversation. |
@@ -280,12 +280,12 @@ auth.users (Supabase built-in)
 |-----------|---------------|
 | **Authentication** | Supabase Auth with email/password, JWT tokens (1h expiry), refresh token rotation |
 | **Authorization** | Role-based (user/admin/super_admin) enforced by Next.js middleware and RLS |
-| **Row-Level Security** | All 16+ user-owned tables protected: `auth.uid() = user_id` |
+| **Row-Level Security** | Policies for 18 tables are in this repo. The rest, including `profiles`, `workout_sessions`, `body_metrics` and `messages`, were set up in the Supabase dashboard and need checking there. Full list in [BAAS_SUPABASE_BACKEND.md](BAAS_SUPABASE_BACKEND.md#6-row-level-security-rls) |
 | **API Key Isolation** | Groq key in Edge Function secrets only; anon key on client; service_role never in bundles |
 | **CORS** | Configured on all Edge Functions via shared `cors.ts` |
 | **Input Validation** | JSON parsing, memory fact length check (≤240 chars), category enum validation |
 | **Error Containment** | Trigger functions use exception handlers to prevent cascade failures |
-| **Rate Limiting** | Auth: 2 emails/hr, 30 SMS/hr, 30 token refreshes/5min |
+| **Rate Limiting** | Supabase sign-in limits. `ai-assistant` allows 15 requests per user per minute, with speech counted separately, and keeps the count in memory. The other functions use `_shared/rate-limit.ts`, which needs a `check_rate_limit` database function that no SQL file here creates. Without it, they are not limited |
 | **Privileged Operations** | `SECURITY DEFINER` functions for XP, achievements, memory (bypass RLS safely) |
 
 ---
@@ -321,6 +321,17 @@ auth.users (Supabase built-in)
 | 15 | `log_water_sleep_rpcs.sql` | 2026-04-17 | Atomic water/sleep logging RPCs |
 | 16 | `reports_admin_read_policy.sql` | 2026-04-17 | Admin-only report reading |
 | 17 | `cleaner_achievements.sql` | 2026-04-19 | Achievement system cleanup |
+| 18 | `create_training_plans.sql` | 2026-04-25 | One AI training plan per user |
+| 19 | `fix_critical_achievements.sql` | 2026-05-07 | Adds the missing `award_achievement` function |
+| 20 | `add_performance_indexes.sql` | 2026-05-07 | Indexes on the busiest tables |
+| 21 | `analytics_indexes_and_mrr_rpc.sql` | 2026-05-12 | Admin analytics indexes and revenue totals |
+| 22 | `fix_foods_rls.sql` | 2026-05-25 | Turns RLS on for `foods` |
+| 23 | `rpc_auth_guards.sql` | 2026-05-25 | Ownership checks in the AI summary functions |
+| 24 | `food_logs_index.sql` | 2026-05-25 | Index for nutrition summaries |
+| 25 | `lock_down_rpcs.sql` | 2026-12-29 | Limits who can call privileged functions |
+| 26 | `remove_duplicate_rpcs.sql` | 2026-12-29 | Removes duplicate function versions |
+
+`migration_community.sql` and the five files in `mobile-frontend/supabase/migrations/` are run by hand.
 
 ---
 
@@ -363,7 +374,7 @@ auth.users (Supabase built-in)
 | **Serverless-First Design** | No custom server to maintain. Supabase handles auth, DB, edge compute, and realtime. Reduces operational overhead to near-zero. |
 | **Database-Level Business Logic** | Critical logic (streak detection, achievement checks, event creation) lives in PostgreSQL triggers and `SECURITY DEFINER` functions, ensuring consistency regardless of which client invokes it. |
 | **Atomic RPC Operations** | Water, sleep, steps, and XP use atomic upsert RPCs rather than client-side read-modify-write, preventing race conditions and data inconsistency. |
-| **Row-Level Security** | All 16+ user-owned tables enforce `auth.uid() = user_id`, providing defense-in-depth even if application code has authorization bugs. |
+| **Row-Level Security** | Where a policy exists, `auth.uid() = user_id` is enforced by the database, so it still holds if application code has an authorization bug. |
 | **Event-Driven Proactive AI** | Three DB triggers automatically detect meaningful user events (streaks, targets, milestones) and queue them for Yara to surface contextually — no polling or cron jobs needed. |
 | **Cross-Session AI Memory** | Yara remembers injuries, preferences, dislikes, and goals across conversations, creating a personalized coaching experience that improves over time. |
 | **Batched Step Syncing** | Pedometer data synced every 30 seconds rather than per-step, dramatically reducing DB writes while maintaining near-real-time accuracy. |
@@ -389,10 +400,10 @@ auth.users (Supabase built-in)
 
 | Area | Issue | Recommendation |
 |------|-------|----------------|
-| **No Test Suite** | No unit, integration, or E2E tests found anywhere in the project. Only one test file exists (`ai-assistant/index_test.ts`) and it appears minimal. | Add Jest for mobile (with React Native Testing Library), Vitest for Next.js, and `pg_tap` or Deno test for Edge Functions. Prioritize testing: RPC functions, auth flows, AI response parsing. |
+| **Limited Test Coverage** | Three test files, 61 tests: calculations (24) and logger (2) in the phone app, and Alexi's memory and action parser (35). Nothing covers screens, database functions, sign-in or the website. `jest.config.js` also spells `setupFilesAfterEnv` as `setupFilesAfterSetup`, so `jest.setup.js` is never loaded. | Fix the Jest setting, then test RPC functions, auth flows and the main screens. |
 | **API Keys in Client Code** | Google Gemini API key is called directly from the mobile client (`foodScannerApi.js`), exposing it in the app bundle. | Proxy Gemini calls through a Supabase Edge Function so the key stays server-side. |
 | **No CI/CD Pipeline** | No GitHub Actions, Vercel config, or any automated build/deploy/test pipeline. | Add CI with lint + type-check + test on PRs. Add CD for Supabase migrations and Edge Function deployment. |
-| **Hardcoded Supabase URL** | Supabase project URL appears in multiple places including committed `.env.local` files. | Ensure `.env.local` is gitignored. Verify no service_role keys are committed. Use environment-specific configs for staging/production. |
+| **Hardcoded Supabase URL** | The project URL is hardcoded in `ExerciseCard.js`, and an old `mobile-frontend/.env` is still in the git history (it held only the public Supabase URL and anon key). | Read the URL from the environment. |
 
 ### 12.2 High Priority
 
@@ -403,7 +414,7 @@ auth.users (Supabase built-in)
 | **No Offline Mode** | App requires network connectivity for most features. Only exercise list and food database have local fallbacks. | Add offline queue for food logs, water, sleep, and workout sessions. Sync when connectivity resumes. |
 | **No Data Validation Library** | Input validation is ad-hoc (length checks, manual type guards). No schema validation for API payloads. | Adopt Zod for runtime schema validation on all API boundaries (Edge Function inputs, RPC parameters, form submissions). |
 | **Community Features Underdeveloped** | `CommunityCenter`, `MessagesInbox`, and `DMThread` screens exist but their backend support appears thin. | Either fully implement with Supabase Realtime for live messaging, or remove to reduce attack surface and maintenance burden. |
-| **No Rate Limiting on Edge Functions** | Edge Functions have no request-level rate limiting beyond Supabase's default. A malicious user could exhaust Groq API quota. | Add per-user rate limiting (e.g., 20 AI requests/hour) either via Supabase middleware or a rate-limit table. |
+| **Rate Limiter Depends on a Missing Function** | `_shared/rate-limit.ts` allows every request if `check_rate_limit` is missing or fails, and that function is not in the repo's migrations. | Add `check_rate_limit` as a migration, and use it in `ai-assistant` too. |
 
 ### 12.3 Medium Priority
 
@@ -411,20 +422,20 @@ auth.users (Supabase built-in)
 |------|-------|----------------|
 | **No Database Indexes Documentation** | Migrations create tables and RPCs but index strategy is unclear. Queries on `user_id + date` are frequent. | Audit and document composite indexes. Ensure `(user_id, date)` indexes exist on `daily_activity`, `food_logs`, `workout_sessions`. |
 | **No API Versioning** | Edge Functions and RPCs have no version path. Breaking changes would affect all clients. | Add `/v1/` prefix to Edge Functions (already present) and maintain backward compatibility. Version RPC functions for breaking changes. |
-| **Duplicate AI Service Files** | Both `groqAPI.ts` (direct Groq call from mobile) and `aiAssistantService.js` (via Edge Function) exist. Some AI logic duplicated. | Consolidate all AI calls through Edge Functions. Remove direct Groq calls from the mobile client to centralize prompt management and API key security. |
+| **Overlapping AI Service Files** | `groqAPI.ts` and `aiAssistantService.js` both build AI requests. Both now go through Edge Functions, so no Groq key is in the app. | Merge them so prompts live in one place. |
 | **No Accessibility (a11y) Testing** | No `accessibilityLabel`, `accessibilityRole`, or screen reader testing evident. | Add accessibility labels to all interactive elements. Test with VoiceOver (iOS) and TalkBack (Android). |
-| **WearApp Directory Empty** | `/WearApp/` exists but is empty — placeholder for future Wear OS integration. | Either implement or remove to avoid confusion. |
+| **Watch App Not in This Repo** | The Wear OS app exists, but its source code has not been added here. | Add the source, with a short guide to building it. |
 | **No Pagination on List Queries** | Queries like `get_user_memory`, `fetchWorkoutHistory` may return unbounded results as users accumulate data. | Add cursor-based or offset pagination to all list RPCs and service calls. |
 | **Magic Numbers in Business Logic** | Water target (2000ml), sleep threshold (6h), memory limit (240 chars), step batch interval (30s) are hardcoded. | Extract to a constants/config file or DB-driven settings table for easier tuning. |
-| **No Structured Logging** | `console.log` used throughout. No log levels, correlation IDs, or structured format. | Adopt a logger utility with levels (debug/info/warn/error) and request correlation IDs for Edge Functions. |
+| **No Structured Logging** | The phone app has a small `logger`, but there are no correlation IDs, and Edge Functions use `console`. | Add request IDs to Edge Function logs. |
 
 ### 12.4 Low Priority / Polish
 
 | Area | Issue | Recommendation |
 |------|-------|----------------|
-| **No Dark/Light Theme Toggle** | App is dark-theme only. | Low priority since fitness apps typically use dark themes, but consider a light mode option for accessibility. |
+| **Theme Coverage** | `ThemeContext.js` provides dark and light themes, but some screens still use fixed dark colours. | Move the remaining fixed colours to the theme. |
 | **Bundle Identifier Placeholder** | `com.yourname.bodyq` in app.json suggests it hasn't been updated for production. | Update to production bundle ID before app store submission. |
-| **No Deep Linking** | No URL scheme or universal links configured. | Add deep linking for notification tap handlers and web-to-app transitions. |
+| **Partial Deep Linking** | `bodyq://` and `https://bodyq.app` links are set up for friend invites only. | Add links for notifications and other screens. |
 | **Font Loading Strategy** | Fonts loaded at app startup; no fallback font declared for the loading period. | Add system font fallback during async font loading to prevent invisible text flash. |
 | **tmp/ Directory in Repo** | Debug scripts (`fix-console.js`, `check_sizes.js`) committed to repo. | Remove or gitignore the `tmp/` directory. |
 
@@ -466,7 +477,7 @@ BodyQ/
 │   │   ├── Nutrition.js               # Nutrition hub
 │   │   ├── Training.js                # Training hub
 │   │   ├── Insights.js                # Insights/analytics
-│   │   └── Profile.js                 # User profile
+│   │   └── Profile.jsx                # User profile
 │   ├── components/                    # 25+ components
 │   │   ├── home/                      # CalorieRingHero, WaterTracker, TodayScheduleWidget
 │   │   ├── shared/                    # RingProgress, MacroBar, StatCard, Shimmer
@@ -485,7 +496,7 @@ BodyQ/
 │
 ├── supabase/                          # Supabase Configuration
 │   ├── config.toml                    # Local dev config (ports, auth, storage)
-│   ├── migrations/                    # 17 SQL migrations
+│   ├── migrations/                    # 27 SQL files (26 run by db push)
 │   └── functions/                     # 4 Edge Functions + shared CORS
 │       ├── ai-assistant/              # Main Yara AI (index.ts + memory.ts)
 │       ├── onboarding-plan/           # Training plan generator
@@ -493,7 +504,6 @@ BodyQ/
 │       ├── generate-user-insights/    # Batch insight generator
 │       └── _shared/cors.ts            # Shared CORS headers
 │
-├── WearApp/                           # (Empty - future Wear OS)
 ├── tmp/                               # Debug scripts
 └── README.md                          # Project overview
 ```
@@ -506,12 +516,13 @@ BodyQ/
 |----------|----------|---------|
 | `NEXT_PUBLIC_SUPABASE_URL` | frontend/.env.local | Public Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | frontend/.env.local | Public Supabase anonymous key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase Dashboard (secret) | Admin database access |
-| `GROQ_API_KEY` | Supabase Function Secrets | Groq LLM API key |
+| `SUPABASE_SERVICE_ROLE_KEY` | frontend/.env.local (server only); provided automatically to Edge Functions | Admin database access |
+| `GROQ_API_KEY` | Supabase Function Secrets and frontend/.env.local (server only) | Groq LLM API key |
 | `ADMIN_SECRET` | Supabase Function Secrets | Batch operation authorization |
 | `EXPO_PUBLIC_SUPABASE_URL` | mobile-frontend/.env | Mobile Supabase URL |
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | mobile-frontend/.env | Mobile Supabase anon key |
-| `GEMINI_API_KEY` | mobile-frontend (client-side) | Google Gemini food scanner |
+| `EXPO_PUBLIC_GEMINI_API_KEY` | mobile-frontend/.env (ships in the app) | Google Gemini food scanner |
+| `ALLOWED_ORIGINS` | Supabase Function Secrets | Websites allowed to call the functions |
 
 ---
 

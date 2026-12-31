@@ -69,7 +69,7 @@ for i, (ic, t, st, b) in enumerate([(PHONE, "Mobile app", "React Native · Expo"
 a.box(48, 430, 1104, 224, 24, "#17112E", VIO, 2); a.icon("supabase", 74, 452, 28, LIME); a.text(114, 475, "Supabase", 25, WHITE, "h")
 for i, (t, b) in enumerate([("Auth", "Email sign-in and signed sessions (JWT)"), ("PostgreSQL 17", "Row-level security, SQL functions and event triggers"), ("Realtime and Storage", "Live messages, live dashboard, media uploads"), ("Edge Functions", "Four AI functions on Deno 2. The Groq key stays here")]):
     x = 74 + i * 266; a.box(x, 500, 254, 130, 14, "#221A45"); a.text(x + 18, 534, t, 20, WHITE, "h"); a.para(x + 18, 564, b, 222, 17.5)
-for i, (ic, t, b) in enumerate([("googlegemini", "Google Gemini", "Food photo to nutrition"), (None, "Open Food Facts", "Barcode and food lookup"), (None, "Free Exercise DB", "873 exercises"), ("meta", "Groq", "Runs Llama 3, plus Whisper for speech")]):
+for i, (ic, t, b) in enumerate([("googlegemini", "Google Gemini", "Food photo to nutrition"), (None, "Open Food Facts", "Barcode and food lookup"), (None, "Free Exercise DB", "873 exercises"), ("meta", "Groq", "Runs GPT-OSS, plus Whisper for speech")]):
     x = 74 + i * 266; a.box(x, 752, 254, 106, 14)
     a.text(x + 18, 785, t, 20, WHITE, "h"); a.para(x + 18, 813, b, 222, 17.5)
 a.flow("M48 245H36Q24 245 24 257V690Q24 702 36 702H721Q733 702 733 714V744", VIO)
@@ -78,7 +78,7 @@ a.tip(733, 746, "d", VIO); a.text(48, 692, "The phone calls these directly", 17,
 a.save("architecture.svg")
 
 # ------------------------------------------------------------------ AI data flow
-a = Art(1200, 800, "What happens when you ask Alexi a question", "The request is checked, classified, enriched with only the data it needs plus memory and recent events, sent to Llama 3.3 70B, and split into a reply, new memories and whitelisted database actions.")
+a = Art(1200, 800, "What happens when you ask Alexi a question", "The request is checked, classified, enriched with only the data it needs plus memory and recent events, sent to GPT-OSS 120B, and split into a reply, new memories and whitelisted database actions.")
 a.top = 112
 a.add(f'<path d="M66 170h196a18 18 0 0 1 18 18v110a18 18 0 0 1-18 18H96l-26 24v-24h-4a18 18 0 0 1-18-18V188a18 18 0 0 1 18-18z" fill="{VIO}"/>'); a.para(66, 218, "“What should I train today? And log 250 ml of water.”", 200, 20, WHITE, "h", 1.4)
 def step(x, y, w, h, n, t, b):
@@ -94,7 +94,7 @@ for t, on in [("Activity", 0), ("Nutrition", 0), ("Workouts", 0), ("Body metrics
 a.text(838, 440, "Green: always included", 16.5, MUTE)
 a.flow("M280 243H308"); a.tip(311, 243, "r"); a.flow("M530 258H558"); a.tip(561, 258, "r"); a.flow("M780 258H808"); a.tip(811, 258, "r")
 step(818, 494, 334, 176, 4, "Build the prompt", "Injuries, allergies and other hard limits come first, then the data in plain sentences")
-step(568, 494, 212, 176, 5, "Generate", "Llama 3.3 70B, running on Groq")
+step(568, 494, 212, 176, 5, "Generate", "GPT-OSS 120B, running on Groq")
 a.flow("M985 454V484"); a.tip(985, 487, "d"); a.flow("M818 582H790"); a.tip(787, 582, "l"); a.flow("M568 582H540"); a.tip(537, 582, "l")
 a.box(48, 420, 482, 276, 18, CARD, LIME, 2); a.add(f'<circle cx="82" cy="456" r="16" fill="{LIME}"/>'); a.text(82, 462.5, "6", 18, BG, "h", "m"); a.text(108, 463, "Split the answer in three", 22, WHITE, "h")
 for i, (t, b, c) in enumerate([("Reply", "Back to you, as text or speech", WHITE), ("Actions", "Only six set commands can run", LIME), ("Memories", "Lasting facts, saved for next time", LILAC)]):
@@ -125,13 +125,13 @@ for x in (924, 671): a.flow(f"M{x} 444H{x - 17}"); a.tip(x - 20, 444, "l")
 a.save("posture.svg")
 
 # ------------------------------------------------------------------ stack
-STACK_DESC = "Mobile: React Native, Expo, JavaScript, TypeScript, MediaPipe, Jest. Web: Next.js, React, TypeScript, Tailwind CSS, Framer Motion, GSAP. Watch: Kotlin, Jetpack Compose, Wear OS. Backend: Supabase, PostgreSQL, Deno, TypeScript. AI: Groq, Llama, Whisper, Gemini, MediaPipe."
+STACK_DESC = "Mobile: React Native, Expo, JavaScript, TypeScript, MediaPipe, Jest. Web: Next.js, React, TypeScript, Tailwind CSS, Framer Motion, GSAP. Watch: Kotlin, Jetpack Compose, Wear OS. Backend: Supabase, PostgreSQL, Deno, TypeScript. AI: Groq, GPT-OSS, Whisper, Gemini, MediaPipe."
 STACK = [
     ("Mobile", "Phone app", [("react", "React Native"), ("expo", "Expo 54"), ("javascript", "JavaScript"), ("typescript", "TypeScript"), ("mediapipe", "MediaPipe"), ("jest", "Jest")]),
     ("Web", "Site and dashboard", [("nextdotjs", "Next.js 14"), ("react", "React 18"), ("typescript", "TypeScript"), ("tailwindcss", "Tailwind CSS"), ("framer", "Framer Motion"), ("greensock", "GSAP")]),
     ("Watch", "Wear OS app", [("kotlin", "Kotlin"), ("jetpackcompose", "Compose"), ("wearos", "Wear OS")]),
     ("Backend", "Data and logic", [("supabase", "Supabase"), ("postgresql", "PostgreSQL 17"), ("deno", "Deno 2"), ("typescript", "TypeScript")]),
-    ("AI", "Language, speech, vision", [(None, "Groq"), ("meta", "Llama 3"), ("openai", "Whisper"), ("googlegemini", "Gemini"), ("mediapipe", "MediaPipe")])]
+    ("AI", "Language, speech, vision", [(None, "Groq"), ("openai", "GPT-OSS"), ("openai", "Whisper"), ("googlegemini", "Gemini"), ("mediapipe", "MediaPipe")])]
 a = Art(1200, 756, "BodyQ tech stack", STACK_DESC)
 a.top = 112
 for i, (t, sub, items) in enumerate(STACK):
@@ -225,11 +225,11 @@ for t, b in [("Auth", "Email sign-in, signed sessions"), ("PostgreSQL 17", "Row 
     a.box(30, y, 360, 62, 10, "#221A45"); a.text(44, y + 25, t, 16.5, WHITE, "h"); a.text(44, y + 48, b, 15.5, MUTE); y += 70
 a.body.insert(mark, f'<rect x="18" y="{top}" width="384" height="{y - top + 4}" rx="16" fill="#17112E" stroke="{VIO}" stroke-width="2"/>'); y += 4
 a.flow(f"M210 {y}V{y + 22}"); a.tip(210, y + 25, "d"); y += 32
-y = cards(a, y, [("Groq", "Called by the Edge Functions", "Runs Llama 3, plus Whisper for speech")])
+y = cards(a, y, [("Groq", "Called by the Edge Functions", "Runs GPT-OSS, plus Whisper for speech")])
 a.box(18, y, 384, 122, 14); a.text(34, y + 31, "Food and exercise data", 18, WHITE, "h"); a.text(34, y + 53, "Called directly by the phone", 15, LIME, "h"); a.para(34, y + 77, "Google Gemini, Open Food Facts and Free Exercise DB", 346, TX); fin(a, y + 140, "architecture-m.svg")
 
 a = Art(P, 0, "What happens when you ask Alexi a question", "Six steps: check, understand, gather, build the prompt, generate, then split the answer into a reply, actions and memories.")
-y = steps(a, 18, [("Check", "Signed in, and under 15 requests a minute"), ("Understand", "Pick the data this question needs"), ("Gather, all at once", "Activity, nutrition, workouts, body metrics and past advice as needed. Memory and recent events always"), ("Build the prompt", "Injuries, allergies and other hard limits first, then the data in plain sentences"), ("Generate", "Llama 3.3 70B, running on Groq"), ("Split the answer in three", "A reply for you, any of six set actions to run, and lasting facts to remember next time")], hot=(2, 5)); fin(a, y + 18, "ai-flow-m.svg")
+y = steps(a, 18, [("Check", "Signed in, and under 15 requests a minute"), ("Understand", "Pick the data this question needs"), ("Gather, all at once", "Activity, nutrition, workouts, body metrics and past advice as needed. Memory and recent events always"), ("Build the prompt", "Injuries, allergies and other hard limits first, then the data in plain sentences"), ("Generate", "GPT-OSS 120B, running on Groq"), ("Split the answer in three", "A reply for you, any of six set actions to run, and lasting facts to remember next time")], hot=(2, 5)); fin(a, y + 18, "ai-flow-m.svg")
 
 a = Art(P, 0, "How Alexi speaks up first", SPEAK_DESC); fin(a, steps(a, 18, SPEAK, hot=(3,)) + 18, "speaks-first-m.svg")
 

@@ -147,11 +147,11 @@
 │  ┌──────────────────────────┐  ┌───────────────────────┐  ┌──────────────────────────┐  │
 │  │       GROQ API           │  │   GOOGLE GEMINI API   │  │  GITHUB EXERCISE DB      │  │
 │  │                          │  │                       │  │                          │  │
-│  │  LLaMA 3.3-70b          │  │  Food photo           │  │  800+ exercises          │  │
+│  │  GPT-OSS 120B            │  │  Food photo           │  │  800+ exercises          │  │
 │  │   → Yara coaching       │  │  recognition          │  │  Images from CDN         │  │
 │  │   → Onboarding plans    │  │                       │  │                          │  │
 │  │                          │  │  Nutritional          │  │  3s timeout →            │  │
-│  │  LLaMA 3.1-8b           │  │  estimation           │  │  fallback to local       │  │
+│  │  GPT-OSS 20B             │  │  estimation           │  │  fallback to local       │  │
 │  │   → Insight cards       │  │                       │  │  exercises.json           │  │
 │  │   → Quick queries       │  │  Called from mobile   │  │                          │  │
 │  │                          │  │  client directly      │  │                          │  │
@@ -229,7 +229,7 @@
 │                              │                                       │
 │   STEP 5: LLM CALL          │                                       │
 │   ┌──────────────────────────┴───────────────────────────────────┐   │
-│   │  Groq API → LLaMA 3.3-70b-versatile                         │   │
+│   │  Groq API → GPT-OSS 120B                                     │   │
 │   │  max_tokens: 400, temperature: 0.7                           │   │
 │   └──────────────────────────┬───────────────────────────────────┘   │
 │                              │                                       │

@@ -1,6 +1,13 @@
 # BodyQ documentation
 
-New here? Follow [Run it yourself](../README.md#run-it-yourself) to start the project, or read [All 39 features](product/Features.md) to see what it does. For a short tour, see the [main README](../README.md).
+New here? Start with [Setup and deployment](guides/SETUP_AND_DEPLOYMENT.md) to run the project, or [All 39 features](product/Features.md) to see what it does. For a short tour, see the [main README](../README.md).
+
+## Guides
+
+| Document | What it covers |
+| --- | --- |
+| [Setup and deployment](guides/SETUP_AND_DEPLOYMENT.md) (draft) | Running BodyQ on your computer, publishing it, and fixing common problems |
+| [Privacy and data](guides/PRIVACY_AND_DATA.md) (draft) | What BodyQ stores, who receives it, and how to delete it |
 
 ## Product
 
